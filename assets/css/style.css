@@ -3527,3 +3527,16 @@ body.glass .gb-twikoo .tk-submit { background: rgba(255, 255, 255, .78); }
 }
 .gb-twikoo .tk-comments-container { background: transparent !important; }
 .gb-twikoo .tk-comments-title { color: var(--ink) !important; }
+
+/* Twikoo 表单左侧的「昵称/邮箱/网址」标签要能看见 */
+.gb-twikoo .tk-input-group__prepend {
+  background: var(--brand-soft) !important;
+  color: var(--brand-ink) !important;
+  border: 1px solid var(--line) !important;
+  border-right: 0 !important;
+  border-radius: 8px 0 0 8px;
+  padding: 0 10px;
+  font-size: 12px;
+  line-height: 30px;
+}
+.gb-twikoo .tk-input__inner { border-radius: 0 8px 8px 0; }
