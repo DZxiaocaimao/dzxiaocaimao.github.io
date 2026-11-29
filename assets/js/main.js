@@ -697,6 +697,68 @@
     });
   })();
 
+  /* ---------- 未完待续：按住向右滑才展开 ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-teaser]'), function (root) {
+    var stage = root.querySelector('.teaser-stage');
+    var cover = root.querySelector('.teaser-cover');
+    if (!stage || !cover) return;
+
+    var startX = 0;
+    var dx = 0;
+    var dragging = false;
+
+    function stageWidth() { return stage.clientWidth || 1; }
+
+    function reset() {
+      cover.style.transition = '';
+      cover.style.transform = '';
+    }
+
+    function open() {
+      root.classList.add('is-open');
+      cover.style.transition = '';
+      cover.style.transform = '';
+      cover.setAttribute('aria-hidden', 'true');
+      cover.tabIndex = -1;
+    }
+
+    cover.addEventListener('pointerdown', function (e) {
+      if (root.classList.contains('is-open') || e.button > 0) return;
+      dragging = true;
+      startX = e.clientX;
+      dx = 0;
+      cover.style.transition = 'none';
+      try { cover.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+
+    cover.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      dx = Math.max(0, e.clientX - startX);
+      cover.style.transform = 'translateX(' + Math.min(dx, stageWidth()) + 'px)';
+    });
+
+    function release() {
+      if (!dragging) return;
+      dragging = false;
+      if (dx > stageWidth() * 0.3) open();
+      else reset();
+    }
+
+    cover.addEventListener('pointerup', release);
+    cover.addEventListener('lostpointercapture', release);
+    cover.addEventListener('pointercancel', function () {
+      dragging = false;
+      reset();
+    });
+
+    cover.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        open();
+      }
+    });
+  });
+
   /* ---------- 液态玻璃开关（含低配设备自动降级） ---------- */
   (function initGlass() {
     var btn = document.getElementById('glassToggle');
