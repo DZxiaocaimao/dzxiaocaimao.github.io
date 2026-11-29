@@ -1109,13 +1109,24 @@
     }
 
     /* ---- 开关 ---- */
+    var vv = window.visualViewport || null;
+
+    // 手机弹出键盘时，可视视口会变矮：让弹窗跟着缩，卡片始终在键盘上方
+    function fitViewport() {
+      if (!isOpen || !vv) return;
+      modal.style.height = vv.height + 'px';
+      modal.style.top = vv.offsetTop + 'px';
+    }
+
     function openWhisper() {
       if (isOpen) return;
       isOpen = true;
       modal.hidden = false;
       document.body.classList.add('whisper-open');
+      document.documentElement.classList.add('whisper-lock');
       resetWhisper();
       startConfetti();
+      fitViewport();
     }
 
     function closeWhisper() {
@@ -1123,10 +1134,21 @@
       isOpen = false;
       modal.hidden = true;
       document.body.classList.remove('whisper-open');
+      document.documentElement.classList.remove('whisper-lock');
+      modal.style.height = '';
+      modal.style.top = '';
       stopConfetti();
       acc = 0;
       setProgress(0);
     }
+
+    if (vv) {
+      vv.addEventListener('resize', fitViewport);
+      vv.addEventListener('scroll', fitViewport);
+    }
+    window.addEventListener('orientationchange', function () {
+      window.setTimeout(fitViewport, 260);
+    });
 
     /* ---- 底部继续下滑 ---- */
     function atBottom() {
@@ -1200,6 +1222,8 @@
           }
           return;
         }
+        // 收起手机键盘，别挡住刚弹出来的回复
+        if (input && document.activeElement === input) input.blur();
         renderScreen(screen);
       });
     }
@@ -1207,6 +1231,20 @@
     if (input) {
       input.addEventListener('input', function () {
         if (errorEl) errorEl.hidden = true;
+      });
+
+      // 键盘弹起后把输入框滚到可视区域中间
+      input.addEventListener('focus', function () {
+        if (!isOpen) return;
+        window.setTimeout(function () {
+          if (!isOpen) return;
+          fitViewport();
+          try {
+            input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          } catch (err) {
+            input.scrollIntoView();
+          }
+        }, 300);
       });
     }
   })();

@@ -2920,3 +2920,46 @@ body.glass .whisper-open {
   color: #7FF3C0;
   text-shadow: 4px 4px 0 rgba(16, 58, 44, .95);
 }
+
+/* ---------- 手机端输入修复：弹窗跟随可视视口（键盘） ---------- */
+.whisper {
+  bottom: auto;
+  height: 100vh;
+  height: 100dvh;
+  padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+}
+.whisper-card { max-height: 100%; }
+html.whisper-lock { overflow: hidden; }
+
+@media (max-width: 780px) {
+  .whisper {
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .whisper-card {
+    border-radius: 8px;
+    padding: 22px 16px 18px;
+    max-height: 100%;
+  }
+  .whisper-title { font-size: 1.35rem; }
+  .whisper-question { font-size: 16px; }
+  /* 16px 是 iOS 不自动放大的门槛，低于它点输入框整页会缩放 */
+  .whisper-input {
+    font-size: 16px;
+    padding: 13px 14px;
+  }
+  .whisper-submit { padding: 13px 20px; font-size: 15px; }
+  .whisper-reply,
+  .whisper-result h3.whisper-reply { font-size: 1.5rem; }
+}
+
+/* iOS 输入体验：允许选中、可滚动、光标正常 */
+.whisper-input {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.whisper-card {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
