@@ -738,6 +738,21 @@
   </div>
 </footer>
 
+<!-- ✏️ 编辑：悄悄话入口。滑到页面最底部后继续向下滑即可触发，也可以直接点它 -->
+<section class="whisper-entry" id="whisperEntry" aria-labelledby="whisperEntryTitle">
+  <div class="wrap">
+    <button type="button" class="whisper-open" id="whisperOpen">
+      <span class="whisper-ico" aria-hidden="true">✉</span>
+      <span class="whisper-entry-text">
+        <strong id="whisperEntryTitle">悄悄话</strong>
+        <em>滑到最底部，再往下滑一点</em>
+      </span>
+      <span class="whisper-entry-arrow" aria-hidden="true">↓</span>
+      <span class="whisper-progress" aria-hidden="true"><i id="whisperProgress"></i></span>
+    </button>
+  </div>
+</section>
+
 <!-- ✏️ 编辑：四个标签点开后的说明文字，想改内容直接改这里 -->
 <template id="tag-entj">
   <p class="dialog-kicker">MBTI · 人格类型</p>
@@ -781,6 +796,24 @@
 </div>
 
 <!-- ============ 彩蛋弹窗（点赞点满 10 次触发） ============ -->
+<!-- ============ 悄悄话（页面底部继续向下滑触发） ============ -->
+<div class="whisper" id="whisper" hidden>
+  <canvas class="whisper-confetti" id="whisperConfetti" aria-hidden="true"></canvas>
+  <div class="whisper-card" role="dialog" aria-modal="true" aria-labelledby="whisperTitle">
+    <button type="button" class="whisper-close" id="whisperClose" aria-label="关闭">✕</button>
+    <p class="whisper-kicker">WHISPER · 悄悄话</p>
+    <h2 class="whisper-title" id="whisperTitle">你触发了彩蛋</h2>
+    <p class="whisper-question" id="whisperQuestion">你认为你在我心中是什么样的？</p>
+    <p class="whisper-hint">（提示：输入我赐予你的专属外号）</p>
+    <form class="whisper-form" id="whisperForm" autocomplete="off">
+      <input class="whisper-input" id="whisperInput" type="text" maxlength="24" placeholder="写在这里…" aria-label="输入专属外号">
+      <button class="whisper-submit" type="submit">说给我听</button>
+    </form>
+    <p class="whisper-error" id="whisperError" role="status" hidden>这个外号我还没记住，再想想？</p>
+    <div class="whisper-result" id="whisperResult" hidden></div>
+  </div>
+</div>
+
 <div class="egg" id="egg" hidden>
   <canvas class="egg-confetti" id="eggConfetti" aria-hidden="true"></canvas>
   <div class="egg-card" role="dialog" aria-modal="true" aria-labelledby="eggTitle" aria-describedby="eggDesc">

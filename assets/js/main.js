@@ -863,6 +863,283 @@
     }
   })();
 
+  /* ---------- 悄悄话：滑到最底部再往下滑触发 ----------
+
+     想给某个「外号」加专属界面，只要在下面这个对象里加一条：
+       window.WhisperScreens['外号'] = { title: '标题', body: '正文' };
+       window.WhisperScreens['外号|别名1|别名2'] = { title: '…', body: '…', html: '<p>自定义 HTML</p>' };
+       window.WhisperScreens['某个外号'] = function (mount, api) {
+         mount.innerHTML = '<h3>你想干嘛</h3><p>随便写</p>';
+         // api.close() 关掉弹窗；api.reset() 回到输入框
+       };
+     当前还没有配置任何外号，所以任何输入都会提示「这个外号我还没记住」。
+  ------------------------------------------------------------- */
+  (function initWhisper() {
+    var modal = document.getElementById('whisper');
+    if (!modal) return;
+
+    var openBtn = document.getElementById('whisperOpen');
+    var closeBtn = document.getElementById('whisperClose');
+    var form = document.getElementById('whisperForm');
+    var input = document.getElementById('whisperInput');
+    var errorEl = document.getElementById('whisperError');
+    var resultEl = document.getElementById('whisperResult');
+    var questionEl = document.getElementById('whisperQuestion');
+    var hintEl = modal.querySelector('.whisper-hint');
+    var progressEl = document.getElementById('whisperProgress');
+    var canvas = document.getElementById('whisperConfetti');
+
+    var THRESHOLD = 320;
+    var acc = 0;
+    var isOpen = false;
+    var lastTouchY = null;
+    var particles = [];
+    var raf = null;
+    var ctx = canvas ? canvas.getContext('2d') : null;
+    var COLORS = ['#7FF3C0', '#B8F26B', '#FFFFFF', '#F5B740', '#FF8B96'];
+
+    document.WhisperScreens = window.WhisperScreens = window.WhisperScreens || {};
+
+    function normalize(text) {
+      return String(text || '')
+        .replace(/\s+/g, '')
+        .replace(/[，。！？、,.!?~～:：;；"'“”‘’()（）]/g, '')
+        .toLowerCase();
+    }
+
+    function findScreen(text) {
+      var key = normalize(text);
+      if (!key) return null;
+      var screens = window.WhisperScreens || {};
+      for (var name in screens) {
+        if (!Object.prototype.hasOwnProperty.call(screens, name)) continue;
+        var aliases = String(name).split('|');
+        for (var i = 0; i < aliases.length; i++) {
+          if (normalize(aliases[i]) === key) return screens[name];
+        }
+      }
+      return null;
+    }
+
+    function api() {
+      return { close: closeWhisper, reset: resetWhisper, open: openWhisper };
+    }
+
+    function renderScreen(screen) {
+      resultEl.innerHTML = '';
+      resultEl.hidden = false;
+      if (form) form.hidden = true;
+      if (questionEl) questionEl.hidden = true;
+      if (hintEl) hintEl.hidden = true;
+      if (errorEl) errorEl.hidden = true;
+
+      if (typeof screen === 'function') {
+        screen(resultEl, api());
+        return;
+      }
+      if (typeof screen === 'string') {
+        var p0 = document.createElement('p');
+        p0.textContent = screen;
+        resultEl.appendChild(p0);
+      } else if (screen && typeof screen === 'object') {
+        var h = document.createElement('h3');
+        h.textContent = screen.title || '我认得这个外号';
+        resultEl.appendChild(h);
+        if (screen.body) {
+          var p = document.createElement('p');
+          p.textContent = screen.body;
+          resultEl.appendChild(p);
+        }
+        if (screen.html) {
+          var box = document.createElement('div');
+          box.innerHTML = screen.html;
+          resultEl.appendChild(box);
+        }
+      }
+
+      var again = document.createElement('button');
+      again.type = 'button';
+      again.className = 'whisper-again';
+      again.textContent = '换个外号再试';
+      again.addEventListener('click', resetWhisper);
+      resultEl.appendChild(again);
+    }
+
+    function resetWhisper() {
+      resultEl.hidden = true;
+      resultEl.innerHTML = '';
+      if (form) form.hidden = false;
+      if (questionEl) questionEl.hidden = false;
+      if (hintEl) hintEl.hidden = false;
+      if (errorEl) errorEl.hidden = true;
+      if (input) {
+        input.value = '';
+        window.setTimeout(function () { input.focus(); }, 40);
+      }
+    }
+
+    /* ---- 彩带 ---- */
+    function sizeCanvas() {
+      if (!canvas || !ctx) return;
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function spawnConfetti(n) {
+      for (var i = 0; i < n; i++) {
+        particles.push({
+          x: Math.random() * window.innerWidth,
+          y: -20 - Math.random() * window.innerHeight * 0.5,
+          w: 5 + Math.random() * 7,
+          h: 8 + Math.random() * 9,
+          vx: (Math.random() - 0.5) * 1.7,
+          vy: 1.5 + Math.random() * 3,
+          rot: Math.random() * Math.PI,
+          vr: (Math.random() - 0.5) * 0.3,
+          color: COLORS[(Math.random() * COLORS.length) | 0]
+        });
+      }
+    }
+
+    function drawConfetti() {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      particles = particles.filter(function (p) { return p.y < window.innerHeight + 60; });
+      particles.forEach(function (p) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.026;
+        p.rot += p.vr;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+      if (particles.length) raf = window.requestAnimationFrame(drawConfetti);
+      else raf = null;
+    }
+
+    function startConfetti() {
+      if (reduceMotion || !ctx) return;
+      sizeCanvas();
+      spawnConfetti(160);
+      if (!raf) raf = window.requestAnimationFrame(drawConfetti);
+      window.setTimeout(function () { if (isOpen) spawnConfetti(80); }, 480);
+    }
+
+    function stopConfetti() {
+      particles = [];
+      if (raf) { window.cancelAnimationFrame(raf); raf = null; }
+      if (ctx) ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    }
+
+    /* ---- 开关 ---- */
+    function openWhisper() {
+      if (isOpen) return;
+      isOpen = true;
+      modal.hidden = false;
+      document.body.classList.add('whisper-open');
+      resetWhisper();
+      startConfetti();
+    }
+
+    function closeWhisper() {
+      if (!isOpen) return;
+      isOpen = false;
+      modal.hidden = true;
+      document.body.classList.remove('whisper-open');
+      stopConfetti();
+      acc = 0;
+      setProgress(0);
+    }
+
+    /* ---- 底部继续下滑 ---- */
+    function atBottom() {
+      var doc = document.documentElement;
+      return window.innerHeight + window.scrollY >= doc.scrollHeight - 8;
+    }
+
+    function setProgress(pct) {
+      if (progressEl) progressEl.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    }
+
+    function bump(delta) {
+      if (isOpen) return;
+      if (!atBottom()) {
+        acc = 0;
+        setProgress(0);
+        return;
+      }
+      acc = Math.max(0, acc + delta);
+      setProgress(acc / THRESHOLD * 100);
+      if (acc >= THRESHOLD) {
+        acc = 0;
+        setProgress(0);
+        openWhisper();
+      }
+    }
+
+    window.addEventListener('wheel', function (e) {
+      if (e.ctrlKey) return;
+      bump(e.deltaY > 0 ? e.deltaY : -Math.min(60, -e.deltaY));
+    }, { passive: true });
+
+    window.addEventListener('touchstart', function (e) {
+      lastTouchY = e.touches && e.touches[0] ? e.touches[0].clientY : null;
+    }, { passive: true });
+
+    window.addEventListener('touchmove', function (e) {
+      if (!e.touches || !e.touches[0] || lastTouchY === null) return;
+      var y = e.touches[0].clientY;
+      var dy = lastTouchY - y;
+      lastTouchY = y;
+      bump(dy > 0 ? dy : -Math.min(40, -dy));
+    }, { passive: true });
+
+    window.addEventListener('touchend', function () { lastTouchY = null; }, { passive: true });
+
+    window.addEventListener('scroll', function () {
+      if (!atBottom()) { acc = 0; setProgress(0); }
+    }, { passive: true });
+
+    if (openBtn) openBtn.addEventListener('click', openWhisper);
+    if (closeBtn) closeBtn.addEventListener('click', closeWhisper);
+    modal.addEventListener('click', function (e) { if (e.target === modal) closeWhisper(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && isOpen) closeWhisper();
+    });
+
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var screen = findScreen(input ? input.value : '');
+        if (!screen) {
+          if (errorEl) {
+            errorEl.hidden = false;
+            errorEl.classList.remove('shake');
+            void errorEl.offsetWidth;
+            errorEl.classList.add('shake');
+          }
+          if (input) {
+            input.select();
+          }
+          return;
+        }
+        renderScreen(screen);
+      });
+    }
+
+    if (input) {
+      input.addEventListener('input', function () {
+        if (errorEl) errorEl.hidden = true;
+      });
+    }
+  })();
+
   /* ---------- 液态玻璃开关（含低配设备自动降级） ---------- */
   (function initGlass() {
     var btn = document.getElementById('glassToggle');
