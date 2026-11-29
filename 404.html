@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 · 信号丢失 — 刘鹏程</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #050A16;
+    --mint: #7FF3C0;
+    --mint-dim: #2E8B6B;
+    --red: #FF5C6C;
+    --text: #E8F5EE;
+    --muted: #6C829A;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Courier New", monospace;
+    --cn: "SimSun", "宋体", "Songti SC", serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 40px 22px;
+    background:
+      radial-gradient(900px 520px at 50% -12%, rgba(38, 96, 190, .30), transparent 62%),
+      radial-gradient(760px 420px at 84% 108%, rgba(20, 140, 100, .16), transparent 62%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    overflow-x: hidden;
+  }
+
+  /* 星空 + 扫描线 */
+  .stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(rgba(255, 255, 255, .55) 1px, transparent 1px),
+      radial-gradient(rgba(255, 255, 255, .22) 1px, transparent 1px);
+    background-size: 140px 140px, 80px 80px;
+    background-position: 0 0, 40px 56px;
+    opacity: .55;
+  }
+  .scanlines {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px);
+    mix-blend-mode: overlay;
+  }
+  .scanbar {
+    position: fixed;
+    left: 0; right: 0;
+    height: 140px;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent, rgba(127, 243, 192, .06), transparent);
+    animation: scan 7s linear infinite;
+  }
+  @keyframes scan {
+    from { transform: translateY(-160px); }
+    to   { transform: translateY(110vh); }
+  }
+
+  main {
+    position: relative;
+    width: min(100%, 620px);
+    text-align: center;
+  }
+
+  /* 信号条 */
+  .signal {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 6px;
+    height: 30px;
+    margin-bottom: 18px;
+  }
+  .signal i {
+    display: block;
+    width: 9px;
+    background: var(--mint-dim);
+    box-shadow: 0 0 10px rgba(127, 243, 192, .25);
+  }
+  .signal i:nth-child(1) { height: 30%; }
+  .signal i:nth-child(2) { height: 52%; }
+  .signal i:nth-child(3) { height: 74%; }
+  .signal i:nth-child(4) {
+    height: 100%;
+    background: var(--red);
+    box-shadow: 0 0 14px rgba(255, 92, 108, .55);
+    animation: blink 1.1s steps(1, end) infinite;
+  }
+  @keyframes blink {
+    0%, 49%   { opacity: 1; }
+    50%, 100% { opacity: .18; }
+  }
+
+  /* 像素 404 */
+  .code {
+    margin: 0 auto;
+    width: min(76vw, 430px);
+    filter: drop-shadow(0 0 18px rgba(127, 243, 192, .18));
+    animation: glitch 6s steps(1, end) infinite;
+  }
+  .code svg { display: block; width: 100%; height: auto; }
+  @keyframes glitch {
+    0%, 92%, 100% { transform: translate(0, 0); }
+    93% { transform: translate(-3px, 2px); }
+    94% { transform: translate(3px, -2px); }
+    95% { transform: translate(-2px, -1px); }
+    96% { transform: translate(2px, 1px); }
+  }
+
+  .tag {
+    margin: 18px 0 0;
+    font-size: 11px;
+    letter-spacing: .34em;
+    text-transform: uppercase;
+    color: var(--mint);
+    opacity: .85;
+  }
+
+  .msg {
+    margin: 18px auto 0;
+    max-width: 30em;
+    font-family: var(--cn);
+    font-size: clamp(15px, 2.4vw, 18px);
+    line-height: 1.9;
+    letter-spacing: .06em;
+    color: #CFE7DA;
+    min-height: 2em;
+  }
+  .caret {
+    display: inline-block;
+    width: 8px;
+    height: 1.05em;
+    margin-left: 4px;
+    vertical-align: -0.16em;
+    background: var(--mint);
+    animation: caret 1s steps(1, end) infinite;
+  }
+  @keyframes caret {
+    0%, 49%   { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 34px;
+  }
+  .btn {
+    padding: 13px 26px;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    letter-spacing: .08em;
+    color: #04120C;
+    background: var(--mint);
+    border: 0;
+    border-radius: 2px;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: 4px 4px 0 0 #1D5B45;
+    transition: transform .12s steps(2), box-shadow .12s steps(2), background .2s;
+  }
+  .btn:hover { background: #A7FFD8; }
+  .btn:active {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 0 #1D5B45;
+  }
+  .btn.ghost {
+    background: transparent;
+    color: var(--mint);
+    border: 1px solid rgba(127, 243, 192, .45);
+    box-shadow: none;
+  }
+  .btn.ghost:hover { background: rgba(127, 243, 192, .08); }
+
+  .hint {
+    margin-top: 30px;
+    font-size: 11.5px;
+    letter-spacing: .12em;
+    color: var(--muted);
+  }
+  .hint a { color: var(--muted); text-decoration: none; border-bottom: 1px dashed rgba(108, 130, 154, .5); }
+  .hint a:hover { color: var(--mint); border-bottom-color: var(--mint); }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 11px;
+    letter-spacing: .16em;
+    color: var(--muted);
+  }
+  .status b {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--red);
+    animation: blink 1.4s steps(1, end) infinite;
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 32px 20px; }
+    .signal { height: 24px; margin-bottom: 14px; }
+    .actions { margin-top: 28px; gap: 10px; }
+    .btn { padding: 12px 20px; font-size: 13px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scanbar, .code, .signal i:nth-child(4), .caret, .status b { animation: none; }
+    .caret { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="scanbar" aria-hidden="true"></div>
+
+<main>
+  <div class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <div class="code" id="code" aria-label="404"></div>
+
+  <p class="tag">Signal Lost · 404</p>
+
+  <p class="msg" aria-label="可能需要刷新界面或重置您的网络连接"><span id="typed" aria-hidden="true"></span><span class="caret" id="caret" aria-hidden="true"></span></p>
+
+  <div class="actions">
+    <button class="btn" id="reload" type="button">重新加载</button>
+    <a class="btn ghost" href="/">返回首页</a>
+  </div>
+
+  <p class="status" aria-hidden="true"><b></b><span>CONNECTION INTERRUPTED</span></p>
+
+  <p class="hint">刘鹏程 · <a href="https://liupengcheng.online">liupengcheng.online</a></p>
+</main>
+
+<noscript>
+  <style>
+    .caret { display: none; }
+    #typed { display: none; }
+    .msg::after { content: "可能需要刷新界面或重置您的网络连接......"; }
+    .code::after { content: "404"; display: block; font-size: 64px; letter-spacing: .1em; color: #7FF3C0; }
+  </style>
+</noscript>
+
+<script>
+  (function () {
+    'use strict';
+
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ---------- 用位图画出像素 404 ---------- */
+    var FONT = {
+      '4': ['00110', '01010', '10010', '11111', '00010', '00010', '00010'],
+      '0': ['01110', '10001', '10001', '10001', '10001', '10001', '01110']
+    };
+    var CELL = 14, GAP = 2, PITCH = CELL + GAP, SPACE = 20;
+    var text = '404';
+    var glyphW = 5 * PITCH - GAP;
+    var totalW = text.length * glyphW + (text.length - 1) * SPACE;
+    var totalH = 7 * PITCH - GAP;
+
+    var svgNS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', '404');
+
+    var pixels = [];
+    for (var g = 0; g < text.length; g++) {
+      var rows = FONT[text[g]];
+      var offsetX = g * (glyphW + SPACE);
+      for (var r = 0; r < rows.length; r++) {
+        for (var c = 0; c < rows[r].length; c++) {
+          if (rows[r][c] !== '1') continue;
+          var rect = document.createElementNS(svgNS, 'rect');
+          rect.setAttribute('x', offsetX + c * PITCH);
+          rect.setAttribute('y', r * PITCH);
+          rect.setAttribute('width', CELL);
+          rect.setAttribute('height', CELL);
+          rect.setAttribute('rx', '1');
+          rect.setAttribute('fill', '#7FF3C0');
+          svg.appendChild(rect);
+          pixels.push(rect);
+        }
+      }
+    }
+    document.getElementById('code').appendChild(svg);
+
+    /* 随机坏点：偶尔熄灭一两格 */
+    if (!reduceMotion && pixels.length) {
+      window.setInterval(function () {
+        var p = pixels[Math.floor(Math.random() * pixels.length)];
+        if (!p) return;
+        p.setAttribute('fill', '#1B4B3B');
+        window.setTimeout(function () { p.setAttribute('fill', '#7FF3C0'); }, 90 + Math.random() * 120);
+      }, 260);
+    }
+
+    /* ---------- 逐字打印提示语 ---------- */
+    var MESSAGE = '可能需要刷新界面或重置您的网络连接......';
+    var typed = document.getElementById('typed');
+    var caret = document.getElementById('caret');
+
+    if (reduceMotion) {
+      typed.textContent = MESSAGE;
+      if (caret) caret.style.display = 'none';
+    } else {
+      var i = 0;
+      window.setTimeout(function type() {
+        typed.textContent = MESSAGE.slice(0, i);
+        i += 1;
+        if (i <= MESSAGE.length) {
+          window.setTimeout(type, 55 + Math.random() * 70);
+        }
+      }, 700);
+    }
+
+    /* ---------- 重新加载按钮 ---------- */
+    var btn = document.getElementById('reload');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        btn.textContent = '正在重连...';
+        btn.disabled = true;
+        window.setTimeout(function () { window.location.reload(); }, 260);
+      });
+    }
+  })();
+</script>
+</body>
+</html>
