@@ -570,40 +570,62 @@
         <p class="section-lede reveal" style="--d:.1s">除了实验室和课堂，这些是生活的样子：楼下停着一辆车、家里的一株蝴蝶兰、图书馆的台阶，还有和朋友们一起走的路。</p>
       </div>
 
-      <!-- ✏️ 编辑：生活照。一个 <figure class="shot"> 是一张；换图改 src 和图片说明即可 -->
-      <div class="gallery">
-        <figure class="shot reveal">
-          <img src="assets/img/photos/street.jpg" alt="刘鹏程站在小区停车场的灰色轿车旁边" width="900" height="1200" loading="lazy">
-          <figcaption><span>01</span>楼下 · 车与夏天</figcaption>
-        </figure>
-        <figure class="shot reveal" style="--d:.08s">
-          <img src="assets/img/photos/home.jpg" alt="刘鹏程坐在家里的沙发上，旁边是一盆蝴蝶兰" width="900" height="1200" loading="lazy">
-          <figcaption><span>02</span>家 · 一株蝴蝶兰</figcaption>
-        </figure>
-        <figure class="shot reveal" style="--d:.16s">
-          <img src="assets/img/photos/library.jpg" alt="刘鹏程坐在图书馆台阶旁的木质书架前" width="900" height="1200" loading="lazy">
-          <figcaption><span>03</span>图书馆 · 台阶也是座位</figcaption>
-        </figure>
-      </div>
+      <!-- ✏️ 编辑：生活照轮播。一个 <figure class="slide"> 是一张；
+           加照片就复制一整个 figure；圆点、计数、箭头会按张数自动生成 -->
+      <div class="carousel reveal" id="lifeCarousel" aria-roledescription="carousel" aria-label="生活照">
+        <div class="carousel-track" id="carouselTrack">
+          <figure class="slide">
+            <div class="slide-media">
+              <img src="assets/img/photos/street.jpg" alt="刘鹏程站在小区停车场的灰色轿车旁边" width="900" height="1200" loading="lazy">
+            </div>
+            <figcaption><span>01</span>楼下 · 车与夏天</figcaption>
+          </figure>
+          <figure class="slide">
+            <div class="slide-media">
+              <img src="assets/img/photos/home.jpg" alt="刘鹏程坐在家里的沙发上，旁边是一盆蝴蝶兰" width="900" height="1200" loading="lazy">
+            </div>
+            <figcaption><span>02</span>家 · 一株蝴蝶兰</figcaption>
+          </figure>
+          <figure class="slide">
+            <div class="slide-media">
+              <img src="assets/img/photos/library.jpg" alt="刘鹏程坐在图书馆台阶旁的木质书架前" width="900" height="1200" loading="lazy">
+            </div>
+            <figcaption><span>03</span>图书馆 · 台阶也是座位</figcaption>
+          </figure>
+          <figure class="slide">
+            <div class="slide-media">
+              <img src="assets/img/photos/life-friends-1.jpg" alt="傍晚和三位朋友在街边夕阳下的合影" width="1200" height="900" loading="lazy">
+            </div>
+            <figcaption><span>04</span>傍晚 · 放学路上</figcaption>
+          </figure>
+          <figure class="slide">
+            <div class="slide-media">
+              <img src="assets/img/photos/life-friends-2.jpg" alt="在校园里和三位朋友的四人自拍" width="1200" height="900" loading="lazy">
+            </div>
+            <figcaption><span>05</span>校园 · 四个人</figcaption>
+          </figure>
+          <figure class="slide">
+            <div class="slide-media">
+              <img src="assets/img/photos/life-friends-3.jpg" alt="夜晚和朋友们走在亮着路灯的校园路上" width="1200" height="900" loading="lazy">
+            </div>
+            <figcaption><span>06</span>夜路 · 一起走</figcaption>
+          </figure>
+          <figure class="slide">
+            <div class="slide-media">
+              <img src="assets/img/photos/life-friends-4.jpg" alt="和同学们戴着活动证件在树下的合影" width="1200" height="900" loading="lazy">
+            </div>
+            <figcaption><span>07</span>活动 · 一起合影</figcaption>
+          </figure>
+        </div>
 
-      <!-- ✏️ 编辑：和朋友们的照片（第二排，4 张） -->
-      <div class="gallery gallery-4">
-        <figure class="shot reveal" style="--d:.06s">
-          <img src="assets/img/photos/life-friends-1.jpg" alt="傍晚和三位朋友在街边夕阳下的合影" width="1200" height="900" loading="lazy">
-          <figcaption><span>04</span>傍晚 · 放学路上</figcaption>
-        </figure>
-        <figure class="shot reveal" style="--d:.12s">
-          <img src="assets/img/photos/life-friends-2.jpg" alt="在校园里和三位朋友的四人自拍" width="1200" height="900" loading="lazy">
-          <figcaption><span>05</span>校园 · 四个人</figcaption>
-        </figure>
-        <figure class="shot reveal" style="--d:.18s">
-          <img src="assets/img/photos/life-friends-3.jpg" alt="夜晚和朋友们走在亮着路灯的校园路上" width="1200" height="900" loading="lazy">
-          <figcaption><span>06</span>夜路 · 一起走</figcaption>
-        </figure>
-        <figure class="shot reveal" style="--d:.24s">
-          <img src="assets/img/photos/life-friends-4.jpg" alt="和同学们戴着活动证件在树下的合影" width="1200" height="900" loading="lazy">
-          <figcaption><span>07</span>活动 · 一起合影</figcaption>
-        </figure>
+        <div class="carousel-bar">
+          <div class="carousel-dots" id="carouselDots" aria-label="选择照片"></div>
+          <div class="carousel-right">
+            <span class="carousel-count" id="carouselCount" aria-live="polite">1 / 7</span>
+            <button type="button" class="c-btn" data-dir="-1" aria-label="上一张">←</button>
+            <button type="button" class="c-btn" data-dir="1" aria-label="下一张">→</button>
+          </div>
+        </div>
       </div>
     </div>
   </section>

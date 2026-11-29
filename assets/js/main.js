@@ -272,6 +272,119 @@
     });
   }
 
+  /* ---------- 生活照轮播 ---------- */
+  var carousel = document.getElementById('lifeCarousel');
+
+  if (carousel) {
+    var track = document.getElementById('carouselTrack');
+    var dotsWrap = document.getElementById('carouselDots');
+    var countEl = document.getElementById('carouselCount');
+    var slides = Array.prototype.slice.call(track.querySelectorAll('.slide'));
+
+    // 按图片原始比例算出每张卡片的宽度，保证照片完整显示、不被裁切
+    slides.forEach(function (slide) {
+      var img = slide.querySelector('img');
+      if (!img) return;
+      var w = parseFloat(img.getAttribute('width')) || img.naturalWidth;
+      var h = parseFloat(img.getAttribute('height')) || img.naturalHeight;
+      if (w && h) slide.style.setProperty('--ar', (w / h).toFixed(4));
+    });
+    var prevBtn = carousel.querySelector('[data-dir="-1"]');
+    var nextBtn = carousel.querySelector('[data-dir="1"]');
+    var current = 0;
+    var autoTimer = null;
+    var stopped = false;
+    var scrollBehavior = reduceMotion ? 'auto' : 'smooth';
+
+    var dots = slides.map(function (slide, i) {
+      var dot = document.createElement('button');
+      dot.type = 'button';
+      dot.setAttribute('aria-label', '第 ' + (i + 1) + ' 张');
+      dot.addEventListener('click', function () { goTo(i, true); });
+      dotsWrap.appendChild(dot);
+      return dot;
+    });
+
+    function nearestIndex() {
+      if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 4) {
+        return slides.length - 1;
+      }
+      var trackLeft = track.getBoundingClientRect().left;
+      var best = 0;
+      var bestDist = Infinity;
+      slides.forEach(function (slide, i) {
+        var r = slide.getBoundingClientRect();
+        var d = Math.abs(r.left - trackLeft);
+        if (d < bestDist) { bestDist = d; best = i; }
+      });
+      return best;
+    }
+
+    function update() {
+      current = nearestIndex();
+      dots.forEach(function (dot, i) {
+        dot.classList.toggle('is-active', i === current);
+        dot.setAttribute('aria-current', i === current ? 'true' : 'false');
+      });
+      if (countEl) countEl.textContent = (current + 1) + ' / ' + slides.length;
+      if (prevBtn) prevBtn.disabled = current === 0;
+      if (nextBtn) nextBtn.disabled = current === slides.length - 1;
+    }
+
+    function goTo(index, manual) {
+      if (manual) {
+        stopped = true;
+        stopAuto();
+      }
+      index = Math.max(0, Math.min(slides.length - 1, index));
+      var trackLeft = track.getBoundingClientRect().left;
+      var r = slides[index].getBoundingClientRect();
+      var left = track.scrollLeft + (r.left - trackLeft);
+      track.scrollTo({ left: Math.max(0, left), behavior: scrollBehavior });
+    }
+
+    function stopAuto() {
+      if (autoTimer) {
+        window.clearInterval(autoTimer);
+        autoTimer = null;
+      }
+    }
+
+    function startAuto() {
+      if (reduceMotion || stopped) return;
+      stopAuto();
+      autoTimer = window.setInterval(function () {
+        goTo((current + 1) % slides.length, false);
+      }, 5200);
+    }
+
+    if (prevBtn) prevBtn.addEventListener('click', function () { goTo(current - 1, true); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { goTo(current + 1, true); });
+
+    carousel.addEventListener('mouseenter', stopAuto);
+    carousel.addEventListener('mouseleave', startAuto);
+    carousel.addEventListener('touchstart', function () { stopped = true; stopAuto(); }, { passive: true });
+    carousel.addEventListener('focusin', stopAuto);
+
+    carousel.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(current - 1, true); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); goTo(current + 1, true); }
+    });
+
+    var scrollTick = false;
+    track.addEventListener('scroll', function () {
+      if (scrollTick) return;
+      scrollTick = true;
+      window.requestAnimationFrame(function () {
+        update();
+        scrollTick = false;
+      });
+    }, { passive: true });
+
+    update();
+    startAuto();
+  }
+
   /* ---------- 头像卡片轻微视差 ---------- */
   var portrait = document.querySelector('.portrait-card');
   var visual = document.querySelector('.hero-visual');

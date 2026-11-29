@@ -1004,12 +1004,121 @@ body { counter-reset: sec; }
 }
 .project-card .chips { margin-top: auto; padding-top: 22px; }
 
-/* ---------- 生活照 ---------- */
-.gallery {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+/* ---------- 生活照轮播 ---------- */
+.carousel {
+  position: relative;
+  --slide-h: clamp(320px, 40vw, 520px);
+  --cap-h: 52px;
 }
+.carousel-track {
+  display: flex;
+  gap: 18px;
+  padding: 6px 2px 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.carousel-track::-webkit-scrollbar { display: none; }
+
+.slide {
+  flex: 0 0 auto;
+  height: var(--slide-h);
+  width: calc((var(--slide-h) - var(--cap-h)) * var(--ar, 0.75));
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  scroll-snap-align: start;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow .4s var(--ease), transform .4s var(--ease);
+}
+.slide:hover { box-shadow: var(--shadow); }
+.slide-media {
+  height: calc(100% - var(--cap-h));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #EDF2EC;
+  overflow: hidden;
+}
+.slide-media img {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  max-width: none;
+  display: block;
+}
+.slide figcaption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  height: var(--cap-h);
+  padding: 0 18px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  border-top: 1px solid var(--line);
+  background: #fff;
+  white-space: nowrap;
+}
+.slide figcaption span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: .12em;
+  color: var(--brand);
+}
+
+.carousel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 4px;
+}
+.carousel-dots { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.carousel-dots button {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #CFDCD2;
+  cursor: pointer;
+  transition: width .3s var(--ease), background .3s;
+}
+.carousel-dots button:hover { background: var(--brand-deep); }
+.carousel-dots button.is-active { width: 28px; background: var(--brand); }
+.carousel-right { display: flex; align-items: center; gap: 10px; }
+.carousel-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .08em;
+  color: var(--muted);
+  margin-right: 4px;
+}
+.c-btn {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  cursor: pointer;
+  transition: background .25s, border-color .25s, color .25s, transform .15s, opacity .2s;
+}
+.c-btn:hover { background: var(--brand-soft); border-color: #C9EBD5; color: var(--brand-ink); }
+.c-btn:active { transform: scale(.94); }
+.c-btn:disabled { opacity: .32; cursor: default; background: #fff; color: var(--ink); border-color: var(--line); }
+
+/* 校园照片仍然用 .shot 卡片 */
 .shot {
   margin: 0;
   display: flex;
@@ -1038,13 +1147,6 @@ body { counter-reset: sec; }
   font-size: 10px;
   letter-spacing: .12em;
   color: var(--brand);
-}
-
-/* 第二排：和朋友们的照片，四张一行 */
-.gallery-4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 16px;
 }
 
 /* ---------- EXPERIENCE ---------- */
@@ -1380,7 +1482,7 @@ body.dialog-open { overflow: hidden; }
   .roles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .edu-path { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .skill-grid, .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .gallery-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slide { height: clamp(300px, 56vw, 460px); }
 
   /* 单栏之后标签不浮动了，改成照片下方的一行按钮 */
   .tag-cloud {
@@ -1419,7 +1521,11 @@ body.dialog-open { overflow: hidden; }
   .roles-grid { grid-template-columns: 1fr; }
   .edu-path { grid-template-columns: 1fr; gap: 12px; }
   .campus-grid { grid-template-columns: 1fr; gap: 14px; }
-  .gallery { grid-template-columns: 1fr; gap: 16px; }
+  .carousel-track { gap: 12px; }
+  .slide { height: 300px; }
+  .carousel-bar { flex-direction: column; align-items: stretch; gap: 12px; }
+  .carousel-right { justify-content: space-between; }
+  .c-btn { width: 40px; height: 40px; }
 
   /* 手机上标签没地方浮动了，改成照片下方的一行按钮 */
   .tag-cloud {
