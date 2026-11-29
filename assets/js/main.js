@@ -234,9 +234,9 @@
     if (e.key === 'Escape' && dialog && !dialog.hidden) closeTagDialog();
   });
 
-  /* ---------- 彩蛋：连点三次顶栏名字 → 抖音 ---------- */
-  // ✏️ 想换成你的抖音主页链接：抖音 App → 我 → 分享主页 → 复制链接，替换下面的地址
-  var DOUYIN_URL = 'https://www.douyin.com/search/66097963412';
+  /* ---------- 彩蛋：连点三次顶栏名字 → 抖音主页 ---------- */
+  // ✏️ 换成别的链接：改下面这一行即可（当前是抖音号 66097963412 的主页）
+  var DOUYIN_URL = 'https://www.douyin.com/user/MS4wLjABAAAA1zNTzVEeo_hR1j7ExNYrjsihHheTTXZSDB53lSa3iLmGqJtd_u82Rdq_TGNWobYn';
   var brand = document.querySelector('.brand');
   var brandMark = document.getElementById('brandMark');
   var brandClicks = 0;
