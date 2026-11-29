@@ -639,6 +639,61 @@
     }
   })();
 
+  /* ---------- 求学轨迹：点卡片看校园照片 ---------- */
+  (function initSchoolPhotos() {
+    var modal = document.getElementById('schoolModal');
+    if (!modal) return;
+
+    var media = document.getElementById('schoolMedia');
+    var kicker = document.getElementById('schoolKicker');
+    var title = document.getElementById('schoolTitle');
+    var lastTrigger = null;
+
+    var DATA = {
+      junior: { kicker: '初中 · 2019 — 2022', title: '新化县安正学校', tpl: 'photos-junior' },
+      senior: { kicker: '高中 · 2022 — 2025', title: '新化县第一中学', tpl: 'photos-senior' }
+    };
+
+    function open(key, trigger) {
+      var data = DATA[key];
+      if (!data) return;
+      var tpl = document.getElementById(data.tpl);
+      if (!tpl) return;
+
+      media.innerHTML = '';
+      media.appendChild(tpl.content.cloneNode(true));
+      if (kicker) kicker.textContent = data.kicker;
+      if (title) title.textContent = data.title;
+
+      lastTrigger = trigger || null;
+      modal.hidden = false;
+      document.body.classList.add('school-open');
+      var closeBtn = modal.querySelector('.school-close');
+      if (closeBtn) closeBtn.focus();
+    }
+
+    function close() {
+      modal.hidden = true;
+      document.body.classList.remove('school-open');
+      if (lastTrigger) lastTrigger.focus();
+      lastTrigger = null;
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-school]'), function (btn) {
+      btn.addEventListener('click', function () {
+        open(btn.getAttribute('data-school'), btn);
+      });
+    });
+
+    modal.addEventListener('click', function (e) {
+      if (e.target.hasAttribute('data-close')) close();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !modal.hidden) close();
+    });
+  })();
+
   /* ---------- 液态玻璃开关（含低配设备自动降级） ---------- */
   (function initGlass() {
     var btn = document.getElementById('glassToggle');

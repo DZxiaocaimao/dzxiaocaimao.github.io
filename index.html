@@ -235,53 +235,37 @@
           <p>从新化的乡镇小学，到湖南农业大学的实验室。</p>
         </div>
         <ol class="edu-path">
-          <li>
-            <span class="edu-step">小学</span>
-            <h3>吉庆镇中心小学</h3>
-            <p>2013 — 2019 · 湖南 · 新化</p>
+          <li class="edu-item">
+            <div class="edu-card is-static">
+              <span class="edu-step">小学</span>
+              <span class="edu-school">吉庆镇中心小学</span>
+              <span class="edu-meta">2013 — 2019 · 湖南 · 新化</span>
+            </div>
           </li>
-          <li>
-            <span class="edu-step">初中</span>
-            <h3>新化县安正学校</h3>
-            <p>2019 — 2022 · 湖南 · 新化</p>
+          <li class="edu-item">
+            <button type="button" class="edu-card" data-school="junior" aria-haspopup="dialog">
+              <span class="edu-step">初中</span>
+              <span class="edu-school">新化县安正学校</span>
+              <span class="edu-meta">2019 — 2022 · 湖南 · 新化</span>
+              <span class="edu-cta">校园照片 · 1 张 →</span>
+            </button>
           </li>
-          <li>
-            <span class="edu-step">高中</span>
-            <h3>新化县第一中学</h3>
-            <p>2022 — 2025 · 湖南 · 新化</p>
+          <li class="edu-item">
+            <button type="button" class="edu-card" data-school="senior" aria-haspopup="dialog">
+              <span class="edu-step">高中</span>
+              <span class="edu-school">新化县第一中学</span>
+              <span class="edu-meta">2022 — 2025 · 湖南 · 新化</span>
+              <span class="edu-cta">校园照片 · 3 张 →</span>
+            </button>
           </li>
-          <li class="is-now">
-            <span class="edu-step">大学</span>
-            <h3>湖南农业大学</h3>
-            <p>2025 — 至今 · 机器人工程</p>
+          <li class="edu-item is-now">
+            <div class="edu-card is-static">
+              <span class="edu-step">大学</span>
+              <span class="edu-school">湖南农业大学</span>
+              <span class="edu-meta">2025 — 至今 · 机器人工程</span>
+            </div>
           </li>
         </ol>
-      </div>
-
-      <!-- ✏️ 编辑：校园照片（初中 1 张 + 高中 3 张）。换图改 src 和 alt，图片放 assets/img/photos/ -->
-      <div class="campus">
-        <figure class="shot shot-hero reveal">
-          <img src="assets/img/photos/school-junior.jpg"
-               alt="初中母校新化县安正学校的教学楼与校门" width="1500" height="844" loading="lazy">
-          <figcaption><span>初中</span>新化县安正学校 · 教学楼</figcaption>
-        </figure>
-        <div class="campus-grid">
-          <figure class="shot reveal" style="--d:.06s">
-            <img src="assets/img/photos/school-senior-1.jpg"
-                 alt="高中时和同学、老师在母校楼前的班级合影" width="1200" height="900" loading="lazy">
-            <figcaption><span>高中</span>班级合影</figcaption>
-          </figure>
-          <figure class="shot reveal" style="--d:.12s">
-            <img src="assets/img/photos/school-senior-2.jpg"
-                 alt="高中教室里挂满红色装饰的节日活动" width="1200" height="901" loading="lazy">
-            <figcaption><span>高中</span>教室里的节日</figcaption>
-          </figure>
-          <figure class="shot reveal" style="--d:.18s">
-            <img src="assets/img/photos/school-senior-3.jpg"
-                 alt="高中运动会上坐在看台上的同学们" width="1200" height="900" loading="lazy">
-            <figcaption><span>高中</span>运动会看台</figcaption>
-          </figure>
-        </div>
       </div>
 
       <!-- ✏️ 编辑：校园角色卡。一个 <article class="role"> 就是一张卡，可复制增删 -->
@@ -770,6 +754,39 @@
     <source src="assets/video/easter-egg.mp4" type="video/mp4">
   </video>
   <p class="egg-video-note" id="eggVideoNote" hidden>这个视频暂时播不了，换 Safari 或用手机试试。</p>
+</div>
+
+<!-- ✏️ 编辑：点开「求学轨迹」卡片后看到的校园照片（初中 1 张 / 高中 3 张） -->
+<template id="photos-junior">
+  <figure class="school-shot">
+    <img src="assets/img/photos/school-junior.jpg" alt="初中母校新化县安正学校的教学楼与校门" width="1500" height="844">
+    <figcaption>新化县安正学校 · 教学楼</figcaption>
+  </figure>
+</template>
+<template id="photos-senior">
+  <figure class="school-shot">
+    <img src="assets/img/photos/school-senior-1.jpg" alt="高中时和同学、老师在母校楼前的班级合影" width="1200" height="900">
+    <figcaption>班级合影</figcaption>
+  </figure>
+  <figure class="school-shot">
+    <img src="assets/img/photos/school-senior-2.jpg" alt="高中教室里挂满红色装饰的节日活动" width="1200" height="901">
+    <figcaption>教室里的节日</figcaption>
+  </figure>
+  <figure class="school-shot">
+    <img src="assets/img/photos/school-senior-3.jpg" alt="高中运动会上坐在看台上的同学们" width="1200" height="900">
+    <figcaption>运动会看台</figcaption>
+  </figure>
+</template>
+
+<!-- 校园照片弹窗 -->
+<div class="school-modal" id="schoolModal" hidden>
+  <div class="school-modal-backdrop" data-close></div>
+  <div class="school-modal-card" role="dialog" aria-modal="true" aria-labelledby="schoolTitle">
+    <button type="button" class="school-close" data-close aria-label="关闭">✕</button>
+    <p class="school-kicker" id="schoolKicker">初中 · 2019 — 2022</p>
+    <h3 id="schoolTitle">新化县安正学校</h3>
+    <div class="school-media" id="schoolMedia"></div>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite">微信号已复制</div>
