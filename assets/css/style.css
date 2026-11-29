@@ -1040,6 +1040,13 @@ body { counter-reset: sec; }
   color: var(--brand);
 }
 
+/* 第二排：和朋友们的照片，四张一行 */
+.gallery-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
 /* ---------- EXPERIENCE ---------- */
 .timeline { position: relative; padding-left: 0; }
 .timeline::before {
@@ -1373,6 +1380,7 @@ body.dialog-open { overflow: hidden; }
   .roles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .edu-path { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .skill-grid, .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   /* 单栏之后标签不浮动了，改成照片下方的一行按钮 */
   .tag-cloud {
