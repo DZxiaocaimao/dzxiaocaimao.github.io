@@ -905,7 +905,11 @@
       '张少': '误闯天家',
       '欧柏啊': '误闯天家',
       '椰子香': '卷',
-      '等相接': '喜欢我花钱买的python吗'
+      '等相接': '喜欢我花钱买的python吗',
+      // 特殊彩蛋：整屏玫瑰红 + 像素爱心雨 + 打字
+      '王妍玉|王支书': function (mount, api) {
+        startRomance(api);
+      }
     };
 
     function normalize(text) {
@@ -1151,8 +1155,185 @@
       }
     }
 
+    /* ---------- 浪漫彩蛋：玫瑰红全屏 + 像素爱心雨 + 逐字打字 ---------- */
+    var romance = {
+      layer: null, canvas: null, ctx: null, raf: 0,
+      hearts: [], W: 0, H: 0, spawnUntil: 0, token: 0
+    };
+
+    var HEART_GRID = [
+      '0110110',
+      '1111111',
+      '1111111',
+      '0111110',
+      '0011100',
+      '0001000'
+    ];
+    var HEART_COLORS = ['#FF8FAE', '#FFC2D1', '#FFFFFF', '#FF5C86'];
+
+    function heartSprite(color, cell) {
+      var rows = HEART_GRID.length;
+      var cols = HEART_GRID[0].length;
+      var c = document.createElement('canvas');
+      c.width = cell * cols;
+      c.height = cell * rows;
+      var g = c.getContext('2d');
+      g.fillStyle = color;
+      for (var y = 0; y < rows; y++) {
+        for (var x = 0; x < cols; x++) {
+          if (HEART_GRID[y].charAt(x) === '1') g.fillRect(x * cell, y * cell, cell, cell);
+        }
+      }
+      return c;
+    }
+
+    function buildHeartSprites() {
+      var out = [];
+      [2, 3, 4].forEach(function (cell) {
+        HEART_COLORS.forEach(function (color) {
+          var img = heartSprite(color, cell);
+          out.push({ img: img, w: img.width, h: img.height });
+        });
+      });
+      return out;
+    }
+
+    function endRomance() {
+      if (romance.raf) {
+        window.cancelAnimationFrame(romance.raf);
+        romance.raf = 0;
+      }
+      if (romance.layer && romance.layer.parentNode) {
+        romance.layer.parentNode.removeChild(romance.layer);
+      }
+      romance.layer = null;
+      romance.hearts = [];
+      document.body.classList.remove('romance');
+    }
+
+    function startRomance(api) {
+      endRomance();
+      var myToken = ++romance.token;
+      document.body.classList.add('romance');
+
+      var layer = document.createElement('div');
+      layer.className = 'romance-layer';
+      layer.innerHTML =
+        '<canvas class="romance-hearts"></canvas>' +
+        '<div class="romance-stage">' +
+          '<p class="romance-line" aria-live="polite"></p>' +
+          '<span class="romance-hint">轻触任意处关闭</span>' +
+        '</div>';
+      document.body.appendChild(layer);
+
+      var canvas = layer.querySelector('.romance-hearts');
+      var ctx = canvas.getContext('2d');
+      var line = layer.querySelector('.romance-line');
+      romance.layer = layer;
+      romance.canvas = canvas;
+      romance.ctx = ctx;
+
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      function fit() {
+        romance.W = window.innerWidth;
+        romance.H = window.innerHeight;
+        canvas.width = Math.round(romance.W * dpr);
+        canvas.height = Math.round(romance.H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      fit();
+
+      window.requestAnimationFrame(function () {
+        if (romance.layer === layer) layer.classList.add('is-on');
+      });
+
+      var sprites = buildHeartSprites();
+      var hearts = romance.hearts = [];
+      var start = performance.now();
+      var last = start;
+      var MAX_HEARTS = 380;
+      romance.spawnUntil = start + 2400;
+
+      function newHeart(fromBottom) {
+        var s = sprites[(Math.random() * sprites.length) | 0];
+        return {
+          img: s.img, w: s.w, h: s.h,
+          x: Math.random() * romance.W,
+          y: fromBottom ? romance.H + 24 + Math.random() * 140 : Math.random() * romance.H,
+          vy: 150 + Math.random() * 190,
+          sway: 10 + Math.random() * 28,
+          phase: Math.random() * Math.PI * 2,
+          freq: 0.5 + Math.random() * 0.9,
+          alpha: 0.72 + Math.random() * 0.28
+        };
+      }
+
+      // 一进来先铺满一屏，密度立刻拉起来
+      for (var k = 0; k < 90; k++) hearts.push(newHeart(false));
+
+      function frame(now) {
+        if (romance.layer !== layer) return;
+        var dt = Math.min(0.048, (now - last) / 1000);
+        last = now;
+
+        if (now < romance.spawnUntil && hearts.length < MAX_HEARTS) {
+          for (var i = 0; i < 3; i++) hearts.push(newHeart(true));
+        }
+
+        ctx.clearRect(0, 0, romance.W, romance.H);
+        for (var j = hearts.length - 1; j >= 0; j--) {
+          var p = hearts[j];
+          p.y -= p.vy * dt;
+          if (p.y < -p.h - 20) { hearts.splice(j, 1); continue; }
+          var x = p.x + Math.sin(now / 780 * p.freq + p.phase) * p.sway;
+          var fade = p.y < 240 ? Math.max(0, p.y / 240) : 1;
+          ctx.globalAlpha = p.alpha * fade;
+          ctx.drawImage(p.img, x - p.w / 2, p.y - p.h / 2, p.w, p.h);
+        }
+        ctx.globalAlpha = 1;
+
+        if (now >= romance.spawnUntil && hearts.length === 0) {
+          window.setTimeout(function () {
+            if (romance.token === myToken) startTyping(layer, line, myToken);
+          }, 260);
+          return;
+        }
+        romance.raf = window.requestAnimationFrame(frame);
+      }
+      romance.raf = window.requestAnimationFrame(frame);
+
+      layer.addEventListener('click', function () {
+        if (api && api.close) api.close();
+      });
+    }
+
+    function startTyping(layer, line, myToken) {
+      var text = '我喜欢你';
+      var i = 0;
+      var caret = document.createElement('span');
+      caret.className = 'romance-caret';
+      line.appendChild(caret);
+
+      function step() {
+        if (romance.token !== myToken || romance.layer !== layer) return;
+        if (i >= text.length) {
+          caret.remove();
+          layer.classList.add('is-typed');
+          return;
+        }
+        var ch = document.createElement('span');
+        ch.className = 'romance-char';
+        ch.textContent = text.charAt(i);
+        i += 1;
+        line.insertBefore(ch, caret);
+        window.setTimeout(step, 320);
+      }
+      window.setTimeout(step, 420);
+    }
+
     function resetWhisper() {
       cancelFly();
+      endRomance();
       resultEl.classList.remove('is-waiting');
       resultEl.hidden = true;
       resultEl.innerHTML = '';
@@ -1250,6 +1431,7 @@
       if (!isOpen) return;
       isOpen = false;
       cancelFly();
+      endRomance();
       modal.hidden = true;
       document.body.classList.remove('is-whisper-open');
       document.documentElement.classList.remove('whisper-lock');

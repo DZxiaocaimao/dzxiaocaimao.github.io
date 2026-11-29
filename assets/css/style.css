@@ -3051,3 +3051,97 @@ body.glass-animating .site-footer {
     box-shadow .45s var(--ease),
     color .45s var(--ease);
 }
+
+/* ---------- 浪漫彩蛋（王妍玉）：玫瑰红全屏 + 像素爱心雨 + 打字 ---------- */
+body.romance { background: #7A0A24; }
+
+.romance-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 640;
+  overflow: hidden;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity .7s var(--ease);
+  background:
+    radial-gradient(120% 92% at 50% 112%, #FF6E92 0%, #F02B57 26%, #B00C36 56%, #6A0420 100%);
+}
+.romance-layer.is-on { opacity: 1; }
+
+.romance-hearts {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.romance-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 26px;
+  pointer-events: none;
+}
+.romance-line {
+  margin: 0;
+  min-height: 1.2em;
+  font-family: "SimSun", "宋体", var(--font-mono);
+  font-size: clamp(2.6rem, 10vw, 6rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: .14em;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 6px 6px 0 #7C0A28, 0 0 46px rgba(255, 150, 175, .85);
+}
+.romance-char {
+  display: inline-block;
+  animation: romance-char-in .34s cubic-bezier(.2, 1.7, .42, 1) both;
+}
+@keyframes romance-char-in {
+  0% { opacity: 0; transform: translateY(-18px) scale(.7) rotate(-8deg); }
+  100% { opacity: 1; transform: none; }
+}
+.romance-caret {
+  display: inline-block;
+  width: .42em;
+  height: 1em;
+  margin-left: .06em;
+  vertical-align: -.12em;
+  background: #fff;
+  box-shadow: 4px 4px 0 #7C0A28;
+  animation: romance-caret .7s steps(1, end) infinite;
+}
+@keyframes romance-caret {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.romance-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .24em;
+  color: rgba(255, 255, 255, .62);
+  opacity: 0;
+  transition: opacity .6s;
+}
+.romance-layer.is-typed .romance-hint { opacity: 1; }
+
+/* 像素扫描线，让整屏更像像素画 */
+.romance-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 3px);
+  opacity: .45;
+}
+.romance-line {
+  text-shadow: 5px 5px 0 #7C0A28, 10px 10px 0 rgba(58, 2, 14, .55), 0 0 46px rgba(255, 150, 175, .85);
+}
+
+/* 文字压在扫描线之上，保持清晰 */
+.romance-stage { position: absolute; z-index: 4; }
