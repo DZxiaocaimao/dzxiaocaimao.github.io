@@ -938,6 +938,8 @@
       var submitBtn = form ? form.querySelector('.whisper-submit') : null;
       var origin = submitBtn ? submitBtn.getBoundingClientRect() : null;
 
+      cancelFly();
+      resultEl.classList.remove('is-waiting');
       resultEl.innerHTML = '';
       resultEl.hidden = false;
       if (form) form.hidden = true;
@@ -945,18 +947,21 @@
       if (hintEl) hintEl.hidden = true;
       if (errorEl) errorEl.hidden = true;
 
+      var replyText = '';
+
       if (typeof screen === 'function') {
         screen(resultEl, api());
       } else if (typeof screen === 'string') {
-        // 纯文字的回复：放大成一句主角
+        replyText = screen;
         var reply = document.createElement('h3');
         reply.className = 'whisper-reply';
         reply.textContent = screen;
         resultEl.appendChild(reply);
       } else if (screen && typeof screen === 'object') {
+        replyText = screen.title || '我认得这个外号';
         var h = document.createElement('h3');
         h.className = 'whisper-reply';
-        h.textContent = screen.title || '我认得这个外号';
+        h.textContent = replyText;
         resultEl.appendChild(h);
         if (screen.body) {
           var p = document.createElement('p');
@@ -977,7 +982,115 @@
       again.addEventListener('click', resetWhisper);
       resultEl.appendChild(again);
 
-      if (origin) popFromButton(resultEl, origin);
+      if (origin && replyText && !reduceMotion) {
+        // 答案先变成会飞会闪的字，落定后再归位到卡片里
+        resultEl.classList.add('is-waiting');
+        flyReply(replyText, origin, function () {
+          resultEl.classList.remove('is-waiting');
+        });
+      } else if (origin) {
+        popFromButton(resultEl, origin);
+      }
+    }
+
+    /* ---- 答案在窗口里漂浮闪烁 ---- */
+    var flyNode = null;
+    var flyRaf = null;
+
+    function cancelFly() {
+      if (flyRaf) {
+        window.cancelAnimationFrame(flyRaf);
+        flyRaf = null;
+      }
+      if (flyNode) {
+        flyNode.remove();
+        flyNode = null;
+      }
+    }
+
+    function flyReply(text, origin, onDone) {
+      cancelFly();
+
+      var node = document.createElement('div');
+      node.className = 'whisper-floater';
+      node.textContent = text;
+      node.setAttribute('aria-hidden', 'true');
+      modal.appendChild(node);
+      flyNode = node;
+
+      var w = node.offsetWidth || 140;
+      var h = node.offsetHeight || 44;
+      var padX = Math.max(18, (window.innerWidth - w) * 0.5 - 40);
+      var padY = 22;
+      var maxX = Math.max(padY, window.innerWidth - w - padX);
+      var maxY = Math.max(padY, window.innerHeight - h - padY);
+
+      var x = Math.min(Math.max(padX, origin.left + origin.width / 2 - w / 2), maxX);
+      var y = Math.min(Math.max(padY, origin.top + origin.height / 2 - h / 2), maxY);
+      var vx = 0;
+      var vy = 0;
+      var target = { x: x, y: y };
+      var nextTargetAt = 0;
+      var start = performance.now();
+      var DURATION = 4300;
+      var finished = false;
+
+      node.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(.3)';
+
+      function finish() {
+        if (finished) return;
+        finished = true;
+        cancelFly();
+        if (onDone) onDone();
+      }
+
+      // 兜底：标签页切后台时 rAF 会被冻结，用定时器保证回复一定能落定
+      window.setTimeout(finish, DURATION + 900);
+
+      function pick() {
+        target = {
+          x: padX + Math.random() * Math.max(20, maxX - padX),
+          y: padY + Math.random() * Math.max(20, maxY - padY)
+        };
+        nextTargetAt = performance.now() + 620 + Math.random() * 560;
+      }
+
+      function frame(now) {
+        if (finished) return;
+        var t = now - start;
+        if (now > nextTargetAt) pick();
+
+        vx += (target.x - x) * 0.045;
+        vy += (target.y - y) * 0.045;
+        vx *= 0.9;
+        vy *= 0.9;
+        x += vx;
+        y += vy;
+
+        if (x < padX) { x = padX; vx = Math.abs(vx) * 0.55; }
+        if (x > maxX) { x = maxX; vx = -Math.abs(vx) * 0.55; }
+        if (y < padY) { y = padY; vy = Math.abs(vy) * 0.55; }
+        if (y > maxY) { y = maxY; vy = -Math.abs(vy) * 0.55; }
+
+        var rot = Math.max(-9, Math.min(9, vx * 0.55));
+        var scale = t < 400 ? 0.3 + 0.7 * (t / 400) : 1;
+        node.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + rot + 'deg) scale(' + scale + ')';
+
+        if (t < DURATION) {
+          flyRaf = window.requestAnimationFrame(frame);
+          return;
+        }
+
+        node.style.animation = 'none';
+        node.style.opacity = '1';
+        void node.offsetWidth;
+        node.style.transition = 'opacity .5s ease';
+        node.style.opacity = '0';
+        flyRaf = null;
+        window.setTimeout(finish, 520);
+      }
+
+      flyRaf = window.requestAnimationFrame(frame);
     }
 
     /* ---- 从按钮位置「弹」出来 ---- */
@@ -1037,6 +1150,8 @@
     }
 
     function resetWhisper() {
+      cancelFly();
+      resultEl.classList.remove('is-waiting');
       resultEl.hidden = true;
       resultEl.innerHTML = '';
       if (form) form.hidden = false;
@@ -1132,6 +1247,7 @@
     function closeWhisper() {
       if (!isOpen) return;
       isOpen = false;
+      cancelFly();
       modal.hidden = true;
       document.body.classList.remove('whisper-open');
       document.documentElement.classList.remove('whisper-lock');

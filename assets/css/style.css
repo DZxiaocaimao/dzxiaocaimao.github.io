@@ -2963,3 +2963,51 @@ html.whisper-lock { overflow: hidden; }
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
+
+/* ---------- 回复飘字：在窗口里移动 + 闪烁 ---------- */
+.whisper-floater {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9;
+  pointer-events: none;
+  font-family: "SimSun", "宋体", var(--font-mono);
+  font-size: clamp(1.7rem, 5vw, 2.6rem);
+  line-height: 1.25;
+  letter-spacing: .08em;
+  color: #7FF3C0;
+  text-shadow: 4px 4px 0 rgba(16, 58, 44, .95), 0 0 26px rgba(127, 243, 192, .5);
+  white-space: nowrap;
+  will-change: transform, opacity;
+  animation: whisper-flicker 1.15s steps(1, end) infinite;
+}
+@keyframes whisper-flicker {
+  0%, 100% { opacity: 1; }
+  7% { opacity: .18; }
+  9% { opacity: 1; }
+  22% { opacity: 1; }
+  24% { opacity: .22; }
+  26% { opacity: 1; }
+  41% { opacity: .55; }
+  43% { opacity: 1; }
+  66% { opacity: 1; }
+  68% { opacity: .16; }
+  71% { opacity: 1; }
+  88% { opacity: .45; }
+  90% { opacity: 1; }
+}
+
+/* 飘字期间，卡片里的回复先藏着，落定后再出现 */
+.whisper-result .whisper-reply,
+.whisper-result .whisper-again { transition: opacity .45s ease; }
+.whisper-result.is-waiting .whisper-reply,
+.whisper-result.is-waiting .whisper-again { opacity: 0; }
+
+@media (max-width: 780px) {
+  .whisper-floater {
+    white-space: normal;
+    max-width: 84vw;
+    text-align: center;
+    font-size: clamp(1.5rem, 7vw, 2rem);
+  }
+}
