@@ -1015,7 +1015,8 @@
       node.className = 'whisper-floater';
       node.textContent = text;
       node.setAttribute('aria-hidden', 'true');
-      modal.appendChild(node);
+      // fixed 坐标要挂到 body 上，弹窗有 backdrop-filter 会改变定位参照
+      document.body.appendChild(node);
       flyNode = node;
 
       var w = node.offsetWidth || 140;
@@ -1142,7 +1143,8 @@
         s.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
         s.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
         s.style.background = COLORS[i % COLORS.length];
-        modal.appendChild(s);
+        // fixed 坐标要挂到 body 上，弹窗有 backdrop-filter 会改变定位参照
+        document.body.appendChild(s);
         (function (node) {
           window.setTimeout(function () { node.remove(); }, 760);
         })(s);
@@ -1237,7 +1239,7 @@
       if (isOpen) return;
       isOpen = true;
       modal.hidden = false;
-      document.body.classList.add('whisper-open');
+      document.body.classList.add('is-whisper-open');
       document.documentElement.classList.add('whisper-lock');
       resetWhisper();
       startConfetti();
@@ -1249,7 +1251,7 @@
       isOpen = false;
       cancelFly();
       modal.hidden = true;
-      document.body.classList.remove('whisper-open');
+      document.body.classList.remove('is-whisper-open');
       document.documentElement.classList.remove('whisper-lock');
       modal.style.height = '';
       modal.style.top = '';

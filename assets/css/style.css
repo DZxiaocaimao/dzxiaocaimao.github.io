@@ -2848,7 +2848,7 @@ body.has-bgm .to-top { bottom: 100px; }
   cursor: pointer;
 }
 .whisper-result .whisper-again:hover { background: rgba(127, 243, 192, .12); }
-body.whisper-open { overflow: hidden; }
+body.is-whisper-open { overflow: visible; }
 
 @media (max-width: 780px) {
   .whisper-entry { padding: 18px 0 34px; }
@@ -3011,3 +3011,12 @@ html.whisper-lock { overflow: hidden; }
     font-size: clamp(1.5rem, 7vw, 2rem);
   }
 }
+
+/* ---------- whisper floater above the modal ---------- */
+.whisper-floater { z-index: 500; }
+.whisper-spark { z-index: 499; }
+
+/* scroll lock: only on <html>. Applying overflow to <body> shifts the page. */
+body.is-whisper-open { overflow: visible; }
+html.whisper-lock { overflow: hidden; }
+html.whisper-lock body { overflow: visible; }
