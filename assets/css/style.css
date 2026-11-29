@@ -1342,6 +1342,273 @@ body { counter-reset: sec; }
   stroke-linejoin: round;
 }
 
+/* ---------- 点赞按钮 ---------- */
+.like-box {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  position: relative;
+  z-index: 4;
+}
+.like-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 26px;
+  border-radius: 999px;
+  border: 1px solid #C9EBD5;
+  background: linear-gradient(145deg, #EAF9F0, #D9F4E4);
+  color: var(--brand-ink);
+  font-family: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -14px rgba(11, 122, 59, .8);
+  transition: transform .2s var(--ease), box-shadow .2s, background .25s, color .25s;
+}
+.like-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 28px -14px rgba(11, 122, 59, .85); }
+.like-btn:active { transform: scale(.96); }
+.like-btn.is-max {
+  background: linear-gradient(145deg, #FFF6DC, #FFE9B0);
+  border-color: #F2C96B;
+  color: #7A5200;
+}
+.like-heart {
+  display: inline-block;
+  font-size: 18px;
+  line-height: 1;
+  color: #E5484D;
+  animation: heart-beat 1.7s ease-in-out infinite;
+}
+@keyframes heart-beat {
+  0%, 100% { transform: scale(1); }
+  12% { transform: scale(1.28); }
+  24% { transform: scale(1); }
+  36% { transform: scale(1.16); }
+  48% { transform: scale(1); }
+}
+.like-pop {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #E5484D;
+  pointer-events: none;
+  animation: like-pop .8s var(--ease) forwards;
+}
+@keyframes like-pop {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(.8); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -26px) scale(1.1); }
+}
+.like-meta {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: .06em;
+  color: var(--muted);
+}
+.like-count { color: var(--brand-ink); font-weight: 700; }
+.like-sep { opacity: .45; margin: 0 5px; }
+
+/* ---------- 彩蛋弹窗 ---------- */
+.egg {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background: rgba(4, 9, 20, .86);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.egg[hidden] { display: none; }
+.egg-confetti {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.egg-card {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 480px);
+  padding: 32px 30px 28px;
+  background:
+    radial-gradient(420px 200px at 80% -10%, rgba(127, 243, 192, .10), transparent 70%),
+    #0A1226;
+  border: 2px solid rgba(127, 243, 192, .42);
+  border-radius: 6px;
+  box-shadow: 10px 10px 0 rgba(0, 0, 0, .45), 0 40px 90px -40px rgba(0, 0, 0, .9);
+  color: #E8F5EE;
+  font-family: var(--font-mono);
+  overflow: hidden;
+}
+.egg-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .04) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+  opacity: .55;
+}
+.egg-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(127, 243, 192, .35);
+  border-radius: 4px;
+  background: transparent;
+  color: #7FF3C0;
+  font-size: 13px;
+  cursor: pointer;
+}
+.egg-close:hover { background: rgba(127, 243, 192, .12); }
+.egg-kicker {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: .3em;
+  color: #7FF3C0;
+  opacity: .8;
+}
+.egg-title {
+  margin: 14px 0 0;
+  font-family: "SimSun", "宋体", var(--font-mono);
+  font-size: clamp(1.5rem, 3.4vw, 2.05rem);
+  font-weight: 700;
+  letter-spacing: .14em;
+  line-height: 1.4;
+  color: #7FF3C0;
+  text-shadow: 4px 4px 0 rgba(16, 58, 44, .95);
+}
+.egg-desc {
+  margin: 12px 0 0;
+  font-family: "SimSun", "宋体", var(--font-mono);
+  font-size: 16px;
+  letter-spacing: .1em;
+  line-height: 1.8;
+  color: #CFE7DA;
+}
+.egg-form {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+  position: relative;
+  z-index: 1;
+}
+.egg-input {
+  width: 118px;
+  padding: 12px 10px;
+  background: #050A16;
+  border: 2px solid rgba(127, 243, 192, .45);
+  border-radius: 4px;
+  color: #7FF3C0;
+  font-family: var(--font-mono);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: .28em;
+  text-align: center;
+  transition: border-color .2s, box-shadow .2s;
+}
+.egg-input::placeholder { color: rgba(127, 243, 192, .35); letter-spacing: .2em; }
+.egg-input:focus {
+  outline: none;
+  border-color: #7FF3C0;
+  box-shadow: 0 0 0 3px rgba(127, 243, 192, .18);
+}
+.egg-submit {
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 4px;
+  background: #7FF3C0;
+  color: #04120C;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #1D5B45;
+  transition: background .2s, transform .12s, box-shadow .12s;
+}
+.egg-submit:hover { background: #A7FFD8; }
+.egg-submit:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #1D5B45; }
+.egg-error {
+  margin: 16px 0 0;
+  font-family: "SimSun", "宋体", var(--font-mono);
+  font-size: 15.5px;
+  letter-spacing: .08em;
+  color: #FF8B96;
+  text-shadow: 3px 3px 0 rgba(70, 12, 20, .9);
+}
+.egg-error[hidden] { display: none; }
+.egg-error.shake { animation: egg-shake .4s steps(2, end); }
+@keyframes egg-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+  75% { transform: translateX(-4px); }
+}
+
+/* ---------- 彩蛋视频 ---------- */
+.egg-video {
+  position: fixed;
+  inset: 0;
+  z-index: 410;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(3, 7, 18, .95);
+}
+.egg-video[hidden] { display: none; }
+.egg-video-el {
+  width: min(100%, 920px);
+  min-height: 220px;
+  max-height: 82vh;
+  border-radius: 10px;
+  background: #000;
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .95);
+}
+.egg-video-note {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: .06em;
+  color: rgba(232, 245, 238, .75);
+  white-space: nowrap;
+}
+.egg-video-close {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(127, 243, 192, .4);
+  background: rgba(10, 18, 38, .92);
+  color: #7FF3C0;
+  font-size: 15px;
+  cursor: pointer;
+}
+.egg-video-close:hover { background: rgba(127, 243, 192, .15); }
+body.egg-open { overflow: hidden; }
+
 /* ---------- 标签说明弹窗 ---------- */
 .dialog {
   position: fixed;

@@ -385,6 +385,260 @@
     startAuto();
   }
 
+  /* ---------- 点赞 + 彩蛋 ---------- */
+  (function initLikeEgg() {
+    var btn = document.getElementById('likeBtn');
+    if (!btn) return;
+
+    var textEl = document.getElementById('likeText');
+    var totalEl = document.getElementById('likeTotal');
+    var mineEl = document.getElementById('likeMine');
+    var egg = document.getElementById('egg');
+    var eggClose = document.getElementById('eggClose');
+    var eggForm = document.getElementById('eggForm');
+    var eggInput = document.getElementById('eggInput');
+    var eggError = document.getElementById('eggError');
+    var videoWrap = document.getElementById('eggVideo');
+    var videoEl = document.getElementById('eggVideoEl');
+    var videoClose = document.getElementById('eggVideoClose');
+    var canvas = document.getElementById('eggConfetti');
+
+    var MAX = 10;
+    var CODE = '114';
+    var STORE_KEY = 'lpc_like_mine_v1';
+    var API = 'https://abacus.jasoncameron.dev';
+    var NS = 'liupengcheng-online';
+    var COUNTER_KEY = 'likes';
+
+    var mine = parseInt(window.localStorage.getItem(STORE_KEY) || '0', 10);
+    if (isNaN(mine) || mine < 0) mine = 0;
+    if (mine > MAX) mine = MAX;
+
+    var total = null;
+    var particles = [];
+    var confettiRaf = null;
+
+    function renderMine() {
+      if (mineEl) mineEl.textContent = mine;
+      if (mine >= MAX) {
+        btn.classList.add('is-max');
+        if (textEl) textEl.textContent = '已点满 10 次';
+      }
+    }
+
+    function setTotal(n) {
+      total = n;
+      if (totalEl) totalEl.textContent = (typeof n === 'number') ? n.toLocaleString('en-US') : '—';
+    }
+
+    function request(path) {
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var timer = window.setTimeout(function () { if (ctrl) ctrl.abort(); }, 6000);
+      return fetch(API + path, ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' })
+        .then(function (res) {
+          window.clearTimeout(timer);
+          if (res.status === 404) return { value: 0 };
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .catch(function (err) {
+          window.clearTimeout(timer);
+          throw err;
+        });
+    }
+
+    request('/get/' + NS + '/' + COUNTER_KEY)
+      .then(function (data) { setTotal(data && typeof data.value === 'number' ? data.value : 0); })
+      .catch(function () { setTotal(null); });
+
+    function popPlus() {
+      var el = document.createElement('span');
+      el.className = 'like-pop';
+      el.textContent = '+1';
+      btn.appendChild(el);
+      window.setTimeout(function () { el.remove(); }, 820);
+    }
+
+    function like() {
+      if (mine >= MAX) { openEgg(); return; }
+
+      mine = Math.min(MAX, mine + 1);
+      window.localStorage.setItem(STORE_KEY, String(mine));
+      renderMine();
+      popPlus();
+
+      request('/hit/' + NS + '/' + COUNTER_KEY)
+        .then(function (data) {
+          if (data && typeof data.value === 'number') {
+            if (total === null || data.value >= total) setTotal(data.value);
+          } else if (total !== null) {
+            setTotal(total + 1);
+          }
+        })
+        .catch(function () {
+          if (total !== null) setTotal(total + 1);
+        });
+
+      if (mine >= MAX) window.setTimeout(openEgg, 420);
+    }
+
+    btn.addEventListener('click', like);
+    renderMine();
+
+    /* ---- 彩带 ---- */
+    var ctx = canvas ? canvas.getContext('2d') : null;
+    var COLORS = ['#7FF3C0', '#B8F26B', '#FFFFFF', '#F5B740', '#FF8B96'];
+
+    function sizeCanvas() {
+      if (!canvas || !ctx) return;
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function spawn(n) {
+      for (var i = 0; i < n; i++) {
+        particles.push({
+          x: Math.random() * window.innerWidth,
+          y: -20 - Math.random() * window.innerHeight * 0.5,
+          w: 5 + Math.random() * 7,
+          h: 8 + Math.random() * 9,
+          vx: (Math.random() - 0.5) * 1.8,
+          vy: 1.6 + Math.random() * 3.2,
+          rot: Math.random() * Math.PI,
+          vr: (Math.random() - 0.5) * 0.32,
+          color: COLORS[(Math.random() * COLORS.length) | 0]
+        });
+      }
+    }
+
+    function draw() {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      particles = particles.filter(function (p) { return p.y < window.innerHeight + 60; });
+      particles.forEach(function (p) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.028;
+        p.rot += p.vr;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+      if (particles.length) {
+        confettiRaf = window.requestAnimationFrame(draw);
+      } else {
+        confettiRaf = null;
+      }
+    }
+
+    function startConfetti() {
+      if (reduceMotion || !ctx) return;
+      sizeCanvas();
+      spawn(150);
+      if (!confettiRaf) confettiRaf = window.requestAnimationFrame(draw);
+      window.setTimeout(function () { if (!egg.hidden) spawn(90); }, 500);
+    }
+
+    function stopConfetti() {
+      particles = [];
+      if (confettiRaf) { window.cancelAnimationFrame(confettiRaf); confettiRaf = null; }
+      if (ctx) ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    }
+
+    /* ---- 弹窗 ---- */
+    function openEgg() {
+      if (!egg) return;
+      egg.hidden = false;
+      document.body.classList.add('egg-open');
+      if (eggError) eggError.hidden = true;
+      if (eggInput) {
+        eggInput.value = '';
+        window.setTimeout(function () { eggInput.focus(); }, 80);
+      }
+      startConfetti();
+    }
+
+    function closeEgg() {
+      if (!egg) return;
+      egg.hidden = true;
+      document.body.classList.remove('egg-open');
+      stopConfetti();
+    }
+
+    function openVideo() {
+      if (!videoWrap) return;
+      videoWrap.hidden = false;
+      document.body.classList.add('egg-open');
+      var p = videoEl && videoEl.play();
+      if (p && p.catch) p.catch(function () {});
+      if (videoClose) videoClose.focus();
+    }
+
+    function closeVideo() {
+      if (!videoWrap) return;
+      if (videoEl) {
+        videoEl.pause();
+        videoEl.currentTime = 0;
+      }
+      videoWrap.hidden = true;
+      document.body.classList.remove('egg-open');
+    }
+
+    if (eggClose) eggClose.addEventListener('click', closeEgg);
+    if (videoClose) videoClose.addEventListener('click', closeVideo);
+    if (videoEl) {
+      videoEl.addEventListener('error', function () {
+        var note = document.getElementById('eggVideoNote');
+        if (note) note.hidden = false;
+      });
+    }
+    if (egg) {
+      egg.addEventListener('click', function (e) {
+        if (e.target === egg) closeEgg();
+      });
+    }
+    if (videoWrap) {
+      videoWrap.addEventListener('click', function (e) {
+        if (e.target === videoWrap) closeVideo();
+      });
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (videoWrap && !videoWrap.hidden) closeVideo();
+      else if (egg && !egg.hidden) closeEgg();
+    });
+    window.addEventListener('resize', function () {
+      if (egg && !egg.hidden) sizeCanvas();
+    });
+
+    if (eggForm) {
+      eggForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var value = (eggInput && eggInput.value ? eggInput.value : '').replace(/\s/g, '');
+        if (value === CODE) {
+          closeEgg();
+          openVideo();
+          return;
+        }
+        if (eggError) {
+          eggError.hidden = false;
+          eggError.classList.remove('shake');
+          void eggError.offsetWidth;
+          eggError.classList.add('shake');
+        }
+        if (eggInput) {
+          eggInput.value = '';
+          eggInput.focus();
+        }
+      });
+    }
+  })();
+
   /* ---------- 头像卡片轻微视差 ---------- */
   var portrait = document.querySelector('.portrait-card');
   var visual = document.querySelector('.hero-visual');

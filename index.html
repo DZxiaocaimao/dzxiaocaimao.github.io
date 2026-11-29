@@ -126,6 +126,19 @@
           </div>
         </div>
 
+        <!-- ✏️ 编辑：点赞按钮。每人最多 10 次，点满会触发彩蛋 -->
+        <div class="like-box">
+          <button type="button" class="like-btn" id="likeBtn">
+            <span class="like-heart" aria-hidden="true">♥</span>
+            <span class="like-text" id="likeText">点赞</span>
+          </button>
+          <p class="like-meta">
+            <span class="like-count" id="likeTotal">—</span> 次点赞
+            <span class="like-sep">·</span>
+            你已点 <span id="likeMine">0</span>/10
+          </p>
+        </div>
+
         <!-- ✏️ 编辑：头像旁的四个标签。点击会弹出说明，说明文字在文件末尾的 tag-* 模板里 -->
         <div class="tag-cloud">
           <button type="button" class="float-tag tag-a" data-tag="entj" aria-haspopup="dialog">ENTJ</button>
@@ -712,6 +725,31 @@
     <button type="button" class="dialog-close" data-close aria-label="关闭">✕</button>
     <div class="dialog-content" id="dlgContent"></div>
   </div>
+</div>
+
+<!-- ============ 彩蛋弹窗（点赞点满 10 次触发） ============ -->
+<div class="egg" id="egg" hidden>
+  <canvas class="egg-confetti" id="eggConfetti" aria-hidden="true"></canvas>
+  <div class="egg-card" role="dialog" aria-modal="true" aria-labelledby="eggTitle" aria-describedby="eggDesc">
+    <button type="button" class="egg-close" id="eggClose" aria-label="关闭">✕</button>
+    <p class="egg-kicker">EASTER EGG · 10 / 10</p>
+    <h2 class="egg-title" id="eggTitle">你找到了一个彩蛋</h2>
+    <p class="egg-desc" id="eggDesc">输入我大一的宿舍门牌号即可查看</p>
+    <form class="egg-form" id="eggForm" autocomplete="off">
+      <input class="egg-input" id="eggInput" type="text" inputmode="numeric" maxlength="3" placeholder="···" aria-label="宿舍门牌号">
+      <button class="egg-submit" type="submit">查看</button>
+    </form>
+    <p class="egg-error" id="eggError" role="status" hidden>这个彩蛋不是给你准备的哦</p>
+  </div>
+</div>
+
+<!-- 答对门牌号后播放的视频 -->
+<div class="egg-video" id="eggVideo" hidden>
+  <button type="button" class="egg-video-close" id="eggVideoClose" aria-label="关闭视频">✕</button>
+  <video id="eggVideoEl" class="egg-video-el" controls playsinline preload="metadata">
+    <source src="assets/video/easter-egg.mp4" type="video/mp4">
+  </video>
+  <p class="egg-video-note" id="eggVideoNote" hidden>这个视频暂时播不了，换 Safari 或用手机试试。</p>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite">微信号已复制</div>
