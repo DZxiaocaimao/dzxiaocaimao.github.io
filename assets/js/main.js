@@ -1,4 +1,4 @@
-﻿/* =========================================================
+/* =========================================================
    刘鹏程 · 个人网站 · 轻交互
    - 顶部滚动进度条
    - 导航滚动状态 / 移动端菜单 / 当前区块高亮
@@ -1118,8 +1118,27 @@
       });
     }
 
-    if (TWIKOO_ENV) startTwikoo();
-    else render();
+    if (TWIKOO_ENV) {
+      // 滚动到留言板附近再加载 Twikoo，别拖慢首屏
+      var gbSection = document.getElementById('guestbook');
+      if ('IntersectionObserver' in window && gbSection) {
+        var io = new IntersectionObserver(function (entries) {
+          var hit = false;
+          for (var i = 0; i < entries.length; i++) {
+            if (entries[i].isIntersecting) hit = true;
+          }
+          if (hit) {
+            io.disconnect();
+            startTwikoo();
+          }
+        }, { rootMargin: '500px 0px' });
+        io.observe(gbSection);
+      } else {
+        startTwikoo();
+      }
+    } else {
+      render();
+    }
   })();
 
   /* ---------- 悄悄话入口：按需加载 whisper.js ---------- */
