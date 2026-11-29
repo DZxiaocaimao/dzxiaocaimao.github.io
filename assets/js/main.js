@@ -759,6 +759,110 @@
     });
   });
 
+  /* ---------- 背景音乐 ---------- */
+  (function initBgm() {
+    var audio = document.getElementById('bgm');
+    var player = document.getElementById('bgmPlayer');
+    if (!audio || !player) return;
+
+    var toggle = document.getElementById('bgmToggle');
+    var volume = document.getElementById('bgmVolume');
+    var closeBtn = document.getElementById('bgmClose');
+    var VOL_KEY = 'lpc_bgm_vol';
+    var OFF_KEY = 'lpc_bgm_off';
+    var started = false;
+
+    var savedVolume = parseFloat(window.localStorage.getItem(VOL_KEY) || '');
+    audio.volume = isNaN(savedVolume) ? 0.45 : Math.min(1, Math.max(0, savedVolume));
+    if (volume) volume.value = String(audio.volume);
+
+    function showPlayer() {
+      if (window.sessionStorage.getItem(OFF_KEY) === '1') return;
+      if (player.hidden) {
+        player.hidden = false;
+        document.body.classList.add('has-bgm');
+      }
+    }
+
+    function hidePlayer() {
+      player.hidden = true;
+      document.body.classList.remove('has-bgm');
+    }
+
+    function setPlaying(playing) {
+      player.classList.toggle('is-playing', playing);
+      if (toggle) toggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      if (playing) player.classList.remove('needs-tap');
+    }
+
+    function tryPlay() {
+      var p = audio.play();
+      if (p && p.catch) {
+        p.catch(function () {
+          // 浏览器拦了自动播放，等用户第一次交互
+          player.classList.add('needs-tap');
+        });
+      }
+    }
+
+    audio.addEventListener('loadedmetadata', function () { showPlayer(); });
+    audio.addEventListener('playing', function () {
+      started = true;
+      setPlaying(true);
+    });
+    audio.addEventListener('pause', function () { setPlaying(false); });
+    audio.addEventListener('error', function () { hidePlayer(); });
+
+    // 已在缓存里的话，metadata 事件可能不触发
+    if (audio.readyState >= 1) showPlayer();
+    window.setTimeout(function () {
+      if (audio.readyState >= 1 && isFinite(audio.duration)) showPlayer();
+    }, 1200);
+
+    if (toggle) {
+      toggle.addEventListener('click', function () {
+        if (audio.paused) tryPlay();
+        else audio.pause();
+      });
+    }
+
+    if (volume) {
+      volume.addEventListener('input', function () {
+        var v = Math.min(1, Math.max(0, parseFloat(volume.value) || 0));
+        audio.volume = v;
+        window.localStorage.setItem(VOL_KEY, String(v));
+      });
+    }
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () {
+        audio.pause();
+        hidePlayer();
+        try { window.sessionStorage.setItem(OFF_KEY, '1'); } catch (e) {}
+      });
+    }
+
+    // 先试着自动播放；被拦就在第一次点击/滚动/按键时补播
+    if (window.sessionStorage.getItem(OFF_KEY) !== '1') {
+      player.classList.add('needs-tap');
+      tryPlay();
+      var events = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+      function resumeOnce() {
+        if (started || audio.paused) tryPlay();
+        events.forEach(function (ev) { window.removeEventListener(ev, resumeOnce); });
+      }
+      events.forEach(function (ev) {
+        window.addEventListener(ev, resumeOnce, { passive: true, once: true });
+      });
+    }
+
+    // 彩蛋视频播放时，先把背景音乐停掉，避免两个声音打架
+    var eggVideoEl = document.getElementById('eggVideoEl');
+    if (eggVideoEl) {
+      eggVideoEl.addEventListener('play', function () { audio.pause(); });
+    }
+  })();
+
   /* ---------- 液态玻璃开关（含低配设备自动降级） ---------- */
   (function initGlass() {
     var btn = document.getElementById('glassToggle');

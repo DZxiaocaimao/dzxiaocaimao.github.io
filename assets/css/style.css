@@ -2507,3 +2507,89 @@ body.glass .teaser-cover {
 
 /* 展开后封面不再拦截点击 */
 .teaser.is-open .teaser-cover { pointer-events: none; }
+
+/* ---------- 背景音乐播放器 ---------- */
+.bgm-player {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 78;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px 9px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .88);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 40px -22px rgba(8, 45, 30, .55);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  animation: bgm-in .45s var(--ease) both;
+}
+.bgm-player[hidden] { display: none; }
+@keyframes bgm-in {
+  from { opacity: 0; transform: translateY(14px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+.bgm-toggle {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #1CB35A, #0B7A3B);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 8px 18px -10px rgba(11, 122, 59, .9);
+  transition: transform .2s var(--ease), box-shadow .2s;
+}
+.bgm-toggle:hover { transform: scale(1.06); }
+.bgm-toggle:active { transform: scale(.95); }
+.bgm-toggle svg { width: 15px; height: 15px; }
+.bgm-ico-play { fill: currentColor; stroke: none; margin-left: 2px; }
+.bgm-ico-pause { display: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.bgm-player.is-playing .bgm-ico-play { display: none; }
+.bgm-player.is-playing .bgm-ico-pause { display: block; }
+.bgm-player.needs-tap .bgm-toggle { animation: bgm-pulse 1.9s ease-in-out infinite; }
+@keyframes bgm-pulse {
+  0%, 100% { box-shadow: 0 8px 18px -10px rgba(11, 122, 59, .9), 0 0 0 0 rgba(22, 163, 74, .45); }
+  50% { box-shadow: 0 8px 18px -10px rgba(11, 122, 59, .9), 0 0 0 10px rgba(22, 163, 74, 0); }
+}
+.bgm-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bgm-title { font-size: 12.5px; font-weight: 600; color: var(--ink); white-space: nowrap; letter-spacing: .02em; }
+.bgm-vol { display: flex; align-items: center; gap: 6px; }
+.bgm-vol svg { width: 13px; height: 13px; fill: none; stroke: var(--muted); stroke-width: 1.7; stroke-linejoin: round; }
+.bgm-vol input {
+  width: 92px;
+  height: 4px;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+.bgm-close {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.bgm-close:hover { background: rgba(14, 31, 24, .07); color: var(--ink); }
+
+/* 播放器出现时，把回到顶部按钮挪上去 */
+body.has-bgm .to-top { bottom: 100px; }
+
+@media (max-width: 780px) {
+  .bgm-player { right: 14px; bottom: 14px; gap: 10px; padding: 8px 10px 8px 8px; }
+  .bgm-toggle { width: 34px; height: 34px; }
+  .bgm-title { font-size: 11.5px; }
+  .bgm-vol input { width: 66px; }
+  body.has-bgm .to-top { bottom: 88px; }
+}
