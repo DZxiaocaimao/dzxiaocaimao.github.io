@@ -1159,6 +1159,39 @@ body { counter-reset: sec; }
 .c-btn:active { transform: scale(.94); }
 .c-btn:disabled { opacity: .32; cursor: default; background: #fff; color: var(--ink); border-color: var(--line); }
 
+/* 生活板块标题：宋体艺术字 + 流动渐变 + 手绘下划线 */
+.art-title {
+  position: relative;
+  display: inline-block;
+  font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: .1em;
+  background: linear-gradient(100deg, #065F3B 0%, #16A34A 26%, #7BD24A 50%, #16A34A 74%, #065F3B 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  text-shadow: 5px 5px 0 rgba(11, 122, 59, .09);
+  animation: art-title-flow 9s ease-in-out infinite;
+}
+.art-title::after {
+  content: "";
+  position: absolute;
+  left: -3%;
+  right: -3%;
+  bottom: -.1em;
+  height: .085em;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #7BD24A 16%, #16A34A 50%, #7BD24A 84%, transparent);
+  transform: skewX(-14deg);
+  opacity: .8;
+}
+@keyframes art-title-flow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
 /* 校园照片仍然用 .shot 卡片 */
 .shot {
   margin: 0;
