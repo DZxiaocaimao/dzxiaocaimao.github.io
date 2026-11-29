@@ -2148,7 +2148,6 @@ body.glass .dialog-card {
     inset 0 1px 0 rgba(255, 255, 255, .9),
     inset 0 -1px 0 rgba(255, 255, 255, .35),
     0 26px 50px -30px rgba(8, 45, 30, .55);
-  transition: background .45s var(--ease), border-color .45s var(--ease), box-shadow .45s var(--ease);
 }
 
 body.glass .portrait-meta,
@@ -3020,3 +3019,35 @@ html.whisper-lock { overflow: hidden; }
 body.is-whisper-open { overflow: visible; }
 html.whisper-lock { overflow: hidden; }
 html.whisper-lock body { overflow: visible; }
+
+/* ---------- glass transition pulse ----------
+   The glass block must not permanently override `transition`, otherwise it
+   kills the page reveal + hover animations. Only transition during the toggle. */
+body.glass-animating .portrait-card,
+body.glass-animating .info-card,
+body.glass-animating .quote,
+body.glass-animating .skill-card,
+body.glass-animating .project,
+body.glass-animating .project-card,
+body.glass-animating .project-side,
+body.glass-animating .role,
+body.glass-animating .edu-path li,
+body.glass-animating .shot,
+body.glass-animating .slide,
+body.glass-animating .float-tag,
+body.glass-animating .specs > div,
+body.glass-animating .like-btn,
+body.glass-animating .btn-ghost,
+body.glass-animating .c-btn,
+body.glass-animating .nav a.nav-cta,
+body.glass-animating .carousel-dots button,
+body.glass-animating .dialog-card,
+body.glass-animating .contact-card,
+body.glass-animating .site-header,
+body.glass-animating .site-footer {
+  transition:
+    background .45s var(--ease),
+    border-color .45s var(--ease),
+    box-shadow .45s var(--ease),
+    color .45s var(--ease);
+}

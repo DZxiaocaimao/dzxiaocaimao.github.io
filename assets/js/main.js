@@ -1444,8 +1444,21 @@
       }, 520);
     }
 
-    function apply(value) {
+    var glassAnimTimer = 0;
+
+    function apply(value, animate) {
       on = value;
+
+      // 只在这 0.7 秒内给玻璃属性加过渡，避免把页面本身的 reveal / hover 动效覆盖掉
+      if (animate !== false) {
+        body.classList.add('glass-animating');
+        void body.offsetWidth;
+        window.clearTimeout(glassAnimTimer);
+        glassAnimTimer = window.setTimeout(function () {
+          body.classList.remove('glass-animating');
+        }, 720);
+      }
+
       body.classList.toggle('glass', value);
       btn.setAttribute('aria-pressed', value ? 'true' : 'false');
       updateText();
@@ -1454,7 +1467,7 @@
     }
 
     body.classList.toggle('glass-lite', lite);
-    if (read(window.localStorage, KEY) === '1') apply(true);
+    if (read(window.localStorage, KEY) === '1') apply(true, false);
     else updateText();
 
     btn.addEventListener('click', function () {
