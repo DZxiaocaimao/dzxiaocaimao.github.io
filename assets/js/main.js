@@ -863,6 +863,202 @@
     }
   })();
 
+  /* ---------- 留言板 ---------- */
+  (function initGuestbook() {
+    var listEl = document.getElementById('gbList');
+    var openBtn = document.getElementById('gbOpen');
+    var modal = document.getElementById('gbModal');
+    if (!listEl || !modal) return;
+
+    var form = document.getElementById('gbForm');
+    var stepEl = document.getElementById('gbStep');
+    var qEl = document.getElementById('gbQ');
+    var textEl = document.getElementById('gbText');
+    var nameEl = document.getElementById('gbName');
+    var backBtn = document.getElementById('gbBack');
+    var nextBtn = document.getElementById('gbNext');
+    var errorEl = document.getElementById('gbError');
+    var thanks = document.getElementById('gbThanks');
+    var thanksClose = document.getElementById('gbThanksClose');
+    var planes = document.getElementById('gbPlanes');
+    var closeBtns = modal.querySelectorAll('[data-close]');
+
+    var KEY = 'lpc_guestbook_v1';
+    var SAMPLE = {
+      name: '刘鹏程',
+      text: '如果你翻到了最底下，说明你真的把我的主页看完了。谢谢你愿意花时间认识我——有想说的，尽管写在这儿。',
+      time: '2026-11-29',
+      owner: true
+    };
+    var step = 1;
+
+    function read() {
+      try {
+        var arr = JSON.parse(window.localStorage.getItem(KEY) || '[]');
+        return Array.isArray(arr) ? arr.slice(0, 50) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function save(items) {
+      try {
+        window.localStorage.setItem(KEY, JSON.stringify(items.slice(0, 50)));
+      } catch (e) {}
+    }
+
+    function today() {
+      var d = new Date();
+      return d.getFullYear() + '-' +
+        ('0' + (d.getMonth() + 1)).slice(-2) + '-' +
+        ('0' + d.getDate()).slice(-2);
+    }
+
+    function render() {
+      var items = [SAMPLE].concat(read());
+      listEl.innerHTML = '';
+      items.forEach(function (m) {
+        var card = document.createElement('article');
+        card.className = 'gb-item';
+
+        var p = document.createElement('p');
+        p.className = 'gb-item-text';
+        p.textContent = m.text;
+        card.appendChild(p);
+
+        var meta = document.createElement('p');
+        meta.className = 'gb-item-meta';
+        var who = document.createElement('span');
+        who.className = 'gb-item-name' + (m.owner ? ' gb-item-owner' : '');
+        who.textContent = m.name || '匿名';
+        var when = document.createElement('span');
+        when.textContent = m.time || '';
+        meta.appendChild(who);
+        meta.appendChild(when);
+        card.appendChild(meta);
+
+        listEl.appendChild(card);
+      });
+    }
+
+    function setStep(n) {
+      step = n;
+      var first = n === 1;
+      if (stepEl) stepEl.textContent = first ? '第一步 · 留言内容' : '第二步 · 署名';
+      if (qEl) qEl.textContent = first ? '请写下你想说在这里的话' : '你想以怎样的名字留下这句话';
+      if (textEl) textEl.hidden = !first;
+      if (nameEl) nameEl.hidden = first;
+      if (backBtn) backBtn.hidden = first;
+      if (nextBtn) nextBtn.textContent = first ? '下一步' : '留下这句话';
+      if (errorEl) errorEl.hidden = true;
+      window.setTimeout(function () {
+        if (first && textEl) textEl.focus();
+        else if (nameEl) nameEl.focus();
+      }, 60);
+    }
+
+    function openModal() {
+      modal.hidden = false;
+      document.documentElement.classList.add('gb-lock');
+      setStep(1);
+    }
+
+    function closeModal() {
+      modal.hidden = true;
+      if (thanks && !thanks.hidden) return;
+      document.documentElement.classList.remove('gb-lock');
+    }
+
+    if (openBtn) openBtn.addEventListener('click', openModal);
+    Array.prototype.forEach.call(closeBtns, function (b) {
+      b.addEventListener('click', closeModal);
+    });
+    if (backBtn) backBtn.addEventListener('click', function () { setStep(1); });
+    if (textEl) textEl.addEventListener('input', function () { if (errorEl) errorEl.hidden = true; });
+
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        if (step === 1) {
+          if (!textEl.value.trim()) {
+            if (errorEl) {
+              errorEl.textContent = '先写点什么吧，一句话也可以。';
+              errorEl.hidden = false;
+            }
+            textEl.focus();
+            return;
+          }
+          setStep(2);
+          return;
+        }
+
+        var name = (nameEl.value || '').trim() || '匿名';
+        var items = read();
+        items.unshift({ name: name, text: textEl.value.trim(), time: today() });
+        save(items);
+        render();
+        form.reset();
+        closeModal();
+        showThanks();
+      });
+    }
+
+    /* ---- 感谢弹窗 + 纸飞机 ---- */
+    var PLANE_SVG = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M44 6L4 22l14 5 3 13 7-9 9 5z"/><path d="M18 27L44 6"/></svg>';
+    var thanksTimer = 0;
+
+    function spawnPlanes() {
+      if (!planes) return;
+      planes.innerHTML = '';
+      for (var i = 0; i < 7; i++) {
+        var p = document.createElement('span');
+        p.className = 'gb-plane';
+        p.innerHTML = PLANE_SVG;
+        p.style.top = (6 + Math.random() * 76).toFixed(0) + 'vh';
+        p.style.setProperty('--dur', (2.6 + Math.random() * 1.7).toFixed(2) + 's');
+        p.style.setProperty('--delay', (i * 0.22 + Math.random() * 0.28).toFixed(2) + 's');
+        var size = (26 + Math.random() * 22).toFixed(0) + 'px';
+        p.style.width = size;
+        p.style.height = size;
+        planes.appendChild(p);
+      }
+    }
+
+    function showThanks() {
+      if (!thanks) return;
+      thanks.hidden = false;
+      document.documentElement.classList.add('gb-lock');
+      spawnPlanes();
+      window.clearTimeout(thanksTimer);
+      thanksTimer = window.setTimeout(hideThanks, 6000);
+      if (thanksClose) thanksClose.focus();
+    }
+
+    function hideThanks() {
+      if (!thanks) return;
+      thanks.hidden = true;
+      window.clearTimeout(thanksTimer);
+      if (planes) planes.innerHTML = '';
+      if (modal.hidden) document.documentElement.classList.remove('gb-lock');
+    }
+
+    if (thanksClose) thanksClose.addEventListener('click', hideThanks);
+    if (thanks) {
+      thanks.addEventListener('click', function (e) {
+        if (e.target === thanks) hideThanks();
+      });
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (thanks && !thanks.hidden) { hideThanks(); return; }
+      if (!modal.hidden) closeModal();
+    });
+
+    render();
+  })();
+
   /* ---------- 悄悄话入口：按需加载 whisper.js ---------- */
   (function initWhisperLoader() {
     var loading = false;

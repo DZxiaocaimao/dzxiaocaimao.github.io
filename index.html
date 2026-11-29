@@ -730,13 +730,27 @@
   </div>
 </section>
 
-<!-- ✏️ 编辑：页脚版权信息与一句话签名 -->
-<footer class="site-footer">
-  <div class="wrap footer-inner">
-    <p>© <span id="year">2026</span> 刘鹏程 · 湖南农业大学机电工程学院</p>
-    <p class="footer-note">以机械为骨 · 以智能为魂 · 以田野为舞台</p>
+<!-- ✏️ 编辑：留言板。访客写下的话会出现在这里（本地保存，仅当前浏览器可见） -->
+<section class="guestbook" id="guestbook" aria-labelledby="gbTitle">
+  <div class="wrap">
+    <div class="gb-head">
+      <span class="gb-label">留言板 / GUESTBOOK</span>
+      <h2 class="gb-title" id="gbTitle">想说的话，写在这里</h2>
+      <p class="gb-sub">路过就留一句吧，我会看的。</p>
+    </div>
+
+    <div class="gb-list" id="gbList"></div>
+
+    <button type="button" class="gb-open" id="gbOpen">
+      <span class="gb-open-ico" aria-hidden="true">✎</span>
+      <span class="gb-open-text">
+        <strong>写下你的留言</strong>
+        <em>两句话的事，不用登录</em>
+      </span>
+      <span class="gb-open-arrow" aria-hidden="true">→</span>
+    </button>
   </div>
-</footer>
+</section>
 
 <!-- ✏️ 编辑：悄悄话入口。滑到页面最底部后继续向下滑即可触发，也可以直接点它 -->
 <section class="whisper-entry" id="whisperEntry" aria-labelledby="whisperEntryTitle">
@@ -752,6 +766,14 @@
     </button>
   </div>
 </section>
+
+<!-- ✏️ 编辑：页脚版权信息与一句话签名 -->
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© <span id="year">2026</span> 刘鹏程 · 湖南农业大学机电工程学院</p>
+    <p class="footer-note">以机械为骨 · 以智能为魂 · 以田野为舞台</p>
+  </div>
+</footer>
 
 <!-- ✏️ 编辑：四个标签点开后的说明文字，想改内容直接改这里 -->
 <template id="tag-entj">
@@ -796,6 +818,39 @@
 </div>
 
 <!-- ============ 彩蛋弹窗（点赞点满 10 次触发） ============ -->
+<!-- ============ 留言板：写留言（两步） ============ -->
+<div class="gb-modal" id="gbModal" hidden>
+  <div class="gb-backdrop" data-close></div>
+  <form class="gb-card" id="gbForm" novalidate>
+    <button type="button" class="gb-close" data-close aria-label="关闭">✕</button>
+    <p class="gb-step" id="gbStep">第一步 · 留言内容</p>
+    <h3 class="gb-q" id="gbQ">请写下你想说在这里的话</h3>
+
+    <textarea class="gb-input gb-textarea" id="gbText" rows="4" maxlength="200"
+              placeholder="随便写点什么…"></textarea>
+    <input class="gb-input" id="gbName" type="text" maxlength="16"
+           placeholder="你的名字或者外号" hidden>
+
+    <p class="gb-error" id="gbError" hidden></p>
+
+    <div class="gb-actions">
+      <button type="button" class="gb-back" id="gbBack" hidden>上一步</button>
+      <button type="submit" class="gb-next" id="gbNext">下一步</button>
+    </div>
+  </form>
+</div>
+
+<!-- 感谢留言：艺术字 + 纸飞机 -->
+<div class="gb-thanks" id="gbThanks" hidden>
+  <div class="gb-planes" id="gbPlanes" aria-hidden="true"></div>
+  <div class="gb-thanks-card" role="dialog" aria-modal="true" aria-labelledby="gbThanksTitle">
+    <p class="gb-thanks-kicker">MESSAGE RECEIVED</p>
+    <p class="gb-thanks-title" id="gbThanksTitle">感谢你的留言</p>
+    <p class="gb-thanks-note">你的话已经留在这块留言板上了。</p>
+    <button type="button" class="gb-thanks-close" id="gbThanksClose">好的</button>
+  </div>
+</div>
+
 <!-- ============ 悄悄话（页面底部继续向下滑触发） ============ -->
 <div class="whisper" id="whisper" hidden>
   <canvas class="whisper-confetti" id="whisperConfetti" aria-hidden="true"></canvas>
