@@ -3502,3 +3502,28 @@ body.glass .gb-item {
 @media (max-width: 780px) {
   .gb-twikoo .tk-comment { padding: 13px 14px; }
 }
+
+/* Twikoo 2.x：.tk-submit 是整个表单容器，别当成按钮涂绿 */
+.gb-open[hidden] { display: none !important; }
+.gb-twikoo .tk-submit {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 18px;
+}
+body.glass .gb-twikoo .tk-submit { background: rgba(255, 255, 255, .78); }
+.gb-twikoo .tk-button--primary {
+  background: var(--brand) !important;
+  border-color: var(--brand) !important;
+  color: #fff !important;
+}
+.gb-twikoo .tk-button--primary:hover { background: var(--brand-deep) !important; }
+.gb-twikoo .tk-button--primary:disabled { opacity: .5; }
+.gb-twikoo .tk-input-group__prepend,
+.gb-twikoo .tk-input-group__append {
+  background: transparent !important;
+  border: 0 !important;
+}
+.gb-twikoo .tk-comments-container { background: transparent !important; }
+.gb-twikoo .tk-comments-title { color: var(--ink) !important; }
