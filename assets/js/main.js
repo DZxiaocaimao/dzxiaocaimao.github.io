@@ -898,7 +898,15 @@
     var ctx = canvas ? canvas.getContext('2d') : null;
     var COLORS = ['#7FF3C0', '#B8F26B', '#FFFFFF', '#F5B740', '#FF8B96'];
 
-    document.WhisperScreens = window.WhisperScreens = window.WhisperScreens || {};
+    document.WhisperScreens = window.WhisperScreens = {
+      '干部': '彬皇',
+      '何少': '误闯天家',
+      '武少': '误闯天家',
+      '张少': '误闯天家',
+      '欧柏啊': '误闯天家',
+      '椰子香': '卷',
+      '等相接': '喜欢我花钱买的python吗'
+    };
 
     function normalize(text) {
       return String(text || '')
@@ -926,6 +934,10 @@
     }
 
     function renderScreen(screen) {
+      // 先记下「说给我听」按钮的位置，回复要从这里弹出来
+      var submitBtn = form ? form.querySelector('.whisper-submit') : null;
+      var origin = submitBtn ? submitBtn.getBoundingClientRect() : null;
+
       resultEl.innerHTML = '';
       resultEl.hidden = false;
       if (form) form.hidden = true;
@@ -935,14 +947,15 @@
 
       if (typeof screen === 'function') {
         screen(resultEl, api());
-        return;
-      }
-      if (typeof screen === 'string') {
-        var p0 = document.createElement('p');
-        p0.textContent = screen;
-        resultEl.appendChild(p0);
+      } else if (typeof screen === 'string') {
+        // 纯文字的回复：放大成一句主角
+        var reply = document.createElement('h3');
+        reply.className = 'whisper-reply';
+        reply.textContent = screen;
+        resultEl.appendChild(reply);
       } else if (screen && typeof screen === 'object') {
         var h = document.createElement('h3');
+        h.className = 'whisper-reply';
         h.textContent = screen.title || '我认得这个外号';
         resultEl.appendChild(h);
         if (screen.body) {
@@ -963,6 +976,64 @@
       again.textContent = '换个外号再试';
       again.addEventListener('click', resetWhisper);
       resultEl.appendChild(again);
+
+      if (origin) popFromButton(resultEl, origin);
+    }
+
+    /* ---- 从按钮位置「弹」出来 ---- */
+    function popFromButton(el, origin) {
+      var r = el.getBoundingClientRect();
+      var dx = (origin.left + origin.width / 2) - (r.left + r.width / 2);
+      var dy = (origin.top + origin.height / 2) - (r.top + r.height / 2);
+
+      if (reduceMotion) {
+        el.classList.add('is-popping');
+        return;
+      }
+
+      el.style.transition = 'none';
+      el.style.transformOrigin = '50% 0%';
+      el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.16) rotate(-10deg)';
+      el.style.opacity = '0';
+
+      void el.offsetWidth;
+
+      el.classList.add('is-popping');
+      el.style.transition = 'transform .72s cubic-bezier(.18, 1.45, .36, 1), opacity .34s ease';
+      el.style.transform = 'translate(0, 0) scale(1) rotate(0deg)';
+      el.style.opacity = '1';
+
+      sparkBurst(origin);
+
+      window.setTimeout(function () {
+        el.style.transition = '';
+        el.style.transform = '';
+        el.style.opacity = '';
+        el.style.transformOrigin = '';
+        el.classList.remove('is-popping');
+      }, 820);
+    }
+
+    /* ---- 按钮处迸出的小火花 ---- */
+    function sparkBurst(origin) {
+      if (reduceMotion) return;
+      var cx = origin.left + origin.width / 2;
+      var cy = origin.top + origin.height / 2;
+      for (var i = 0; i < 12; i++) {
+        var s = document.createElement('span');
+        s.className = 'whisper-spark';
+        s.style.left = cx + 'px';
+        s.style.top = cy + 'px';
+        var angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.5;
+        var dist = 46 + Math.random() * 74;
+        s.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+        s.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+        s.style.background = COLORS[i % COLORS.length];
+        modal.appendChild(s);
+        (function (node) {
+          window.setTimeout(function () { node.remove(); }, 760);
+        })(s);
+      }
     }
 
     function resetWhisper() {

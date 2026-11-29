@@ -2876,3 +2876,47 @@ body.glass .whisper-open {
 @media (max-width: 780px) {
   .whisper-entry { padding-bottom: 88px; }
 }
+
+/* 悄悄话：从按钮弹出的回复 */
+.whisper-result { will-change: transform; }
+.whisper-result + .whisper-result { margin-top: 0; }
+.whisper-reply {
+  margin: 0 0 10px;
+  font-family: "SimSun", "宋体", var(--font-mono);
+  font-size: clamp(1.55rem, 3.8vw, 2.15rem);
+  line-height: 1.5;
+  letter-spacing: .08em;
+  color: #7FF3C0;
+  text-shadow: 4px 4px 0 rgba(16, 58, 44, .95);
+}
+.whisper-result.is-popping .whisper-reply {
+  animation: whisper-reply-in .66s cubic-bezier(.18, 1.5, .34, 1) both;
+}
+@keyframes whisper-reply-in {
+  0% { opacity: 0; transform: scale(.62) rotate(-5deg); letter-spacing: .3em; }
+  55% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1) rotate(0); letter-spacing: .08em; }
+}
+.whisper-spark {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 6;
+  animation: whisper-spark .72s ease-out forwards;
+}
+@keyframes whisper-spark {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.35) rotate(200deg); }
+}
+
+/* 回复字号要压过 .whisper-result h3 的默认字号 */
+.whisper-result h3.whisper-reply {
+  margin: 0 0 12px;
+  font-size: clamp(1.55rem, 3.8vw, 2.15rem);
+  line-height: 1.5;
+  letter-spacing: .08em;
+  color: #7FF3C0;
+  text-shadow: 4px 4px 0 rgba(16, 58, 44, .95);
+}
