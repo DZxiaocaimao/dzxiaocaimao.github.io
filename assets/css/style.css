@@ -697,6 +697,85 @@ body { counter-reset: sec; }
 .role h3 { font-size: 16.5px; line-height: 1.5; letter-spacing: 0; }
 .role p { margin-top: 8px; font-size: 13.5px; line-height: 1.75; color: var(--muted); }
 
+/* ---------- 求学轨迹 ---------- */
+.edu {
+  margin-top: 54px;
+  padding-top: 34px;
+  border-top: 1px dashed var(--line-strong);
+}
+.edu-head {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.edu-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.edu-head p { font-size: 14.5px; color: var(--muted); }
+
+.edu-path {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.edu-path li {
+  position: relative;
+  padding: 22px 20px 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: transform .4s var(--ease), box-shadow .4s var(--ease), border-color .3s;
+}
+.edu-path li::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--brand), #86D96A, var(--lime));
+  opacity: .5;
+}
+.edu-path li:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow);
+  border-color: var(--line-strong);
+}
+.edu-step {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: .14em;
+  color: var(--brand-ink);
+  background: var(--brand-soft);
+  border-radius: 6px;
+  padding: 3px 8px;
+  margin-bottom: 12px;
+}
+.edu-path h3 { font-size: 16.5px; line-height: 1.5; letter-spacing: 0; }
+.edu-path p { margin-top: 6px; font-size: 13px; line-height: 1.65; color: var(--muted); }
+.edu-path .is-now {
+  background: linear-gradient(160deg, #FFFFFF, #F2FBF4);
+  border-color: #C9EBD5;
+}
+.edu-path .is-now .edu-step { background: var(--brand); color: #fff; }
+
+/* ---------- 校园照片 ---------- */
+.campus { margin: 24px 0 0; }
+.campus .shot-hero { margin: 0; }
+.campus-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+
 /* ---------- SKILLS ---------- */
 .skill-grid {
   display: grid;
@@ -1292,6 +1371,7 @@ body.dialog-open { overflow: hidden; }
   .about-grid { grid-template-columns: 1fr; gap: 40px; }
   .info-card { position: static; }
   .roles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .edu-path { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .skill-grid, .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   /* 单栏之后标签不浮动了，改成照片下方的一行按钮 */
@@ -1329,6 +1409,8 @@ body.dialog-open { overflow: hidden; }
   .hero-stats dt { font-size: 19px; }
   .skill-grid, .project-grid { grid-template-columns: 1fr; }
   .roles-grid { grid-template-columns: 1fr; }
+  .edu-path { grid-template-columns: 1fr; gap: 12px; }
+  .campus-grid { grid-template-columns: 1fr; gap: 14px; }
   .gallery { grid-template-columns: 1fr; gap: 16px; }
 
   /* 手机上标签没地方浮动了，改成照片下方的一行按钮 */
