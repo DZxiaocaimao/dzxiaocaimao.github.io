@@ -47,16 +47,23 @@
 
 <header class="site-header" id="siteHeader">
   <div class="wrap header-inner">
-    <a class="brand" href="#top" aria-label="回到顶部" title="回到顶部（连点三次有彩蛋）">
-      <span class="brand-mark" id="brandMark" aria-hidden="true">
-        <svg viewBox="0 0 32 32" width="24" height="24" shape-rendering="crispEdges">
-          <rect x="8" y="4" width="4" height="24" fill="#7FF3C0"/>
-          <rect x="8" y="24" width="16" height="4" fill="#7FF3C0"/>
-          <rect x="24" y="4" width="4" height="4" fill="#B8F26B"/>
-        </svg>
-      </span>
-      <span class="brand-text">刘鹏程<em>Liu Pengcheng</em></span>
-    </a>
+    <div class="header-left">
+      <a class="brand" href="#top" aria-label="回到顶部" title="回到顶部（连点三次有彩蛋）">
+        <span class="brand-mark" id="brandMark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="24" height="24" shape-rendering="crispEdges">
+            <rect x="8" y="4" width="4" height="24" fill="#7FF3C0"/>
+            <rect x="8" y="24" width="16" height="4" fill="#7FF3C0"/>
+            <rect x="24" y="4" width="4" height="4" fill="#B8F26B"/>
+          </svg>
+        </span>
+      </a>
+      <!-- ✏️ 编辑：简历按钮。暂时还没有简历文件，所以指向 /resume.pdf（不存在 → 显示 404 彩蛋页）。
+           等简历做好，把 resume.pdf 放到网站根目录，这个按钮就自动变成真的下载链接，不用改代码。 -->
+      <a class="resume-btn" href="/resume.pdf">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 11l4 4 4-4M5 20h14"/></svg>
+        <span>下载简历</span>
+      </a>
+    </div>
 
     <nav class="nav" id="nav" aria-label="主导航">
       <a href="#about">关于我</a>
