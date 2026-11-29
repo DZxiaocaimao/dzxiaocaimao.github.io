@@ -650,8 +650,10 @@
     var lastTrigger = null;
 
     var DATA = {
+      primary: { kicker: '小学 · 2013 — 2019', title: '吉庆镇中心小学', tpl: 'photos-primary' },
       junior: { kicker: '初中 · 2019 — 2022', title: '新化县安正学校', tpl: 'photos-junior' },
-      senior: { kicker: '高中 · 2022 — 2025', title: '新化县第一中学', tpl: 'photos-senior' }
+      senior: { kicker: '高中 · 2022 — 2025', title: '新化县第一中学', tpl: 'photos-senior' },
+      university: { kicker: '大学 · 2025 — 至今', title: '湖南农业大学', tpl: 'photos-university' }
     };
 
     function open(key, trigger) {
@@ -662,6 +664,7 @@
 
       media.innerHTML = '';
       media.appendChild(tpl.content.cloneNode(true));
+      media.setAttribute('data-count', String(media.children.length));
       if (kicker) kicker.textContent = data.kicker;
       if (title) title.textContent = data.title;
 

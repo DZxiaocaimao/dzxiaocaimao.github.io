@@ -2333,3 +2333,13 @@ body.glass .school-modal-card {
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   backdrop-filter: blur(20px) saturate(160%);
 }
+
+/* 4 张照片时改成 2×2，避免 3+1 的尴尬排布 */
+.school-media[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* 竖图不要顶到弹窗外面，限制高度并留出说明文字 */
+.school-shot img {
+  max-height: 60vh;
+  object-fit: contain;
+  background: #F1F6F1;
+}

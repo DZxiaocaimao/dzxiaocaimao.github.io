@@ -236,18 +236,19 @@
         </div>
         <ol class="edu-path">
           <li class="edu-item">
-            <div class="edu-card is-static">
+            <button type="button" class="edu-card" data-school="primary" aria-haspopup="dialog">
               <span class="edu-step">小学</span>
               <span class="edu-school">吉庆镇中心小学</span>
               <span class="edu-meta">2013 — 2019 · 湖南 · 新化</span>
-            </div>
+              <span class="edu-cta">校园照片 · 1 张 →</span>
+            </button>
           </li>
           <li class="edu-item">
             <button type="button" class="edu-card" data-school="junior" aria-haspopup="dialog">
               <span class="edu-step">初中</span>
               <span class="edu-school">新化县安正学校</span>
               <span class="edu-meta">2019 — 2022 · 湖南 · 新化</span>
-              <span class="edu-cta">校园照片 · 1 张 →</span>
+              <span class="edu-cta">校园照片 · 2 张 →</span>
             </button>
           </li>
           <li class="edu-item">
@@ -255,15 +256,16 @@
               <span class="edu-step">高中</span>
               <span class="edu-school">新化县第一中学</span>
               <span class="edu-meta">2022 — 2025 · 湖南 · 新化</span>
-              <span class="edu-cta">校园照片 · 3 张 →</span>
+              <span class="edu-cta">校园照片 · 4 张 →</span>
             </button>
           </li>
           <li class="edu-item is-now">
-            <div class="edu-card is-static">
+            <button type="button" class="edu-card" data-school="university" aria-haspopup="dialog">
               <span class="edu-step">大学</span>
               <span class="edu-school">湖南农业大学</span>
               <span class="edu-meta">2025 — 至今 · 机器人工程</span>
-            </div>
+              <span class="edu-cta">校园照片 · 1 张 →</span>
+            </button>
           </li>
         </ol>
       </div>
@@ -768,13 +770,25 @@
   <p class="egg-video-note" id="eggVideoNote" hidden>这个视频暂时播不了，换 Safari 或用手机试试。</p>
 </div>
 
-<!-- ✏️ 编辑：点开「求学轨迹」卡片后看到的校园照片（初中 1 张 / 高中 3 张） -->
+<!-- ✏️ 编辑：点开「求学轨迹」卡片后看到的校园照片 -->
+<template id="photos-primary">
+  <figure class="school-shot">
+    <img src="assets/img/photos/school-primary.jpg" alt="小学时在教室外的走廊上写作业" width="900" height="1200">
+    <figcaption>吉庆镇中心小学 · 走廊上写作业</figcaption>
+  </figure>
+</template>
+
 <template id="photos-junior">
   <figure class="school-shot">
     <img src="assets/img/photos/school-junior.jpg" alt="初中母校新化县安正学校的教学楼与校门" width="1500" height="844">
     <figcaption>新化县安正学校 · 教学楼</figcaption>
   </figure>
+  <figure class="school-shot">
+    <img src="assets/img/photos/school-junior-2.jpg" alt="初中时和同学们坐在操场上，手里拿着资料" width="1200" height="900">
+    <figcaption>操场 · 席地而坐</figcaption>
+  </figure>
 </template>
+
 <template id="photos-senior">
   <figure class="school-shot">
     <img src="assets/img/photos/school-senior-1.jpg" alt="高中时和同学、老师在母校楼前的班级合影" width="1200" height="900">
@@ -787,6 +801,17 @@
   <figure class="school-shot">
     <img src="assets/img/photos/school-senior-3.jpg" alt="高中运动会上坐在看台上的同学们" width="1200" height="900">
     <figcaption>运动会看台</figcaption>
+  </figure>
+  <figure class="school-shot">
+    <img src="assets/img/photos/school-senior-4.jpg" alt="2025 届毕业时和同学们在毕业季背景板前的合影" width="1500" height="844">
+    <figcaption>毕业季 · 2025</figcaption>
+  </figure>
+</template>
+
+<template id="photos-university">
+  <figure class="school-shot">
+    <img src="assets/img/photos/school-university.jpg" alt="湖南农业大学校园里的牛群雕塑广场" width="1200" height="900">
+    <figcaption>湖南农业大学 · 牛群雕塑</figcaption>
   </figure>
 </template>
 
