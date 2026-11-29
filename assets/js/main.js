@@ -639,6 +639,32 @@
     }
   })();
 
+  /* ---------- 液态玻璃开关 ---------- */
+  (function initGlass() {
+    var btn = document.getElementById('glassToggle');
+    if (!btn) return;
+
+    var KEY = 'lpc_glass_v1';
+    var label = btn.querySelector('.glass-btn-text strong');
+    var sub = btn.querySelector('.glass-btn-text em');
+
+    function apply(on) {
+      document.body.classList.toggle('glass', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (label) label.textContent = on ? '液态玻璃已开启' : '液态玻璃模式';
+      if (sub) sub.textContent = on ? '再点一下，回到清爽绿' : '点一下，整个网站换成苹果味的玻璃质感';
+      try { window.localStorage.setItem(KEY, on ? '1' : '0'); } catch (err) {}
+    }
+
+    var on = false;
+    try { on = window.localStorage.getItem(KEY) === '1'; } catch (err) {}
+    if (on) apply(true);
+
+    btn.addEventListener('click', function () {
+      apply(!document.body.classList.contains('glass'));
+    });
+  })();
+
   /* ---------- 头像卡片轻微视差 ---------- */
   var portrait = document.querySelector('.portrait-card');
   var visual = document.querySelector('.hero-visual');
