@@ -2093,3 +2093,79 @@ body.glass .glass-switch-btn {
     radial-gradient(120% 180% at 100% 100%, rgba(127, 227, 240, .5), transparent 58%),
     rgba(255, 255, 255, .3);
 }
+
+/* ---------- 低配设备：轻量玻璃（降低实时模糊开销） ---------- */
+body.glass.glass-lite {
+  background: linear-gradient(170deg, #EAF7EF 0%, #E9F1FF 55%, #FAF3E6 100%);
+  background-attachment: scroll;
+}
+
+body.glass.glass-lite .portrait-card,
+body.glass.glass-lite .info-card,
+body.glass.glass-lite .quote,
+body.glass.glass-lite .skill-card,
+body.glass.glass-lite .project,
+body.glass.glass-lite .project-card,
+body.glass.glass-lite .project-side,
+body.glass.glass-lite .role,
+body.glass.glass-lite .edu-path li,
+body.glass.glass-lite .shot,
+body.glass.glass-lite .slide,
+body.glass.glass-lite .float-tag,
+body.glass.glass-lite .specs > div,
+body.glass.glass-lite .like-btn,
+body.glass.glass-lite .btn-ghost,
+body.glass.glass-lite .c-btn,
+body.glass.glass-lite .nav a.nav-cta,
+body.glass.glass-lite .carousel-dots button,
+body.glass.glass-lite .dialog-card {
+  background: rgba(255, 255, 255, .74);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: rgba(255, 255, 255, .92);
+  box-shadow: 0 10px 22px -18px rgba(8, 45, 30, .45), inset 0 1px 0 #fff;
+}
+
+body.glass.glass-lite .site-header.is-scrolled {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  background: rgba(247, 249, 245, .9);
+}
+
+body.glass.glass-lite .contact-card {
+  background: linear-gradient(140deg, rgba(10, 53, 36, .94), rgba(14, 78, 50, .9));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body.glass.glass-lite .egg-card {
+  background: #0A1226;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body.glass.glass-lite .glass-switch-btn {
+  background:
+    linear-gradient(120deg, rgba(184, 242, 107, .6), rgba(127, 227, 240, .55));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 12px 26px -20px rgba(8, 45, 30, .5), inset 0 1px 0 #fff;
+}
+body.glass.glass-lite .glass-switch-btn::after { display: none; }
+
+/* 浏览器不支持 backdrop-filter 时的兜底 */
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  body.glass .portrait-card,
+  body.glass .info-card,
+  body.glass .skill-card,
+  body.glass .project,
+  body.glass .project-card,
+  body.glass .role,
+  body.glass .edu-path li,
+  body.glass .shot,
+  body.glass .slide,
+  body.glass .float-tag,
+  body.glass .site-header.is-scrolled {
+    background: rgba(255, 255, 255, .82);
+  }
+}

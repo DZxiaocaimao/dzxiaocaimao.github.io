@@ -639,29 +639,98 @@
     }
   })();
 
-  /* ---------- 液态玻璃开关 ---------- */
+  /* ---------- 液态玻璃开关（含低配设备自动降级） ---------- */
   (function initGlass() {
     var btn = document.getElementById('glassToggle');
     if (!btn) return;
 
     var KEY = 'lpc_glass_v1';
+    var LITE_KEY = 'lpc_glass_lite_v1';
     var label = btn.querySelector('.glass-btn-text strong');
     var sub = btn.querySelector('.glass-btn-text em');
-
-    function apply(on) {
-      document.body.classList.toggle('glass', on);
-      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      if (label) label.textContent = on ? '液态玻璃已开启' : '液态玻璃模式';
-      if (sub) sub.textContent = on ? '再点一下，回到清爽绿' : '点一下，整个网站换成苹果味的玻璃质感';
-      try { window.localStorage.setItem(KEY, on ? '1' : '0'); } catch (err) {}
-    }
+    var body = document.body;
 
     var on = false;
-    try { on = window.localStorage.getItem(KEY) === '1'; } catch (err) {}
-    if (on) apply(true);
+    var lite = false;
+    var probed = false;
+
+    function read(store, key) {
+      try { return store.getItem(key); } catch (err) { return null; }
+    }
+    function write(store, key, value) {
+      try { store.setItem(key, value); } catch (err) {}
+    }
+
+    /* 1. 先看硬件和网络：内存、核心数、省流模式、2G 网络 */
+    (function detectDevice() {
+      var memory = navigator.deviceMemory || 0;
+      var cores = navigator.hardwareConcurrency || 0;
+      var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || {};
+      var saveData = !!conn.saveData;
+      var slowNet = /(^|-)2g$/.test(conn.effectiveType || '');
+
+      lite = saveData || slowNet || (memory > 0 && memory <= 2) || (cores > 0 && cores <= 2);
+      if (!lite && read(window.sessionStorage, LITE_KEY) === '1') lite = true;
+    })();
+
+    function updateText() {
+      if (!label || !sub) return;
+      if (on) {
+        label.textContent = lite ? '轻量玻璃已开启' : '液态玻璃已开启';
+        sub.textContent = lite ? '设备性能较低，已自动减少模糊层' : '再点一下，回到清爽绿';
+      } else {
+        label.textContent = '液态玻璃模式';
+        sub.textContent = lite ? '你的设备较省电，会使用轻量玻璃' : '点一下，整个网站换成苹果味的玻璃质感';
+      }
+    }
+
+    function setLite(value, notify) {
+      if (lite === value) { updateText(); return; }
+      lite = value;
+      body.classList.toggle('glass-lite', value);
+      if (value) write(window.sessionStorage, LITE_KEY, '1');
+      updateText();
+      if (notify && value && typeof showToast === 'function') {
+        showToast('设备性能有限，已切换到轻量玻璃');
+      }
+    }
+
+    /* 2. 开玻璃后再实测 900ms 帧率，低于 42fps 自动降级 */
+    function probeFps() {
+      if (probed || document.hidden) return;
+      probed = true;
+      window.setTimeout(function () {
+        var frames = 0;
+        var start = 0;
+        function loop(now) {
+          if (!start) start = now;
+          frames += 1;
+          if (now - start < 900) {
+            window.requestAnimationFrame(loop);
+            return;
+          }
+          var fps = frames / ((now - start) / 1000);
+          if (fps < 42) setLite(true, true);
+        }
+        window.requestAnimationFrame(loop);
+      }, 520);
+    }
+
+    function apply(value) {
+      on = value;
+      body.classList.toggle('glass', value);
+      btn.setAttribute('aria-pressed', value ? 'true' : 'false');
+      updateText();
+      write(window.localStorage, KEY, value ? '1' : '0');
+      if (value) probeFps();
+    }
+
+    body.classList.toggle('glass-lite', lite);
+    if (read(window.localStorage, KEY) === '1') apply(true);
+    else updateText();
 
     btn.addEventListener('click', function () {
-      apply(!document.body.classList.contains('glass'));
+      apply(!body.classList.contains('glass'));
     });
   })();
 
