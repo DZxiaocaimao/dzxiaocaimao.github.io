@@ -884,6 +884,19 @@
     var closeBtns = modal.querySelectorAll('[data-close]');
 
     var KEY = 'lpc_guestbook_v1';
+
+    /* ===== 留言板后端 =====
+       留空：本地模式，留言只保存在访客自己的浏览器里（其他人看不到）
+       填 Twikoo 地址：用 Twikoo 的列表 + 表单，所有人共享，你能在管理面板看到
+          · Netlify：https://xxx.netlify.app/.netlify/functions/twikoo
+          · Vercel ：https://xxx.vercel.app
+          · 腾讯云 ：环境ID（如 twikoo-1a2b3c）
+       注意：Twikoo 不开放「自定义表单」接口，所以开启后会用 Twikoo 自带的输入框，
+             下面那套两步弹窗只在本地模式生效。
+    */
+    var TWIKOO_ENV = '';
+    var TWIKOO_VER = '2.0.18';
+
     var SAMPLE = {
       name: '刘鹏程',
       text: '如果你翻到了最底下，说明你真的把我的主页看完了。谢谢你愿意花时间认识我——有想说的，尽管写在这儿。',
@@ -1056,7 +1069,57 @@
       if (!modal.hidden) closeModal();
     });
 
-    render();
+    /* ---------- Twikoo 模式 ---------- */
+    function loadTwikooScript(done) {
+      if (window.twikoo) { done(true); return; }
+      var urls = [
+        'https://registry.npmmirror.com/twikoo/' + TWIKOO_VER + '/files/dist/twikoo.min.js',
+        'https://cdn.jsdelivr.net/npm/twikoo@' + TWIKOO_VER + '/dist/twikoo.min.js'
+      ];
+      var i = 0;
+      (function tryNext() {
+        if (i >= urls.length) { done(false); return; }
+        var s = document.createElement('script');
+        s.src = urls[i];
+        i += 1;
+        s.async = true;
+        s.onload = function () { done(true); };
+        s.onerror = tryNext;
+        document.head.appendChild(s);
+      })();
+    }
+
+    function startTwikoo() {
+      var box = document.getElementById('gbTwikoo');
+      if (!box) return;
+
+      listEl.hidden = true;
+      if (openBtn) openBtn.hidden = true;
+      box.hidden = false;
+      box.innerHTML = '<p class="gb-twikoo-tip">留言板加载中…</p>';
+
+      loadTwikooScript(function (ok) {
+        if (!ok || !window.twikoo) {
+          box.innerHTML = '<p class="gb-twikoo-tip">留言板加载失败，稍后刷新试试。</p>';
+          return;
+        }
+        box.innerHTML = '';
+        var pending = window.twikoo.init({
+          envId: TWIKOO_ENV,
+          el: '#gbTwikoo',
+          path: '/guestbook',
+          lang: 'zh-CN'
+        });
+        if (pending && pending.catch) {
+          pending.catch(function () {
+            box.innerHTML = '<p class="gb-twikoo-tip">连不上留言服务器，检查一下 TWIKOO_ENV 是否填对。</p>';
+          });
+        }
+      });
+    }
+
+    if (TWIKOO_ENV) startTwikoo();
+    else render();
   })();
 
   /* ---------- 悄悄话入口：按需加载 whisper.js ---------- */

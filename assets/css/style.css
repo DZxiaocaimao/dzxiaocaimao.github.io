@@ -3440,3 +3440,65 @@ body.glass .gb-item {
   backdrop-filter: blur(18px) saturate(180%);
   border-color: rgba(255, 255, 255, .55);
 }
+
+/* ---------- Twikoo 挂载区（配置 TWIKOO_ENV 后启用） ---------- */
+.gb-twikoo { margin-top: 26px; }
+.gb-twikoo[hidden] { display: none; }
+.gb-twikoo-tip {
+  padding: 22px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+/* 让 Twikoo 的默认样式贴近站点风格 */
+.gb-twikoo .tk-comments-title,
+.gb-twikoo .tk-comments-count { font-family: var(--font-mono); }
+.gb-twikoo .tk-comment {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brand);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
+}
+.gb-twikoo .tk-avatar { display: none; }
+.gb-twikoo .tk-nick,
+.gb-twikoo .tk-nick-link { color: var(--brand-deep); font-weight: 600; }
+.gb-twikoo .tk-content {
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--ink-2);
+  margin-top: 6px;
+}
+.gb-twikoo .tk-time,
+.gb-twikoo .tk-meta { font-size: 11.5px; color: var(--muted); }
+.gb-twikoo .tk-row { align-items: flex-start; }
+.gb-twikoo .tk-textarea,
+.gb-twikoo .tk-input__inner,
+.gb-twikoo .tk-input {
+  border-radius: 10px;
+  border-color: var(--line-strong);
+}
+.gb-twikoo .tk-textarea:focus,
+.gb-twikoo .tk-input__inner:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, .14);
+}
+.gb-twikoo .tk-submit,
+.gb-twikoo .tk-button--primary {
+  background: var(--brand);
+  border-color: var(--brand);
+  border-radius: 10px;
+  color: #fff;
+}
+.gb-twikoo .tk-button--primary:hover { background: var(--brand-deep); }
+.gb-twikoo .tk-action-icon { color: var(--muted); }
+.gb-twikoo .tk-action-icon.tk-liked { color: var(--brand); }
+.gb-twikoo .tk-admin { background: var(--brand-soft); color: var(--brand-ink); }
+
+@media (max-width: 780px) {
+  .gb-twikoo .tk-comment { padding: 13px 14px; }
+}
