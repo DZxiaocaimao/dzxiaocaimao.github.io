@@ -408,7 +408,7 @@
     var STORE_KEY = 'lpc_like_mine_v1';
     var API = 'https://abacus.jasoncameron.dev';
     var NS = 'liupengcheng-online';
-    var COUNTER_KEY = 'likes';
+    var COUNTER_KEY = 'likes-v2';
 
     var mine = parseInt(window.localStorage.getItem(STORE_KEY) || '0', 10);
     if (isNaN(mine) || mine < 0) mine = 0;
