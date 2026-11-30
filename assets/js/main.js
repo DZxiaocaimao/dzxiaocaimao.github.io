@@ -1562,6 +1562,9 @@
     var pts = [];
     var stars = [];
     var openedAt = 0;
+    var zoom = 1;
+    var zoomTarget = 1;
+    var glowOn = false;
 
     function buildPoints() {
       var N = window.innerWidth < 640 ? 620 : 980;
@@ -1612,7 +1615,8 @@
 
       var cx = w / 2;
       var cy = h / 2;
-      var R = Math.min(w, h) * 0.31;
+      zoom += (zoomTarget - zoom) * 0.14;
+      var R = Math.min(w, h) * 0.31 * zoom;
       var ca = Math.cos(angle);
       var sa = Math.sin(angle);
       var tilt = -0.4;
@@ -1648,6 +1652,9 @@
       openedAt = Date.now();
       overlay.hidden = false;
       document.documentElement.classList.add('world-open');
+      setGlow(false);
+      zoom = 1;
+      zoomTarget = 1;
       resize();
       buildPoints();
       buildStars();
@@ -1671,6 +1678,31 @@
       if (Date.now() - openedAt < 320) return;
       closeWorld();
     });
+
+    /* 灯带开关 */
+    var glowBtn = document.getElementById('worldGlowBtn');
+    var glowText = glowBtn ? glowBtn.querySelector('.world-glow-text') : null;
+
+    function setGlow(on) {
+      glowOn = on;
+      overlay.classList.toggle('is-glow', on);
+      if (glowBtn) glowBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (glowText) glowText.textContent = on ? '灯带 开' : '灯带 关';
+    }
+
+    if (glowBtn) {
+      glowBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setGlow(!glowOn);
+      });
+    }
+
+    /* 滚轮缩放地球 */
+    overlay.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      var step = e.deltaY > 0 ? 0.92 : 1.08;
+      zoomTarget = Math.min(2.6, Math.max(0.55, zoomTarget * step));
+    }, { passive: false });
 
     var closeBtn = document.getElementById('worldClose');
     if (closeBtn) {
@@ -1700,10 +1732,7 @@
     }
 
     window.addEventListener('wheel', function (e) {
-      if (open) {
-        if (e.deltaY > 140) closeWorld();
-        return;
-      }
+      if (open) return;
       if (document.documentElement.classList.contains('bd-open')) {
         acc = 0;
         return;

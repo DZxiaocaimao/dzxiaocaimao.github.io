@@ -4668,6 +4668,9 @@ html.world-open { overflow: hidden; }
   position: absolute;
   inset: 0;
   pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .35s ease;
   box-shadow:
     inset 0 0 60px 10px rgba(255, 60, 150, .22),
     inset 0 0 150px 30px rgba(90, 120, 255, .18);
@@ -4703,7 +4706,9 @@ html.world-open { overflow: hidden; }
     #ff2d8a, #ffb03d, #ffe94d, #4dffa3, #35d7ff, #7a5cff, #ff2d8a
   );
   filter: blur(70px) saturate(1.6);
-  opacity: .28;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .35s ease;
   mix-blend-mode: screen;
   -webkit-mask-image: radial-gradient(ellipse 58% 58% at 50% 50%, transparent 52%, #000 82%);
   mask-image: radial-gradient(ellipse 58% 58% at 50% 50%, transparent 52%, #000 82%);
@@ -4712,6 +4717,45 @@ html.world-open { overflow: hidden; }
 
 @keyframes world-swirl {
   to { --world-angle: 360deg; }
+}
+
+/* 灯带开关（默认关） */
+.world.is-glow .world-ring { opacity: 1; visibility: visible; }
+.world.is-glow .world-bloom { opacity: .28; visibility: visible; }
+
+.world-glow-btn {
+  position: absolute;
+  left: clamp(14px, 3vw, 26px);
+  bottom: clamp(16px, 3.4vh, 32px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px 9px 11px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .6);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .14em;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, color .2s;
+}
+.world-glow-btn:hover {
+  background: rgba(255, 255, 255, .13);
+  border-color: rgba(255, 255, 255, .45);
+  color: #fff;
+}
+.world-glow-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .25);
+  transition: background .25s, box-shadow .3s;
+}
+.world.is-glow .world-glow-dot {
+  background: linear-gradient(135deg, #ff2d8a, #35d7ff);
+  box-shadow: 0 0 10px rgba(255, 90, 180, .85), 0 0 18px rgba(60, 200, 255, .6);
 }
 
 .world-kicker {
