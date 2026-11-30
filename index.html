@@ -31,15 +31,16 @@
 </head>
 <body>
 
-<!-- 🎂 生日倒计时开场页：向下滑动 / 触摸上滑 / 按任意键 / 点按钮 都能进入正文 -->
+<!-- 🎂 生日倒计时开场页：只在生日前 20 天到生日当天出现，之后自动隐藏 -->
 <div class="birthday-gate" id="birthdayGate" aria-labelledby="bdTitle">
+  <canvas class="bd-fireworks" id="bdFireworks" aria-hidden="true"></canvas>
+  <div class="bd-sun" aria-hidden="true"></div>
   <div class="bd-stars" id="bdStars" aria-hidden="true"></div>
-  <div class="bd-glow" aria-hidden="true"></div>
   <div class="bd-inner">
-    <p class="bd-kicker"><span class="bd-dot" aria-hidden="true"></span>HAPPY 18TH · 成人礼倒计时</p>
-    <h1 class="bd-title" id="bdTitle">距离我的 18 岁生日还有</h1>
+    <p class="bd-kicker"><span class="bd-dot" aria-hidden="true"></span><span id="bdKicker">HAPPY BIRTHDAY · 生日倒计时</span></p>
+    <h1 class="bd-title" id="bdTitle">距离我的 <span id="bdAge">18</span> 岁生日还有</h1>
     <p class="bd-number"><span id="bdDays">17</span><i>天</i></p>
-    <p class="bd-date">农历二〇〇八年十一月初九 · <span id="bdTarget">2026 年 12 月 17 日</span></p>
+    <p class="bd-date"><span id="bdLunar">农历二〇〇八年十一月初九</span> · <span id="bdTarget">2026 年 12 月 17 日</span></p>
     <button class="bd-enter" id="bdEnter" type="button">
       <span>向下滑动，进入主页</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v13M6 12l6 6 6-6"/></svg>
@@ -52,19 +53,97 @@
 (function () {
   var gate = document.getElementById('birthdayGate');
   if (!gate) return;
-  var daysEl = document.getElementById('bdDays');
 
-  /* 农历 2008 年十一月初九 → 公历 2008-12-06
-     18 岁生日 = 农历 2026 年十一月初九 = 公历 2026-12-17 00:00（东八区） */
-  var TARGET = Date.UTC(2026, 11, 17, 0, 0, 0) - 8 * 3600 * 1000;
+  var DAY = 86400000;
+  var WINDOW_DAYS = 20;   // 生日前多少天开始倒计时
+
+  /* 农历十一月（冬月）初九 → 公历，2026–2045 已用农历库换算好
+     （出生：农历 2008 年十一月初九 = 公历 2008-12-06） */
+  var BIRTHDAYS = [
+    ['2026-12-17', 18], ['2027-12-06', 19], ['2028-12-24', 20], ['2029-12-13', 21],
+    ['2030-12-03', 22], ['2031-12-22', 23], ['2032-12-11', 24], ['2033-11-30', 25],
+    ['2034-12-19', 26], ['2035-12-08', 27], ['2036-12-25', 28], ['2037-12-15', 29],
+    ['2038-12-04', 30], ['2039-12-24', 31], ['2040-12-12', 32], ['2041-12-02', 33],
+    ['2042-12-20', 34], ['2043-12-09', 35], ['2044-12-27', 36], ['2045-12-16', 37]
+  ];
+
+  // 东八区某天零点的时间戳
+  function ts(iso) {
+    var p = iso.split('-');
+    return Date.UTC(+p[0], +p[1] - 1, +p[2]) - 8 * 3600000;
+  }
+
+  var LIST = BIRTHDAYS.map(function (b) {
+    return { at: ts(b[0]), iso: b[0], age: b[1] };
+  });
+
+  // 找到「当前应该在倒计时的那次生日」：生日当天 24:00 之前都算
+  function cycleAt(now) {
+    for (var i = 0; i < LIST.length; i++) {
+      var b = LIST[i];
+      var end = b.at + DAY;
+      if (now < end) {
+        return { at: b.at, iso: b.iso, age: b.age, start: b.at - WINDOW_DAYS * DAY, end: end };
+      }
+    }
+    return null;
+  }
+
+  function isoToCn(iso) {
+    var p = iso.split('-');
+    return p[0] + ' 年 ' + (+p[1]) + ' 月 ' + (+p[2]) + ' 日';
+  }
+
+  var daysEl = document.getElementById('bdDays');
+  var ageEl = document.getElementById('bdAge');
+  var targetEl = document.getElementById('bdTarget');
+  var titleEl = document.getElementById('bdTitle');
+  var kickerEl = document.getElementById('bdKicker');
+  var lunarEl = document.getElementById('bdLunar');
+  var current = null;
+  var closed = false;
+
+  function hideGate() {
+    if (closed) return;
+    closed = true;
+    stopFireworks();
+    gate.hidden = true;
+    document.documentElement.classList.remove('bd-open');
+  }
 
   function paint() {
-    var left = Math.max(0, Math.ceil((TARGET - Date.now()) / 86400000));
-    if (daysEl) daysEl.textContent = left;
-    if (left === 0) {
-      var t = document.getElementById('bdTitle');
-      if (t) t.textContent = '今天是我 18 岁生日';
+    var now = Date.now();
+    var c = cycleAt(now);
+
+    // 不在「生日前 20 天 ~ 生日当天」这段窗口里：不显示，直接进正文
+    if (!c || now < c.start) {
+      hideGate();
+      return;
     }
+    current = c;
+
+    var left = Math.max(0, Math.ceil((c.at - now) / DAY));
+    daysEl.textContent = left;
+    ageEl.textContent = c.age;
+    targetEl.textContent = isoToCn(c.iso);
+    lunarEl.textContent = '农历二〇〇八年十一月初九';
+
+    if (left === 0) {
+      titleEl.innerHTML = '今天是我 ' + c.age + ' 岁生日';
+      kickerEl.textContent = 'HAPPY BIRTHDAY · 生日快乐';
+    } else {
+      titleEl.innerHTML = '距离我的 <span id="bdAge">' + c.age + '</span> 岁生日还有';
+      kickerEl.textContent = 'HAPPY BIRTHDAY · 生日倒计时';
+    }
+  }
+
+  // 首帧：窗口外直接撤掉幕布（脚本在正文之前执行，不会闪）
+  var initNow = Date.now();
+  var initCycle = cycleAt(initNow);
+  if (!initCycle || initNow < initCycle.start) {
+    hideGate();
+    gate.parentNode.removeChild(gate);
+    return;
   }
   paint();
   window.setInterval(paint, 60000);
@@ -82,19 +161,109 @@
     }
   }
 
-  // 带锚点的深链接（例如 #contact）直接进正文，不挡路
-  if (location.hash && location.hash.length > 1) {
-    document.documentElement.classList.remove('bd-open');
-    gate.parentNode.removeChild(gate);
-    return;
+  /* ---------- 礼花：左右两侧轮流向天空炸开 ---------- */
+  var cv = document.getElementById('bdFireworks');
+  var ctx = cv && cv.getContext ? cv.getContext('2d') : null;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var parts = [];
+  var raf = 0;
+  var lastBurst = 0;
+  var side = 0;
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var COLORS = ['#FFE29A', '#FFB36B', '#FF7A59', '#FFD1E8', '#FFF6D8', '#FFA6C9'];
+
+  function sizeCanvas() {
+    if (!cv) return;
+    cv.width = Math.floor(window.innerWidth * dpr);
+    cv.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  function burst(x, y) {
+    // 爆炸瞬间的亮闪
+    for (var f = 0; f < 10; f++) {
+      parts.push({
+        x: x, y: y,
+        vx: (Math.random() - 0.5) * 1.2,
+        vy: (Math.random() - 0.5) * 1.2,
+        life: 1, color: '#FFFDF2',
+        r: 3 + Math.random() * 3
+      });
+    }
+    var n = 38 + Math.floor(Math.random() * 20);
+    var base = COLORS[Math.floor(Math.random() * COLORS.length)];
+    for (var i = 0; i < n; i++) {
+      var a = (Math.PI * 2 * i) / n + Math.random() * 0.24;
+      var sp = 2.4 + Math.random() * 4.2;
+      parts.push({
+        x: x,
+        y: y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 1,
+        color: Math.random() < 0.72 ? base : '#FFF6D8',
+        r: 2.0 + Math.random() * 2.0
+      });
+    }
+  }
+
+  function tick(now) {
+    if (!ctx || closed) return;
+    ctx.clearRect(0, 0, cv.width / dpr, cv.height / dpr);
+
+    if (!lastBurst || now - lastBurst > 560 + Math.random() * 460) {
+      lastBurst = now;
+      side = 1 - side;
+      var w = window.innerWidth;
+      var h = window.innerHeight;
+      var x = side ? w * (0.05 + Math.random() * 0.16) : w * (0.79 + Math.random() * 0.16);
+      burst(x, h * (0.16 + Math.random() * 0.36));
+    }
+
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.042;
+      p.vx *= 0.992;
+      p.life -= 0.011;
+      if (p.life <= 0 || p.y > window.innerHeight + 40) {
+        parts.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x, p.y, p.r, p.r);
+    }
+    ctx.globalAlpha = 1;
+    raf = window.requestAnimationFrame(tick);
+  }
+
+  function startFireworks() {
+    if (!ctx || reduce) return;
+    sizeCanvas();
+    window.addEventListener('resize', sizeCanvas);
+    if (!raf) raf = window.requestAnimationFrame(tick);
+  }
+
+  function stopFireworks() {
+    if (raf) {
+      window.cancelAnimationFrame(raf);
+      raf = 0;
+    }
+    if (ctx && cv) ctx.clearRect(0, 0, cv.width, cv.height);
+  }
+
+  startFireworks();
+
+  /* ---------- 进入正文：下滑 / 上滑 / 按键 / 点按钮 ---------- */
   var closing = false;
   function close() {
     if (closing) return;
     closing = true;
     gate.classList.add('is-leaving');
-    // 幕布上滑期间继续保持锁定，避免剩下的滚动手势把正文带跑
+    stopFireworks();
+    // 幕布上滑期间继续锁定，避免剩下的滚动手势把正文带跑
     window.setTimeout(function () {
       gate.hidden = true;
       document.documentElement.classList.remove('bd-open');
