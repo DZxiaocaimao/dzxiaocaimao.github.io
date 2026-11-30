@@ -739,11 +739,6 @@
       <p class="gb-sub">路过就留一句吧，我会看的。</p>
     </div>
 
-    <div class="gb-list" id="gbList"></div>
-
-    <!-- Twikoo 挂载点：配置好 TWIKOO_ENV 后，留言列表和输入框会渲染在这里 -->
-    <div class="gb-twikoo" id="gbTwikoo" hidden></div>
-
     <button type="button" class="gb-open" id="gbOpen">
       <span class="gb-open-ico" aria-hidden="true">✎</span>
       <span class="gb-open-text">
@@ -752,6 +747,11 @@
       </span>
       <span class="gb-open-arrow" aria-hidden="true">→</span>
     </button>
+
+    <div class="gb-list" id="gbList"></div>
+
+    <!-- Twikoo 挂载点：仅在旧版内置 UI 模式下使用，当前用 API 模式，保持隐藏 -->
+    <div class="gb-twikoo" id="gbTwikoo" hidden></div>
   </div>
 </section>
 
