@@ -24,7 +24,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261130l">
+<link rel="stylesheet" href="assets/css/style.css?v=20261130m">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -61,6 +61,7 @@
     <h1 class="bd-title" id="bdTitle">距离我的 <span id="bdAge">18</span> 岁生日还有</h1>
     <p class="bd-number"><span id="bdDays">17</span><i>天</i></p>
     <p class="bd-date"><span id="bdLunar">农历二〇〇八年十一月初九</span> · <span id="bdTarget">2026 年 12 月 17 日</span></p>
+    <p class="bd-swap-hint">点一下数字，换一种风格</p>
     <button class="bd-enter" id="bdEnter" type="button">
       <span>向下滑动，进入主页</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v13M6 12l6 6 6-6"/></svg>
@@ -178,12 +179,56 @@
   }
 
   function setNumber(n) {
+    lastDays = n;
     if (style === 'pixel' || style === 'led') {
       daysEl.innerHTML = pixelHTML(n);
     } else {
       daysEl.textContent = n;
     }
   }
+
+  /* ---------- 点数字切换风格 ---------- */
+  var lastDays = null;
+
+  function applyStyle(next) {
+    gate.classList.remove('bd-style-' + style);
+    style = next;
+    gate.classList.add('bd-style-' + style);
+    if (lastDays !== null) setNumber(lastDays);
+
+    var box = document.querySelector('.bd-number');
+    if (box) {
+      box.classList.remove('bd-pop');
+      void box.offsetWidth;
+      box.classList.add('bd-pop');
+      window.setTimeout(function () { box.classList.remove('bd-pop'); }, 440);
+    }
+  }
+
+  function nextStyle() {
+    var i = STYLES.indexOf(style);
+    applyStyle(STYLES[(i + 1) % STYLES.length]);
+  }
+
+  (function bindSwap() {
+    var box = document.querySelector('.bd-number');
+    if (!box) return;
+    box.setAttribute('role', 'button');
+    box.setAttribute('tabindex', '0');
+    box.setAttribute('aria-label', '点击切换数字风格');
+    box.setAttribute('title', '点一下换一种风格');
+    box.addEventListener('click', function (e) {
+      e.stopPropagation();
+      nextStyle();
+    });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        e.stopPropagation();
+        nextStyle();
+      }
+    });
+  })();
 
   function hideGate() {
     if (closed) return;

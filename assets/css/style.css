@@ -4591,3 +4591,33 @@ body.glass.glass-lite .bgm-player {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
+/* ---------- 生日倒计时：点数字换风格 ---------- */
+.bd-number {
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.bd-number:focus-visible {
+  outline: 2px solid rgba(255, 228, 180, .85);
+  outline-offset: 14px;
+  border-radius: 16px;
+}
+.bd-number.bd-pop { animation: bd-num-pop .44s ease; }
+@keyframes bd-num-pop {
+  0% { transform: scale(.95); }
+  45% { transform: scale(1.04); }
+  100% { transform: none; }
+}
+.bd-swap-hint {
+  margin: 12px 0 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: .18em;
+  color: rgba(255, 240, 220, .62);
+  text-shadow: 0 1px 12px rgba(70, 18, 32, .55);
+}
+.bd-style-glass .bd-swap-hint { color: rgba(255, 255, 255, .75); text-shadow: none; }
+.bd-style-plate .bd-swap-hint { color: rgba(88, 64, 30, .62); text-shadow: none; }
+.bd-style-chalk .bd-swap-hint { color: rgba(236, 244, 236, .5); text-shadow: none; }
+.bd-style-pcb .bd-swap-hint { color: rgba(168, 255, 200, .55); text-shadow: none; }
