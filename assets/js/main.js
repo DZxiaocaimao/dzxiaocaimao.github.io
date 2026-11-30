@@ -982,9 +982,10 @@
         '</div>';
 
       var blocks = document.getElementById('gbBlocks');
-      var cols = 24;
+      var cols = window.innerWidth < 640 ? 12 : 24;
       var rows = 3;
       if (blocks) {
+        blocks.style.setProperty('--gb-cols', cols);
         for (var i = 0; i < cols * rows; i++) {
           var cell = document.createElement('span');
           var row = Math.floor(i / cols);
