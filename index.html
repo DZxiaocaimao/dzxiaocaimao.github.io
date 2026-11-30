@@ -24,7 +24,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261130">
+<link rel="stylesheet" href="assets/css/style.css?v=20261130b">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -103,6 +103,68 @@
   var current = null;
   var closed = false;
 
+  /* ---------- 数字皮肤：每次打开随机抽一种 ---------- */
+  var STYLES = ['sunset', 'hand', 'pixel', '3d'];
+  var forced = (location.search.match(/[?&]bd=(sunset|hand|pixel|3d)/) || [])[1];
+  var style = forced || STYLES[Math.floor(Math.random() * STYLES.length)];
+  gate.classList.add('bd-style-' + style);
+
+  // 5×7 像素点阵
+  var PIXEL = {
+    '0': ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+    '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+    '2': ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],
+    '3': ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
+    '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
+    '5': ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+    '6': ['00110', '01000', '10000', '11110', '10001', '10001', '01110'],
+    '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+    '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
+    '9': ['01110', '10001', '10001', '01111', '00001', '00010', '01100']
+  };
+
+  // 裁掉左右空白列，数字挨得更紧
+  function trimGlyph(rows) {
+    var min = rows[0].length;
+    var max = -1;
+    for (var r = 0; r < rows.length; r++) {
+      for (var c = 0; c < rows[r].length; c++) {
+        if (rows[r].charAt(c) === '1') {
+          if (c < min) min = c;
+          if (c > max) max = c;
+        }
+      }
+    }
+    if (max < 0) return rows;
+    return rows.map(function (row) { return row.slice(min, max + 1); });
+  }
+
+  function pixelHTML(n) {
+    var str = String(n);
+    var html = '<span class="bd-pixels">';
+    for (var k = 0; k < str.length; k++) {
+      var rows = PIXEL[str.charAt(k)];
+      if (!rows) continue;
+      rows = trimGlyph(rows);
+      html += '<b class="bd-glyph" style="grid-template-columns: repeat(' + rows[0].length + ', var(--bd-cell))">';
+      for (var r = 0; r < rows.length; r++) {
+        for (var c = 0; c < rows[r].length; c++) {
+          html += '<i' + (rows[r].charAt(c) === '1' ? ' class="on"' : '') + '></i>';
+        }
+      }
+      html += '</b>';
+    }
+    return html + '</span>';
+  }
+
+  function setNumber(n) {
+    if (style === 'pixel') {
+      daysEl.innerHTML = pixelHTML(n);
+    } else {
+      daysEl.textContent = n;
+    }
+  }
+
   function hideGate() {
     if (closed) return;
     closed = true;
@@ -123,7 +185,7 @@
     current = c;
 
     var left = Math.max(0, Math.ceil((c.at - now) / DAY));
-    daysEl.textContent = left;
+    setNumber(left);
     ageEl.textContent = c.age;
     targetEl.textContent = isoToCn(c.iso);
     lunarEl.textContent = '农历二〇〇八年十一月初九';
@@ -1249,6 +1311,6 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
 </button>
 
-<script src="assets/js/main.js?v=20261130"></script>
+<script src="assets/js/main.js?v=20261130b"></script>
 </body>
 </html>
