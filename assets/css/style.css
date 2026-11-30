@@ -3664,3 +3664,66 @@ body.glass .gb-loading {
 }
 
 .gb-blocks { max-width: 880px; margin-left: auto; margin-right: auto; }
+
+/* ---------- 「写下你的留言」水波荡漾（悬停 / 点按） ---------- */
+.gb-open {
+  position: relative;
+  overflow: hidden;
+  will-change: transform;
+}
+
+/* 水光：一层斜向高光反向扫过，配合左右摆动像水面反光 */
+.gb-open::after {
+  content: "";
+  position: absolute;
+  inset: -30% -12%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 28%,
+    rgba(255, 255, 255, .5) 46%,
+    rgba(203, 248, 148, .45) 54%,
+    transparent 72%
+  );
+  transform: translateX(-45%);
+  transition: opacity .25s ease;
+}
+
+.gb-open:hover,
+.gb-open:focus-visible,
+.gb-open.is-waving {
+  border-color: #BFE7CB;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  animation: gb-wave 1.6s cubic-bezier(.36, .07, .19, .97) infinite;
+}
+
+.gb-open:hover::after,
+.gb-open.is-waving::after {
+  opacity: 1;
+  animation: gb-sheen 1.6s ease-in-out infinite;
+}
+
+@keyframes gb-wave {
+  0%   { transform: translate3d(0, -2px, 0) rotate(0deg); }
+  12%  { transform: translate3d(-1%, -2px, 0) rotate(-.6deg); }
+  30%  { transform: translate3d(.9%, -2px, 0) rotate(.55deg); }
+  48%  { transform: translate3d(-.65%, -2px, 0) rotate(-.38deg); }
+  66%  { transform: translate3d(.4%, -2px, 0) rotate(.22deg); }
+  84%  { transform: translate3d(-.1%, -2px, 0) rotate(-.08deg); }
+  100% { transform: translate3d(0, -2px, 0) rotate(0deg); }
+}
+
+@keyframes gb-sheen {
+  0%, 100% { transform: translateX(-45%); }
+  50%      { transform: translateX(45%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-open:hover,
+  .gb-open:focus-visible,
+  .gb-open.is-waving { animation: none; }
+  .gb-open:hover::after,
+  .gb-open.is-waving::after { animation: none; opacity: .35; }
+}

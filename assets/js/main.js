@@ -1080,6 +1080,17 @@
       document.documentElement.classList.remove('gb-lock');
     }
 
+    /* 触屏点按：先让水波荡一下，再开弹窗，手指也能看到效果 */
+    if (openBtn) {
+      openBtn.addEventListener('pointerdown', function (e) {
+        if (e.pointerType !== 'touch') return;
+        openBtn.classList.add('is-waving');
+        window.setTimeout(function () {
+          openBtn.classList.remove('is-waving');
+        }, 1600);
+      });
+    }
+
     if (openBtn) openBtn.addEventListener('click', openModal);
     Array.prototype.forEach.call(closeBtns, function (b) {
       b.addEventListener('click', closeModal);
