@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
    刘鹏程 · 个人网站 · 轻交互
    - 顶部滚动进度条
    - 导航滚动状态 / 移动端菜单 / 当前区块高亮
@@ -1541,3 +1541,206 @@
     });
   }
 })();
+
+  /* ---------- 🌍 world：页面最顶端继续向上滑进入 ---------- */
+  (function initWorld() {
+    var overlay = document.getElementById('world');
+    if (!overlay) return;
+    var canvas = document.getElementById('worldCanvas');
+    if (!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var OPEN_THRESHOLD = 900;    // 滚轮累计行程（调高，防误触）
+    var TOUCH_THRESHOLD = 220;   // 触摸下拉距离
+
+    var open = false;
+    var raf = 0;
+    var angle = 0;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var pts = [];
+    var stars = [];
+    var openedAt = 0;
+
+    function buildPoints() {
+      var N = window.innerWidth < 640 ? 620 : 980;
+      pts = [];
+      for (var i = 0; i < N; i++) {
+        var y = 1 - (i + 0.5) * 2 / N;
+        var r = Math.sqrt(Math.max(0, 1 - y * y));
+        var t = Math.PI * (1 + Math.sqrt(5)) * i;
+        pts.push([Math.cos(t) * r, y, Math.sin(t) * r]);
+      }
+    }
+
+    function buildStars() {
+      stars = [];
+      var n = 150;
+      for (var i = 0; i < n; i++) {
+        stars.push({
+          x: Math.random(),
+          y: Math.random(),
+          r: Math.random() * 1.1 + 0.35,
+          a: Math.random() * 0.45 + 0.12
+        });
+      }
+    }
+
+    function resize() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function frame() {
+      var w = window.innerWidth;
+      var h = window.innerHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      // 背景星点
+      for (var sIdx = 0; sIdx < stars.length; sIdx++) {
+        var sp = stars[sIdx];
+        ctx.globalAlpha = sp.a;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(sp.x * w, sp.y * h, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      var cx = w / 2;
+      var cy = h / 2;
+      var R = Math.min(w, h) * 0.31;
+      var ca = Math.cos(angle);
+      var sa = Math.sin(angle);
+      var tilt = -0.4;
+      var ct = Math.cos(tilt);
+      var st = Math.sin(tilt);
+
+      for (var i = 0; i < pts.length; i++) {
+        var p = pts[i];
+        var x = p[0] * ca + p[2] * sa;
+        var z = -p[0] * sa + p[2] * ca;
+        var y = p[1];
+        var y2 = y * ct - z * st;
+        var z2 = y * st + z * ct;
+        var persp = 1 / (1 + z2 * 0.3);
+        var sx = cx + x * R * persp;
+        var sy = cy + y2 * R * persp;
+        var front = z2 < 0;
+        ctx.globalAlpha = front ? 1 : 0.14;
+        ctx.fillStyle = front ? '#ffffff' : '#9fc4ff';
+        ctx.beginPath();
+        ctx.arc(sx, sy, (front ? 1.95 : 1.05) * persp, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (!reduce) angle += 0.0042;
+      raf = window.requestAnimationFrame(frame);
+    }
+
+    function openWorld() {
+      if (open) return;
+      open = true;
+      openedAt = Date.now();
+      overlay.hidden = false;
+      document.documentElement.classList.add('world-open');
+      resize();
+      buildPoints();
+      buildStars();
+      if (!raf) raf = window.requestAnimationFrame(frame);
+      window.requestAnimationFrame(function () { overlay.classList.add('is-on'); });
+    }
+
+    function closeWorld() {
+      if (!open) return;
+      open = false;
+      overlay.classList.remove('is-on');
+      document.documentElement.classList.remove('world-open');
+      window.setTimeout(function () { overlay.hidden = true; }, 300);
+      if (raf) {
+        window.cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    }
+
+    overlay.addEventListener('click', function () {
+      if (Date.now() - openedAt < 320) return;
+      closeWorld();
+    });
+
+    var closeBtn = document.getElementById('worldClose');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeWorld();
+      });
+    }
+
+    window.addEventListener('keydown', function (e) {
+      if (open && (e.key === 'Escape' || e.key === 'Esc')) closeWorld();
+    });
+
+    window.addEventListener('resize', function () {
+      if (open) {
+        resize();
+        buildPoints();
+      }
+    });
+
+    /* ---- 顶端继续上滑触发 ---- */
+    var acc = 0;
+    var accTimer = 0;
+
+    function resetAcc() {
+      acc = 0;
+    }
+
+    window.addEventListener('wheel', function (e) {
+      if (open) {
+        if (e.deltaY > 140) closeWorld();
+        return;
+      }
+      if (document.documentElement.classList.contains('bd-open')) {
+        acc = 0;
+        return;
+      }
+      if (window.scrollY > 2 || e.deltaY >= 0) {
+        acc = 0;
+        return;
+      }
+      acc += Math.min(120, -e.deltaY);
+      window.clearTimeout(accTimer);
+      accTimer = window.setTimeout(resetAcc, 520);
+      if (acc >= OPEN_THRESHOLD) {
+        resetAcc();
+        openWorld();
+      }
+    }, { passive: true });
+
+    var touchStartY = null;
+
+    window.addEventListener('touchstart', function (e) {
+      if (open || window.scrollY > 2) {
+        touchStartY = null;
+        return;
+      }
+      touchStartY = e.touches[0] ? e.touches[0].clientY : null;
+    }, { passive: true });
+
+    window.addEventListener('touchmove', function (e) {
+      if (open || touchStartY === null) return;
+      var dy = (e.touches[0] ? e.touches[0].clientY : touchStartY) - touchStartY;
+      if (dy > TOUCH_THRESHOLD) {
+        touchStartY = null;
+        openWorld();
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', function () {
+      touchStartY = null;
+    }, { passive: true });
+  })();

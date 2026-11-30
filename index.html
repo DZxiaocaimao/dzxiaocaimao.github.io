@@ -24,7 +24,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261130m">
+<link rel="stylesheet" href="assets/css/style.css?v=20261130n">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -1376,6 +1376,15 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
 </button>
 
-<script src="assets/js/main.js?v=20261130e"></script>
+<!-- 🌍 world：在页面最顶端继续向上滑触发（阈值较高，防止误触） -->
+<div class="world" id="world" hidden aria-label="世界">
+  <canvas class="world-canvas" id="worldCanvas" aria-hidden="true"></canvas>
+  <div class="world-ring" aria-hidden="true"></div>
+  <p class="world-kicker">WORLD · 我们的星球</p>
+  <button type="button" class="world-close" id="worldClose" aria-label="关闭">✕</button>
+  <p class="world-hint">点击任意处或按 Esc 返回</p>
+</div>
+
+<script src="assets/js/main.js?v=20261130n"></script>
 </body>
 </html>
