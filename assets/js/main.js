@@ -315,6 +315,8 @@
     var prevBtn = carousel.querySelector('[data-dir="-1"]');
     var nextBtn = carousel.querySelector('[data-dir="1"]');
     var current = 0;
+    var programmatic = false;
+    var progTimer = 0;
     var autoTimer = null;
     var stopped = false;
     var scrollBehavior = reduceMotion ? 'auto' : 'smooth';
@@ -343,8 +345,8 @@
       return best;
     }
 
-    function update() {
-      current = nearestIndex();
+    // 按钮/圆点/计数按「当前索引」渲染，不再每次从滚动位置反推
+    function syncUI() {
       dots.forEach(function (dot, i) {
         dot.classList.toggle('is-active', i === current);
         dot.setAttribute('aria-current', i === current ? 'true' : 'false');
@@ -360,10 +362,23 @@
         stopAuto();
       }
       index = Math.max(0, Math.min(slides.length - 1, index));
+
+      // 把目标卡片对齐到左边缘；超出可滚动范围时贴边（末尾几张会同时出现在视野里）
+      var max = track.scrollWidth - track.clientWidth;
       var trackLeft = track.getBoundingClientRect().left;
       var r = slides[index].getBoundingClientRect();
-      var left = track.scrollLeft + (r.left - trackLeft);
-      track.scrollTo({ left: Math.max(0, left), behavior: scrollBehavior });
+      var target = Math.round(track.scrollLeft + (r.left - trackLeft));
+      target = Math.max(0, Math.min(max, target));
+
+      current = index;
+      syncUI();
+
+      // 程序滚动期间锁住索引：滚动事件每次进来都续命，停手 180ms 后解锁
+      programmatic = true;
+      window.clearTimeout(progTimer);
+      progTimer = window.setTimeout(function () { programmatic = false; }, 220);
+
+      track.scrollTo({ left: target, behavior: scrollBehavior });
     }
 
     function stopAuto() {
@@ -399,12 +414,19 @@
       if (scrollTick) return;
       scrollTick = true;
       window.requestAnimationFrame(function () {
-        update();
+        if (programmatic) {
+          // 还在程序滚动中：续命，别用中间位置覆盖用户点的索引
+          window.clearTimeout(progTimer);
+          progTimer = window.setTimeout(function () { programmatic = false; }, 220);
+        } else {
+          var idx = nearestIndex();
+          if (idx !== current) { current = idx; syncUI(); }
+        }
         scrollTick = false;
       });
     }, { passive: true });
 
-    update();
+    syncUI();
     startAuto();
   }
 
