@@ -24,7 +24,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261130b">
+<link rel="stylesheet" href="assets/css/style.css?v=20261130c">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -104,8 +104,8 @@
   var closed = false;
 
   /* ---------- 数字皮肤：每次打开随机抽一种 ---------- */
-  var STYLES = ['sunset', 'hand', 'pixel', '3d'];
-  var forced = (location.search.match(/[?&]bd=(sunset|hand|pixel|3d)/) || [])[1];
+  var STYLES = ['sunset', 'hand', 'pixel', '3d', 'neon', 'outline', 'metal'];
+  var forced = (location.search.match(/[?&]bd=(sunset|hand|pixel|3d|neon|outline|metal)/) || [])[1];
   var style = forced || STYLES[Math.floor(Math.random() * STYLES.length)];
   gate.classList.add('bd-style-' + style);
 

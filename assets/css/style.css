@@ -4192,3 +4192,83 @@ html.bd-open { overflow: hidden; }
   .bd-pixels { --bd-cell: clamp(8px, 3.1vw, 26px); gap: 8px; }
   .bd-glyph { gap: 2px; }
 }
+
+/* 4) 霓虹灯 */
+.bd-style-neon .bd-number span {
+  background: none;
+  -webkit-text-fill-color: #F2FEFF;
+  color: #F2FEFF;
+  -webkit-text-stroke: 1.2px rgba(90, 240, 255, .85);
+  text-shadow:
+    0 0 4px #FFFFFF,
+    0 0 10px #7DF6FF,
+    0 0 22px #21D4F0,
+    0 0 40px #00A8C8,
+    0 0 72px rgba(0, 168, 200, .75);
+  animation: bd-neon-flicker 6s infinite;
+}
+@keyframes bd-neon-flicker {
+  0%, 91%, 95%, 100% { opacity: 1; }
+  92% { opacity: .74; }
+  93.5% { opacity: 1; }
+  96.5% { opacity: .86; }
+}
+.bd-style-neon .bd-number i {
+  color: #EAFDFF;
+  text-shadow: 0 0 6px #7DF6FF, 0 0 18px #21D4F0, 0 0 34px rgba(0, 168, 200, .8);
+}
+
+/* 5) 描边空心 */
+.bd-style-outline .bd-number span {
+  background: none;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 4.5px #FFF6E2;
+  text-shadow: none;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 8px 20px rgba(86, 28, 32, .38));
+}
+.bd-style-outline .bd-number i {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 2.2px #FFF6E2;
+  text-shadow: none;
+}
+@supports not (-webkit-text-stroke: 1px #000) {
+  .bd-style-outline .bd-number span { color: #FFF6E2; -webkit-text-fill-color: #FFF6E2; }
+  .bd-style-outline .bd-number i { color: #FFF6E2; -webkit-text-fill-color: #FFF6E2; }
+}
+
+/* 6) 金属拉丝 */
+.bd-style-metal .bd-number span {
+  background-image:
+    repeating-linear-gradient(94deg, rgba(255, 255, 255, .3) 0 1px, rgba(255, 255, 255, 0) 1px 3px),
+    linear-gradient(180deg, #FFFCF3 0%, #EBDBBF 20%, #B99D7A 44%, #F8EFDD 60%, #CDB48F 80%, #FFFBF0 100%);
+  background-size: 100% 100%, 240% 100%;
+  background-position: 0 0, 0% 0;
+  background-repeat: repeat, no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  text-shadow: none;
+  animation: bd-metal-sheen 5.5s ease-in-out infinite;
+  filter: drop-shadow(0 10px 22px rgba(70, 42, 20, .4));
+}
+@keyframes bd-metal-sheen {
+  0%, 100% { background-position: 0 0, 0% 0; }
+  50% { background-position: 0 0, 100% 0; }
+}
+.bd-style-metal .bd-number i {
+  background-image: linear-gradient(180deg, #FFFCF3 0%, #D8C1A0 55%, #F3E7D4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  text-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-style-neon .bd-number span,
+  .bd-style-metal .bd-number span { animation: none; }
+}
