@@ -24,7 +24,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261130d">
+<link rel="stylesheet" href="assets/css/style.css?v=20261130f">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -104,8 +104,8 @@
   var closed = false;
 
   /* ---------- 数字皮肤：每次打开随机抽一种 ---------- */
-  var STYLES = ['sunset', 'hand', 'pixel', '3d', 'neon', 'outline', 'metal'];
-  var forced = (location.search.match(/[?&]bd=(sunset|hand|pixel|3d|neon|outline|metal)/) || [])[1];
+  var STYLES = ['sunset', 'hand', 'pixel', '3d', 'neon', 'outline', 'metal', 'glass', 'led', 'ink'];
+  var forced = (location.search.match(/[?&]bd=(sunset|hand|pixel|3d|neon|outline|metal|glass|led|ink)/) || [])[1];
   var style = forced || STYLES[Math.floor(Math.random() * STYLES.length)];
   gate.classList.add('bd-style-' + style);
 
@@ -158,7 +158,7 @@
   }
 
   function setNumber(n) {
-    if (style === 'pixel') {
+    if (style === 'pixel' || style === 'led') {
       daysEl.innerHTML = pixelHTML(n);
     } else {
       daysEl.textContent = n;
@@ -1311,6 +1311,6 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
 </button>
 
-<script src="assets/js/main.js?v=20261130d"></script>
+<script src="assets/js/main.js?v=20261130e"></script>
 </body>
 </html>
