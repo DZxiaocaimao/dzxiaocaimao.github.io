@@ -4689,7 +4689,7 @@ html.world-open { overflow: hidden; }
       linear-gradient(#000 0 0);
     mask-composite: exclude;
     filter: blur(22px) saturate(1.55);
-    animation: world-swirl 16s linear infinite;
+    animation: world-swirl 16s ease-in-out infinite alternate;
   }
 }
 
@@ -4703,11 +4703,11 @@ html.world-open { overflow: hidden; }
     #ff2d8a, #ffb03d, #ffe94d, #4dffa3, #35d7ff, #7a5cff, #ff2d8a
   );
   filter: blur(70px) saturate(1.6);
-  opacity: .42;
+  opacity: .28;
   mix-blend-mode: screen;
   -webkit-mask-image: radial-gradient(ellipse 58% 58% at 50% 50%, transparent 52%, #000 82%);
   mask-image: radial-gradient(ellipse 58% 58% at 50% 50%, transparent 52%, #000 82%);
-  animation: world-swirl 24s linear infinite reverse;
+  animation: world-swirl 24s ease-in-out infinite alternate-reverse;
 }
 
 @keyframes world-swirl {
