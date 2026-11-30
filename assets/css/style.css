@@ -3727,3 +3727,111 @@ body.glass .gb-loading {
   .gb-open:hover::after,
   .gb-open.is-waving::after { animation: none; opacity: .35; }
 }
+
+/* ---------- 液态玻璃：悄悄话板块 ---------- */
+body.glass .whisper-entry {
+  background: transparent;
+  border-top-color: rgba(255, 255, 255, .5);
+}
+
+body.glass .whisper-open {
+  background: rgba(255, 255, 255, .26);
+  border: 1px solid rgba(255, 255, 255, .62);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .9),
+    inset 0 -1px 0 rgba(255, 255, 255, .35),
+    0 26px 50px -30px rgba(8, 45, 30, .55);
+}
+body.glass .whisper-open:hover {
+  background: rgba(255, 255, 255, .44);
+  border-color: rgba(255, 255, 255, .82);
+}
+
+/* 遮罩：深色改成浅色磨砂 */
+body.glass .whisper {
+  background: rgba(236, 246, 240, .42);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+}
+
+body.glass .whisper-card {
+  background:
+    radial-gradient(420px 220px at 85% -10%, rgba(255, 255, 255, .55), transparent 70%),
+    rgba(255, 255, 255, .42);
+  border: 1px solid rgba(255, 255, 255, .75);
+  border-radius: 20px;
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 -1px 0 rgba(255, 255, 255, .4),
+    0 40px 80px -40px rgba(8, 45, 30, .45);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+}
+body.glass .whisper-card::after { opacity: .12; }
+
+body.glass .whisper-kicker { color: var(--brand-deep); opacity: .85; }
+body.glass .whisper-title { color: var(--brand-ink); text-shadow: none; }
+body.glass .whisper-question { color: var(--ink-2); }
+body.glass .whisper-hint { color: var(--muted); }
+
+body.glass .whisper-input {
+  background: rgba(255, 255, 255, .65);
+  border-color: rgba(22, 163, 74, .3);
+  color: var(--ink);
+}
+body.glass .whisper-input::placeholder { color: var(--muted); }
+body.glass .whisper-input:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, .16);
+}
+
+body.glass .whisper-submit {
+  background: linear-gradient(135deg, #1EB35B, #0B7A3B);
+  color: #fff;
+  box-shadow: 0 12px 24px -14px rgba(11, 122, 59, .9);
+}
+body.glass .whisper-submit:hover { background: linear-gradient(135deg, #25C767, #0E8B44); }
+body.glass .whisper-submit:active {
+  transform: translateY(1px);
+  box-shadow: 0 6px 14px -10px rgba(11, 122, 59, .9);
+}
+
+body.glass .whisper-close {
+  border-color: rgba(14, 59, 36, .18);
+  background: rgba(255, 255, 255, .5);
+  color: var(--brand-deep);
+}
+body.glass .whisper-close:hover { background: rgba(22, 163, 74, .12); }
+
+body.glass .whisper-error { color: #C0392B; text-shadow: none; }
+
+body.glass .whisper-result { border-top-color: rgba(14, 59, 36, .14); }
+body.glass .whisper-result h3 { color: var(--brand-ink); }
+body.glass .whisper-result p { color: var(--ink-2); }
+body.glass .whisper-result .whisper-again {
+  border-color: rgba(22, 163, 74, .35);
+  background: rgba(255, 255, 255, .5);
+  color: var(--brand-deep);
+}
+body.glass .whisper-result .whisper-again:hover { background: rgba(22, 163, 74, .12); }
+
+body.glass .whisper-floater {
+  color: var(--brand-deep);
+  text-shadow: 0 2px 20px rgba(255, 255, 255, .95), 0 0 30px rgba(127, 243, 192, .5);
+}
+
+/* 低端设备：去掉模糊，用更实的白底 */
+body.glass.glass-lite .whisper-open,
+body.glass.glass-lite .whisper-card {
+  background: rgba(255, 255, 255, .84);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body.glass.glass-lite .whisper {
+  background: rgba(236, 246, 240, .78);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
