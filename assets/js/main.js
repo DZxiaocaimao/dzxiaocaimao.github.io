@@ -964,7 +964,68 @@
       renderItems([SAMPLE].concat(read()));
     }
 
+    /* ---------- 加载动画：像素方块一格一格搭起来 ---------- */
+    var loadingTimer = 0;
+
+    function showLoading() {
+      stopLoading();
+      var seed = Math.random().toString(36).slice(2, 8).toUpperCase();
+      listEl.innerHTML =
+        '<div class="gb-loading">' +
+          '<div class="gb-blocks" id="gbBlocks"></div>' +
+          '<div class="gb-load-row">' +
+            '<span class="gb-load-text">正在生成留言世界</span>' +
+            '<span class="gb-load-pct" id="gbPct">0%</span>' +
+          '</div>' +
+          '<div class="gb-bar"><i id="gbBar"></i></div>' +
+          '<p class="gb-seed">SEED · ' + seed + '</p>' +
+        '</div>';
+
+      var blocks = document.getElementById('gbBlocks');
+      var cols = 16;
+      var rows = 3;
+      if (blocks) {
+        for (var i = 0; i < cols * rows; i++) {
+          var cell = document.createElement('span');
+          var row = Math.floor(i / cols);
+          cell.className = 'gb-block gb-row-' + row;
+          // 从最下面一层开始往上搭，同一层从左往右
+          cell.style.animationDelay = ((rows - 1 - row) * 300 + (i % cols) * 26) + 'ms';
+          blocks.appendChild(cell);
+        }
+      }
+
+      var bar = document.getElementById('gbBar');
+      var pctEl = document.getElementById('gbPct');
+      var started = Date.now();
+      loadingTimer = window.setInterval(function () {
+        var t = (Date.now() - started) / 1000;
+        var pct = Math.min(92, Math.round(68 * (1 - Math.exp(-t / 0.65)) + 24 * (1 - Math.exp(-t / 5))));
+        if (bar) bar.style.width = pct + '%';
+        if (pctEl) pctEl.textContent = pct + '%';
+      }, 80);
+    }
+
+    function stopLoading() {
+      if (loadingTimer) {
+        window.clearInterval(loadingTimer);
+        loadingTimer = 0;
+      }
+    }
+
+    function finishLoading(done) {
+      stopLoading();
+      var bar = document.getElementById('gbBar');
+      var pctEl = document.getElementById('gbPct');
+      var textEl = document.querySelector('.gb-load-text');
+      if (bar) bar.style.width = '100%';
+      if (pctEl) pctEl.textContent = '100%';
+      if (textEl) textEl.textContent = '世界生成完毕';
+      window.setTimeout(done, 240);
+    }
+
     function renderItems(items) {
+      stopLoading();
       listEl.innerHTML = '';
       items.forEach(function (m) {
         var card = document.createElement('article');
@@ -1140,17 +1201,19 @@
 
     function loadWaline() {
       var url = walineUrl('/comment?path=' + encodeURIComponent(WALINE_PATH) + '&pageSize=50&sortBy=insertedAt_desc');
-      listEl.innerHTML = '<p class="gb-tip">留言加载中…</p>';
+      showLoading();
       return fetch(url, { headers: { Accept: 'application/json' } })
         .then(function (r) { return r.json(); })
         .then(function (res) {
           if (res && res.errno === 0 && res.data) {
-            renderWaline(res.data.data || []);
+            var list = res.data.data || [];
+            finishLoading(function () { renderWaline(list); });
             return true;
           }
           throw new Error((res && res.message) || 'load failed');
         })
         .catch(function () {
+          stopLoading();
           listEl.innerHTML = '<p class="gb-tip">留言加载失败，稍后刷新试试。</p>';
           return false;
         });
@@ -1209,20 +1272,22 @@
     }
 
     function loadTwikoo() {
-      listEl.innerHTML = '<p class="gb-tip">留言加载中…</p>';
+      showLoading();
       return twikooCall({ event: 'COMMENT_GET', url: '/guestbook', pageSize: 50, page: 1 })
         .then(function (res) {
           if (!res || res.code !== 0) throw new Error((res && res.message) || 'load failed');
-          renderItems([SAMPLE].concat((res.data || []).map(function (c) {
+          var list = (res.data || []).map(function (c) {
             return {
               name: c.nick || '匿名',
               text: stripHtml(c.comment),
               time: c.created ? new Date(c.created).toISOString().slice(0, 10) : '',
               owner: !!c.master
             };
-          })));
+          });
+          finishLoading(function () { renderItems([SAMPLE].concat(list)); });
         })
         .catch(function () {
+          stopLoading();
           listEl.innerHTML = '<p class="gb-tip">留言加载失败，稍后刷新试试。</p>';
         });
     }

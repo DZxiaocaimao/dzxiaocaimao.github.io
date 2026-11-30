@@ -3568,3 +3568,97 @@ body.glass .gb-twikoo .tk-submit { background: rgba(255, 255, 255, .78); }
   cursor: pointer;
 }
 .mail-copy:hover { color: #fff; }
+
+/* ---------- 留言加载动画：像素方块一层层搭起来 ---------- */
+.gb-loading {
+  position: relative;
+  padding: 24px 22px 20px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #F4FBF2, #E9F3EB);
+  overflow: hidden;
+}
+.gb-loading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(20, 60, 40, .05) 0 1px, transparent 1px 3px);
+}
+.gb-blocks {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 20px;
+}
+.gb-block {
+  aspect-ratio: 1 / 1;
+  border-radius: 2px;
+  opacity: 0;
+  transform: translateY(10px) scale(.5);
+  animation: gb-block-in .46s cubic-bezier(.2, 1.6, .4, 1) forwards;
+}
+.gb-row-2 { background: #9DAEA3; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .14); }
+.gb-row-1 { background: #BD9265; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .14); }
+.gb-row-0 { background: #7FD24F; box-shadow: inset 0 -3px 0 #5CB136; }
+@keyframes gb-block-in {
+  0% { opacity: 0; transform: translateY(10px) scale(.5); }
+  70% { opacity: 1; transform: translateY(-2px) scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+
+.gb-load-row {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--font-mono);
+}
+.gb-load-text {
+  font-size: 12px;
+  letter-spacing: .14em;
+  color: var(--ink-2);
+}
+.gb-load-pct {
+  margin-left: auto;
+  font-size: 12px;
+  letter-spacing: .06em;
+  color: var(--brand-deep);
+}
+.gb-bar {
+  position: relative;
+  margin-top: 8px;
+  height: 10px;
+  border-radius: 3px;
+  background: #DCE8DD;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .07);
+}
+.gb-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #16A34A, #7BD24A);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .14);
+  transition: width .16s linear;
+}
+.gb-seed {
+  position: relative;
+  margin: 10px 0 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: .24em;
+  color: var(--muted);
+}
+
+@media (max-width: 780px) {
+  .gb-loading { padding: 18px 16px 16px; }
+  .gb-blocks { gap: 3px; margin-bottom: 16px; }
+}
+
+body.glass .gb-loading {
+  background: rgba(255, 255, 255, .5);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+}
