@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="robots" content="noindex,nofollow">
+<title>留言板管理 · 刘鹏程</title>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --brand: #16A34A;
+    --brand-deep: #0B7A3B;
+    --brand-ink: #0E3B24;
+    --brand-soft: #E8F7EE;
+    --ink: #0E1F18;
+    --ink-2: #3A4B41;
+    --muted: #6E7F75;
+    --line: #E2EDE5;
+    --bg: #F7F9F5;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(900px 600px at 10% 0%, #E9F7EC, transparent 60%),
+                radial-gradient(800px 500px at 95% 5%, #E6F3FF, transparent 60%),
+                var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    padding: 32px 20px 60px;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+  .top a {
+    display: inline-flex; align-items: center; gap: 8px;
+    text-decoration: none; color: var(--ink-2);
+    font-size: 13px; padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--line); background: #fff;
+  }
+  .top a:hover { border-color: #BFE7CB; color: var(--brand-ink); }
+  .badge {
+    margin-left: auto;
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em;
+    color: var(--brand); background: var(--brand-soft);
+    padding: 6px 12px; border-radius: 999px;
+  }
+  h1 { font-size: clamp(1.5rem, 3.2vw, 2rem); margin: 0 0 10px; letter-spacing: -.01em; }
+  .lead { margin: 0 0 22px; color: var(--muted); font-size: 14.5px; line-height: 1.8; }
+  .hint {
+    padding: 14px 18px; border-radius: 14px; margin-bottom: 22px;
+    background: #fff; border: 1px dashed var(--line);
+    font-size: 13.5px; line-height: 1.85; color: var(--ink-2);
+  }
+  .hint b { color: var(--brand-ink); }
+  .card {
+    background: #fff; border: 1px solid var(--line); border-radius: 20px;
+    padding: 22px 20px; box-shadow: 0 20px 40px -34px rgba(8, 45, 30, .5);
+  }
+  .loading { color: var(--muted); font-size: 13.5px; padding: 8px 2px; }
+  footer { margin-top: 26px; font-size: 12px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="./">← 返回主页</a>
+    <span class="badge">ADMIN · 内部页</span>
+  </div>
+
+  <h1>留言板管理</h1>
+  <p class="lead">这个页面只给站长用，能删除 / 隐藏留言、拉黑 IP、导出数据。密码由 Twikoo 校验，别人打开也进不去。</p>
+
+  <div class="hint">
+    <b>第一次使用：</b>点下面留言区右下角的 <b>⚙ 齿轮</b> → 设置一个管理员密码（自己记住，没有找回功能）。<br>
+    之后每次进来点齿轮用密码登录即可。设好密码后建议把这个页面加进浏览器书签。
+  </div>
+
+  <div class="card">
+    <div id="tcomment"><p class="loading">正在加载留言管理面板…</p></div>
+  </div>
+
+  <footer>powered by Twikoo · 仅站长可见</footer>
+</div>
+
+<script>
+  (function () {
+    var ENV = 'https://twikoo-netlify-d561.netlify.app/.netlify/functions/twikoo';
+    var VER = '2.0.18';
+    var urls = [
+      'https://registry.npmmirror.com/twikoo/' + VER + '/files/dist/twikoo.min.js',
+      'https://cdn.jsdelivr.net/npm/twikoo@' + VER + '/dist/twikoo.min.js'
+    ];
+    var box = document.getElementById('tcomment');
+
+    function boot() {
+      if (!window.twikoo) {
+        box.innerHTML = '<p class="loading">Twikoo 加载失败，检查网络后刷新重试。</p>';
+        return;
+      }
+      box.innerHTML = '';
+      window.twikoo.init({
+        envId: ENV,
+        el: '#tcomment',
+        path: '/guestbook',
+        lang: 'zh-CN'
+      }).catch(function () {
+        box.innerHTML = '<p class="loading">连不上留言服务，稍后刷新重试。</p>';
+      });
+    }
+
+    (function load(i) {
+      if (i >= urls.length) { boot(); return; }
+      var s = document.createElement('script');
+      s.src = urls[i];
+      s.async = true;
+      s.onload = boot;
+      s.onerror = function () { load(i + 1); };
+      document.head.appendChild(s);
+    })(0);
+  })();
+</script>
+</body>
+</html>
