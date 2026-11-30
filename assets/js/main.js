@@ -151,14 +151,37 @@
     });
   }
 
-  if (wechatBtn) {
-    wechatBtn.addEventListener('click', function () {
-      var id = wechatBtn.getAttribute('data-copy') || '';
-      copyText(id).then(function () {
-        showToast('微信号已复制：' + id);
+  /* ---------- 复制（微信号 / 邮箱通用） ---------- */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (btn) {
+    btn.addEventListener('click', function () {
+      var value = btn.getAttribute('data-copy') || '';
+      var label = btn.getAttribute('data-copy-label') || '内容';
+      copyText(value).then(function () {
+        showToast(label + '已复制：' + value);
       }).catch(function () {
-        showToast('复制失败，请手动添加：' + id);
+        showToast('复制失败，请手动复制：' + value);
       });
+    });
+  });
+
+  /* ---------- 邮件按钮：打开写邮件界面，并预填主题 ---------- */
+  var mailBtn = document.getElementById('mailToMe');
+  if (mailBtn) {
+    mailBtn.addEventListener('click', function () {
+      var addr = mailBtn.getAttribute('data-email') || '3522273140@qq.com';
+      var subject = '来自 liupengcheng.online 的来信';
+      var body = '你好，我在你的主页看到了你的联系方式，想和你聊聊：\n\n';
+      mailBtn.setAttribute(
+        'href',
+        'mailto:' + addr +
+          '?subject=' + encodeURIComponent(subject) +
+          '&body=' + encodeURIComponent(body)
+      );
+      window.setTimeout(function () {
+        if (document.hasFocus() && !document.hidden) {
+          showToast('没弹出邮件窗口？可以点下面的「复制邮箱」');
+        }
+      }, 1500);
     });
   }
 

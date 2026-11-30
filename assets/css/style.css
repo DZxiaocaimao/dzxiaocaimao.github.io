@@ -3548,3 +3548,23 @@ body.glass .gb-twikoo .tk-submit { background: rgba(255, 255, 255, .78); }
   font-size: 13.5px;
   color: var(--muted);
 }
+
+/* ---------- 联系区：邮件按钮与复制兜底 ---------- */
+.mail-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, .55);
+}
+.mail-copy {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: #CBF894;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.mail-copy:hover { color: #fff; }
