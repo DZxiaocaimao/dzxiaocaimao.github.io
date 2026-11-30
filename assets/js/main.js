@@ -1405,14 +1405,29 @@
 
     // 快滚到底部时提前加载，滑到底触发时就不用等
     var near = false;
-    window.addEventListener('scroll', function () {
+    function checkNear() {
       if (near) return;
       var se = document.documentElement;
       if (window.innerHeight + window.scrollY > se.scrollHeight - 1500) {
         near = true;
         load();
       }
+    }
+    window.addEventListener('scroll', checkNear, { passive: true });
+
+    // 已经在底部还往下滚：立刻加载，别等到触发才发现脚本还没到
+    window.addEventListener('wheel', function (e) {
+      if (e.deltaY <= 0) return;
+      var se = document.documentElement;
+      if (window.innerHeight + window.scrollY >= se.scrollHeight - 40) load();
     }, { passive: true });
+
+    // 空闲时预加载一次，滚到底就不用抢时间
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(function () { load(); }, { timeout: 2500 });
+    } else {
+      window.setTimeout(load, 1600);
+    }
   })();
 
   /* ---------- 液态玻璃开关（含低配设备自动降级） ---------- */

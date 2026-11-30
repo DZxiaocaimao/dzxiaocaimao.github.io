@@ -2652,8 +2652,9 @@ body.has-bgm .to-top { bottom: 100px; }
   left: 0;
   right: 0;
   bottom: 0;
-  height: 3px;
-  background: transparent;
+  height: 4px;
+  border-radius: 0 0 18px 18px;
+  background: rgba(22, 163, 74, .12);
 }
 .whisper-progress i {
   display: block;

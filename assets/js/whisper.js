@@ -32,7 +32,7 @@
     var progressEl = document.getElementById('whisperProgress');
     var canvas = document.getElementById('whisperConfetti');
 
-    var THRESHOLD = 320;
+    var THRESHOLD = 240;
     var acc = 0;
     var isOpen = false;
     var lastTouchY = null;
@@ -599,7 +599,7 @@
     /* ---- 底部继续下滑 ---- */
     function atBottom() {
       var doc = document.documentElement;
-      return window.innerHeight + window.scrollY >= doc.scrollHeight - 8;
+      return window.innerHeight + window.scrollY >= doc.scrollHeight - 24;
     }
 
     function setProgress(pct) {
