@@ -24,7 +24,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261130n">
+<link rel="stylesheet" href="assets/css/style.css?v=20261130o">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -60,7 +60,6 @@
     <p class="bd-kicker"><span class="bd-dot" aria-hidden="true"></span><span id="bdKicker">HAPPY BIRTHDAY · 生日倒计时</span></p>
     <h1 class="bd-title" id="bdTitle">距离我的 <span id="bdAge">18</span> 岁生日还有</h1>
     <p class="bd-number"><span id="bdDays">17</span><i>天</i></p>
-    <p class="bd-date"><span id="bdLunar">农历二〇〇八年十一月初九</span> · <span id="bdTarget">2026 年 12 月 17 日</span></p>
     <p class="bd-swap-hint">点一下数字，换一种风格</p>
     <button class="bd-enter" id="bdEnter" type="button">
       <span>向下滑动，进入主页</span>
@@ -110,17 +109,10 @@
     return null;
   }
 
-  function isoToCn(iso) {
-    var p = iso.split('-');
-    return p[0] + ' 年 ' + (+p[1]) + ' 月 ' + (+p[2]) + ' 日';
-  }
-
   var daysEl = document.getElementById('bdDays');
   var ageEl = document.getElementById('bdAge');
-  var targetEl = document.getElementById('bdTarget');
   var titleEl = document.getElementById('bdTitle');
   var kickerEl = document.getElementById('bdKicker');
-  var lunarEl = document.getElementById('bdLunar');
   var current = null;
   var closed = false;
 
@@ -252,8 +244,6 @@
     var left = Math.max(0, Math.ceil((c.at - now) / DAY));
     setNumber(left);
     ageEl.textContent = c.age;
-    targetEl.textContent = isoToCn(c.iso);
-    lunarEl.textContent = '农历二〇〇八年十一月初九';
 
     if (left === 0) {
       titleEl.innerHTML = '今天是我 ' + c.age + ' 岁生日';
@@ -1385,6 +1375,6 @@
   <p class="world-hint">点击任意处或按 Esc 返回</p>
 </div>
 
-<script src="assets/js/main.js?v=20261130n"></script>
+<script src="assets/js/main.js?v=20261130o"></script>
 </body>
 </html>
