@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
    刘鹏程 · 个人网站
    风格：清爽活力（亮色 / 圆角卡片 / 轻动效）
    ========================================================= */
@@ -3588,7 +3588,7 @@ body.glass .gb-twikoo .tk-submit { background: rgba(255, 255, 255, .78); }
 .gb-blocks {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(16, minmax(0, 1fr));
+  grid-template-columns: repeat(24, minmax(0, 1fr));
   gap: 4px;
   margin-bottom: 20px;
 }
