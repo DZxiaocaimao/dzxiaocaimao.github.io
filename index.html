@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="bd-open">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
@@ -30,6 +30,104 @@
 </noscript>
 </head>
 <body>
+
+<!-- 🎂 生日倒计时开场页：向下滑动 / 触摸上滑 / 按任意键 / 点按钮 都能进入正文 -->
+<div class="birthday-gate" id="birthdayGate" aria-labelledby="bdTitle">
+  <div class="bd-stars" id="bdStars" aria-hidden="true"></div>
+  <div class="bd-glow" aria-hidden="true"></div>
+  <div class="bd-inner">
+    <p class="bd-kicker"><span class="bd-dot" aria-hidden="true"></span>HAPPY 18TH · 成人礼倒计时</p>
+    <h1 class="bd-title" id="bdTitle">距离我的 18 岁生日还有</h1>
+    <p class="bd-number"><span id="bdDays">17</span><i>天</i></p>
+    <p class="bd-date">农历二〇〇八年十一月初九 · <span id="bdTarget">2026 年 12 月 17 日</span></p>
+    <button class="bd-enter" id="bdEnter" type="button">
+      <span>向下滑动，进入主页</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v13M6 12l6 6 6-6"/></svg>
+    </button>
+  </div>
+  <div class="bd-scroll" aria-hidden="true"><i></i><i></i><i></i></div>
+</div>
+<noscript><style>.birthday-gate { display: none } html.bd-open { overflow: auto }</style></noscript>
+<script>
+(function () {
+  var gate = document.getElementById('birthdayGate');
+  if (!gate) return;
+  var daysEl = document.getElementById('bdDays');
+
+  /* 农历 2008 年十一月初九 → 公历 2008-12-06
+     18 岁生日 = 农历 2026 年十一月初九 = 公历 2026-12-17 00:00（东八区） */
+  var TARGET = Date.UTC(2026, 11, 17, 0, 0, 0) - 8 * 3600 * 1000;
+
+  function paint() {
+    var left = Math.max(0, Math.ceil((TARGET - Date.now()) / 86400000));
+    if (daysEl) daysEl.textContent = left;
+    if (left === 0) {
+      var t = document.getElementById('bdTitle');
+      if (t) t.textContent = '今天是我 18 岁生日';
+    }
+  }
+  paint();
+  window.setInterval(paint, 60000);
+
+  // 像素小星星
+  var stars = document.getElementById('bdStars');
+  if (stars) {
+    for (var i = 0; i < 46; i++) {
+      var s = document.createElement('span');
+      s.style.left = (Math.random() * 100).toFixed(2) + '%';
+      s.style.top = (Math.random() * 100).toFixed(2) + '%';
+      s.style.animationDelay = (Math.random() * 4).toFixed(2) + 's';
+      s.style.animationDuration = (2.4 + Math.random() * 3).toFixed(2) + 's';
+      stars.appendChild(s);
+    }
+  }
+
+  // 带锚点的深链接（例如 #contact）直接进正文，不挡路
+  if (location.hash && location.hash.length > 1) {
+    document.documentElement.classList.remove('bd-open');
+    gate.parentNode.removeChild(gate);
+    return;
+  }
+
+  var closing = false;
+  function close() {
+    if (closing) return;
+    closing = true;
+    gate.classList.add('is-leaving');
+    // 幕布上滑期间继续保持锁定，避免剩下的滚动手势把正文带跑
+    window.setTimeout(function () {
+      gate.hidden = true;
+      document.documentElement.classList.remove('bd-open');
+      window.scrollTo(0, 0);
+    }, 880);
+  }
+
+  var acc = 0;
+  gate.addEventListener('wheel', function (e) {
+    if (e.deltaY > 0) { acc += e.deltaY; } else { acc = 0; }
+    if (acc > 40) {
+      e.preventDefault();
+      close();
+    }
+  }, { passive: false });
+
+  var startY = 0;
+  gate.addEventListener('touchstart', function (e) {
+    startY = e.touches[0] ? e.touches[0].clientY : 0;
+  }, { passive: true });
+  gate.addEventListener('touchmove', function (e) {
+    if (startY - (e.touches[0] ? e.touches[0].clientY : 0) > 42) close();
+  }, { passive: true });
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ' ||
+        e.key === 'Enter' || e.key === 'Escape') close();
+  });
+
+  var enterBtn = document.getElementById('bdEnter');
+  if (enterBtn) enterBtn.addEventListener('click', close);
+})();
+</script>
 
 <!--
   ============================================================
