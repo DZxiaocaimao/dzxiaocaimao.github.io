@@ -3540,3 +3540,11 @@ body.glass .gb-twikoo .tk-submit { background: rgba(255, 255, 255, .78); }
   line-height: 30px;
 }
 .gb-twikoo .tk-input__inner { border-radius: 0 8px 8px 0; }
+
+.gb-tip {
+  padding: 18px 20px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  font-size: 13.5px;
+  color: var(--muted);
+}

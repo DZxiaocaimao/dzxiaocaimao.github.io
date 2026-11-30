@@ -897,6 +897,16 @@
     var TWIKOO_ENV = 'https://twikoo-netlify-d561.netlify.app/.netlify/functions/twikoo';
     var TWIKOO_VER = '2.0.18';
 
+    /* ===== Waline（保留两步 UI 的共享留言板）=====
+       部署好 Waline 后，把服务地址填到 WALINE_SERVER（例：https://waline.xxx.app），
+       留言会自动改走 Waline 的 REST API，列表和弹窗仍然用页面自己的 UI。
+       优先级：Waline > Twikoo > 本地模式
+    */
+    var WALINE_SERVER = '';
+    var WALINE_PATH = '/guestbook';
+    var walineBusy = false;
+    var walineList = [];
+
     var SAMPLE = {
       name: '刘鹏程',
       text: '如果你翻到了最底下，说明你真的把我的主页看完了。谢谢你愿意花时间认识我——有想说的，尽管写在这儿。',
@@ -928,7 +938,10 @@
     }
 
     function render() {
-      var items = [SAMPLE].concat(read());
+      renderItems([SAMPLE].concat(read()));
+    }
+
+    function renderItems(items) {
       listEl.innerHTML = '';
       items.forEach(function (m) {
         var card = document.createElement('article');
@@ -1007,8 +1020,15 @@
         }
 
         var name = (nameEl.value || '').trim() || '匿名';
+        var content = textEl.value.trim();
+
+        if (WALINE_SERVER) {
+          postToWaline(name, content);
+          return;
+        }
+
         var items = read();
-        items.unshift({ name: name, text: textEl.value.trim(), time: today() });
+        items.unshift({ name: name, text: content, time: today() });
         save(items);
         render();
         form.reset();
@@ -1069,6 +1089,71 @@
       if (!modal.hidden) closeModal();
     });
 
+    /* ---------- Waline 模式（保留现有两步 UI）---------- */
+    function walineUrl(path) {
+      return String(WALINE_SERVER || '').replace(/\/+$/, '') + path;
+    }
+
+    function stripHtml(html) {
+      var d = document.createElement('div');
+      d.innerHTML = html || '';
+      return (d.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
+    }
+
+    function renderWaline(list) {
+      renderItems([SAMPLE].concat(list.map(function (c) {
+        return {
+          name: c.nick || '匿名',
+          text: stripHtml(c.comment),
+          time: String(c.insertedAt || '').slice(0, 10)
+        };
+      })));
+    }
+
+    function loadWaline() {
+      var url = walineUrl('/comment?path=' + encodeURIComponent(WALINE_PATH) + '&pageSize=50&sortBy=insertedAt_desc');
+      listEl.innerHTML = '<p class="gb-tip">留言加载中…</p>';
+      return fetch(url, { headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res && res.errno === 0 && res.data) {
+            renderWaline(res.data.data || []);
+            return true;
+          }
+          throw new Error((res && res.message) || 'load failed');
+        })
+        .catch(function () {
+          listEl.innerHTML = '<p class="gb-tip">留言加载失败，稍后刷新试试。</p>';
+          return false;
+        });
+    }
+
+    function postToWaline(nick, comment) {
+      if (walineBusy) return;
+      walineBusy = true;
+      fetch(walineUrl('/comment'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nick: nick, comment: comment, url: WALINE_PATH })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          walineBusy = false;
+          if (!res || res.errno !== 0) throw new Error((res && res.message) || 'post failed');
+          form.reset();
+          closeModal();
+          showThanks();
+          loadWaline();
+        })
+        .catch(function () {
+          walineBusy = false;
+          if (errorEl) {
+            errorEl.textContent = '发送失败，检查一下网络再试。';
+            errorEl.hidden = false;
+          }
+        });
+    }
+
     /* ---------- Twikoo 模式 ---------- */
     function loadTwikooScript(done) {
       if (window.twikoo) { done(true); return; }
@@ -1118,7 +1203,9 @@
       });
     }
 
-    if (TWIKOO_ENV) {
+    if (WALINE_SERVER) {
+      loadWaline();
+    } else if (TWIKOO_ENV) {
       // 滚动到留言板附近再加载 Twikoo，别拖慢首屏
       var gbSection = document.getElementById('guestbook');
       if ('IntersectionObserver' in window && gbSection) {
