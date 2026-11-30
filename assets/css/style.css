@@ -3662,3 +3662,5 @@ body.glass .gb-loading {
   -webkit-backdrop-filter: blur(16px) saturate(180%);
   backdrop-filter: blur(16px) saturate(180%);
 }
+
+.gb-blocks { max-width: 880px; margin-left: auto; margin-right: auto; }

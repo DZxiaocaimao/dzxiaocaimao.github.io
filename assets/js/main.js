@@ -1,4 +1,4 @@
-﻿/* =========================================================
+/* =========================================================
    刘鹏程 · 个人网站 · 轻交互
    - 顶部滚动进度条
    - 导航滚动状态 / 移动端菜单 / 当前区块高亮
@@ -982,7 +982,7 @@
         '</div>';
 
       var blocks = document.getElementById('gbBlocks');
-      var cols = 16;
+      var cols = 24;
       var rows = 3;
       if (blocks) {
         for (var i = 0; i < cols * rows; i++) {
@@ -990,7 +990,7 @@
           var row = Math.floor(i / cols);
           cell.className = 'gb-block gb-row-' + row;
           // 从最下面一层开始往上搭，同一层从左往右
-          cell.style.animationDelay = ((rows - 1 - row) * 520 + (i % cols) * 45) + 'ms';
+          cell.style.animationDelay = ((rows - 1 - row) * 480 + (i % cols) * 32) + 'ms';
           blocks.appendChild(cell);
         }
       }
