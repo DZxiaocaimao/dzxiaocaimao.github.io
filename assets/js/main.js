@@ -1027,6 +1027,11 @@
           return;
         }
 
+        if (TWIKOO_ENV) {
+          postToTwikoo(name, content);
+          return;
+        }
+
         var items = read();
         items.unshift({ name: name, text: content, time: today() });
         save(items);
@@ -1154,51 +1159,83 @@
         });
     }
 
-    /* ---------- Twikoo 模式 ---------- */
-    function loadTwikooScript(done) {
-      if (window.twikoo) { done(true); return; }
-      var urls = [
-        'https://registry.npmmirror.com/twikoo/' + TWIKOO_VER + '/files/dist/twikoo.min.js',
-        'https://cdn.jsdelivr.net/npm/twikoo@' + TWIKOO_VER + '/dist/twikoo.min.js'
-      ];
-      var i = 0;
-      (function tryNext() {
-        if (i >= urls.length) { done(false); return; }
-        var s = document.createElement('script');
-        s.src = urls[i];
-        i += 1;
-        s.async = true;
-        s.onload = function () { done(true); };
-        s.onerror = tryNext;
-        document.head.appendChild(s);
-      })();
+    /* ---------- Twikoo API 模式（保留自己的两步 UI，Twikoo 只当后端）---------- */
+    var TK_TOKEN_KEY = 'lpc_tk_token_v1';
+    var tkToken = '';
+    var tkPosting = false;
+
+    function twikooCall(payload) {
+      return fetch(TWIKOO_ENV, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function (r) { return r.json(); });
     }
 
-    function startTwikoo() {
-      var box = document.getElementById('gbTwikoo');
-      if (!box) return;
+    function getToken(force) {
+      if (!force && tkToken) return Promise.resolve(tkToken);
+      if (!force) {
+        try { tkToken = window.localStorage.getItem(TK_TOKEN_KEY) || ''; } catch (e) {}
+        if (tkToken) return Promise.resolve(tkToken);
+      }
+      return twikooCall({ event: 'GET_CONFIG' }).then(function (res) {
+        tkToken = (res && res.accessToken) || '';
+        try { window.localStorage.setItem(TK_TOKEN_KEY, tkToken); } catch (e) {}
+        return tkToken;
+      });
+    }
 
-      listEl.hidden = true;
-      if (openBtn) openBtn.hidden = true;
-      box.hidden = false;
-      box.innerHTML = '<p class="gb-twikoo-tip">留言板加载中…</p>';
+    function loadTwikoo() {
+      listEl.innerHTML = '<p class="gb-tip">留言加载中…</p>';
+      return twikooCall({ event: 'COMMENT_GET', url: '/guestbook', pageSize: 50, page: 1 })
+        .then(function (res) {
+          if (!res || res.code !== 0) throw new Error((res && res.message) || 'load failed');
+          renderItems([SAMPLE].concat((res.data || []).map(function (c) {
+            return {
+              name: c.nick || '匿名',
+              text: stripHtml(c.comment),
+              time: c.created ? new Date(c.created).toISOString().slice(0, 10) : '',
+              owner: !!c.master
+            };
+          })));
+        })
+        .catch(function () {
+          listEl.innerHTML = '<p class="gb-tip">留言加载失败，稍后刷新试试。</p>';
+        });
+    }
 
-      loadTwikooScript(function (ok) {
-        if (!ok || !window.twikoo) {
-          box.innerHTML = '<p class="gb-twikoo-tip">留言板加载失败，稍后刷新试试。</p>';
+    function postToTwikoo(nick, comment, retried) {
+      if (tkPosting && !retried) return;
+      tkPosting = true;
+      getToken(!!retried).then(function (token) {
+        return twikooCall({
+          event: 'COMMENT_SUBMIT',
+          accessToken: token,
+          nick: nick,
+          mail: '',
+          link: '',
+          ua: navigator.userAgent,
+          url: '/guestbook',
+          comment: comment
+        });
+      }).then(function (res) {
+        tkPosting = false;
+        if (res && res.code === 0) {
+          form.reset();
+          closeModal();
+          showThanks();
+          loadTwikoo();
           return;
         }
-        box.innerHTML = '';
-        var pending = window.twikoo.init({
-          envId: TWIKOO_ENV,
-          el: '#gbTwikoo',
-          path: '/guestbook',
-          lang: 'zh-CN'
-        });
-        if (pending && pending.catch) {
-          pending.catch(function () {
-            box.innerHTML = '<p class="gb-twikoo-tip">连不上留言服务器，检查一下 TWIKOO_ENV 是否填对。</p>';
-          });
+        if (!retried && res && (res.code === 1002 || res.code === 1003)) {
+          return postToTwikoo(nick, comment, true);
+        }
+        throw new Error((res && res.message) || 'post failed');
+      }).catch(function () {
+        tkPosting = false;
+        if (errorEl) {
+          errorEl.textContent = '发送失败，检查一下网络再试。';
+          errorEl.hidden = false;
         }
       });
     }
@@ -1206,7 +1243,7 @@
     if (WALINE_SERVER) {
       loadWaline();
     } else if (TWIKOO_ENV) {
-      // 滚动到留言板附近再加载 Twikoo，别拖慢首屏
+      // 滚动到留言板附近再拉数据，别拖慢首屏
       var gbSection = document.getElementById('guestbook');
       if ('IntersectionObserver' in window && gbSection) {
         var io = new IntersectionObserver(function (entries) {
@@ -1216,12 +1253,12 @@
           }
           if (hit) {
             io.disconnect();
-            startTwikoo();
+            loadTwikoo();
           }
         }, { rootMargin: '500px 0px' });
         io.observe(gbSection);
       } else {
-        startTwikoo();
+        loadTwikoo();
       }
     } else {
       render();
