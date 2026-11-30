@@ -4544,3 +4544,17 @@ html.bd-open { overflow: hidden; }
   text-shadow: none;
 }
 .bd-style-plate .bd-enter:hover { background: rgba(120, 92, 48, .3); }
+
+/* ---------- 从 404 重连进入主页的淡入遮罩 ---------- */
+.enter-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 50% -10%, rgba(38, 96, 190, .22), transparent 62%),
+    #071120;
+  opacity: 1;
+  transition: opacity .7s ease;
+}
+.enter-veil.is-out { opacity: 0; }

@@ -24,12 +24,32 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261130j">
+<link rel="stylesheet" href="assets/css/style.css?v=20261130k">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
 </head>
 <body>
+
+<!-- 从 404「重新加载」过来时的淡入遮罩：盖住画面，然后渐显主页 -->
+<div class="enter-veil" id="enterVeil" aria-hidden="true"></div>
+<script>
+(function () {
+  var veil = document.getElementById('enterVeil');
+  if (!veil) return;
+  var fromReconnect = false;
+  try { fromReconnect = sessionStorage.getItem('lpc_reconnect') === '1'; } catch (e) {}
+  if (!fromReconnect) {
+    veil.parentNode.removeChild(veil);
+    return;
+  }
+  try { sessionStorage.removeItem('lpc_reconnect'); } catch (e) {}
+  window.requestAnimationFrame(function () {
+    window.requestAnimationFrame(function () { veil.classList.add('is-out'); });
+  });
+  window.setTimeout(function () { veil.parentNode && veil.parentNode.removeChild(veil); }, 1000);
+})();
+</script>
 
 <!-- 🎂 生日倒计时开场页：只在生日前 20 天到生日当天出现，之后自动隐藏 -->
 <div class="birthday-gate" id="birthdayGate" aria-labelledby="bdTitle">

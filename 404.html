@@ -212,6 +212,71 @@
     animation: blink 1.4s steps(1, end) infinite;
   }
 
+  /* ---------- 重连动画：像素方块盖住提示文字 ---------- */
+  .reconnect {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    background: #050A16;
+    opacity: 0;
+    transition: opacity .18s ease;
+  }
+  .reconnect.is-on { opacity: 1; }
+  .reconnect[hidden] { display: none; }
+
+  .reconnect-text {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    padding: 0 24px;
+    text-align: center;
+    font-family: var(--cn);
+    font-size: clamp(18px, 3.2vw, 27px);
+    letter-spacing: .2em;
+    color: #CFE7DA;
+    text-shadow: 0 0 20px rgba(127, 243, 192, .4);
+  }
+  .reconnect-dots {
+    display: inline-block;
+    min-width: 3.2em;
+    text-align: left;
+    color: var(--mint);
+  }
+  .reconnect-dots::after {
+    content: "......";
+    animation: reconnect-dots 1.05s steps(4, end) infinite;
+  }
+  @keyframes reconnect-dots {
+    0%   { content: ""; }
+    25%  { content: ".."; }
+    50%  { content: "...."; }
+    75%  { content: "......"; }
+    100% { content: "......"; }
+  }
+
+  .reconnect-grid {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+  }
+  .reconnect-cell {
+    background: #0C1A2C;
+    box-shadow:
+      inset 0 0 0 1px rgba(127, 243, 192, .13),
+      0 0 14px rgba(127, 243, 192, .06);
+    opacity: 0;
+    transform: scale(.72);
+    animation: reconnect-cell .26s ease forwards;
+  }
+  @keyframes reconnect-cell {
+    0% { opacity: 0; transform: scale(.72); background: #2E8B6B; }
+    55% { opacity: 1; transform: scale(1); background: #0C1A2C; }
+    100% { opacity: 1; transform: scale(1); background: #0C1A2C; }
+  }
+
   @media (max-width: 480px) {
     body { padding: 32px 20px; }
     .signal { height: 24px; margin-bottom: 14px; }
@@ -230,6 +295,12 @@
 <div class="stars" aria-hidden="true"></div>
 <div class="scanlines" aria-hidden="true"></div>
 <div class="scanbar" aria-hidden="true"></div>
+
+<!-- 点「重新加载」后全屏播放的假重连动画 -->
+<div class="reconnect" id="reconnect" hidden aria-live="polite">
+  <p class="reconnect-text">网络重新连接中<span class="reconnect-dots" aria-hidden="true"></span></p>
+  <div class="reconnect-grid" id="reconnectGrid" aria-hidden="true"></div>
+</div>
 
 <main>
   <div class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -332,13 +403,66 @@
       }, 700);
     }
 
-    /* ---------- 重新加载按钮 ---------- */
+    /* ---------- 重新加载：假重连动画 → 渐变进入主页 ---------- */
     var btn = document.getElementById('reload');
+
+    function playReconnect() {
+      var overlay = document.getElementById('reconnect');
+      var grid = document.getElementById('reconnectGrid');
+      if (!overlay || !grid) {
+        window.location.href = '/';
+        return;
+      }
+
+      overlay.hidden = false;
+      // 强制一次重排，保证 opacity 过渡生效
+      void overlay.offsetWidth;
+      overlay.classList.add('is-on');
+
+      if (reduceMotion) {
+        window.setTimeout(function () {
+          sessionStorage.setItem('lpc_reconnect', '1');
+          window.location.href = '/';
+        }, 600);
+        return;
+      }
+
+      // 方块：从左到右铺列，每列从下往上
+      var CELL = 46;
+      var cols = Math.ceil(window.innerWidth / CELL) + 1;
+      var rows = Math.ceil(window.innerHeight / CELL) + 1;
+      var STEP_COL = 48;
+      var STEP_ROW = 10;
+      var START = 240;
+
+      grid.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+      grid.style.gridTemplateRows = 'repeat(' + rows + ', 1fr)';
+
+      // 网格自动按「行优先」摆放，所以这里也按行插入，延迟按（列 → 从下往上）计算
+      var frag = document.createDocumentFragment();
+      for (var r = 0; r < rows; r++) {
+        for (var c = 0; c < cols; c++) {
+          var cell = document.createElement('span');
+          cell.className = 'reconnect-cell';
+          cell.style.animationDelay = (START + c * STEP_COL + (rows - 1 - r) * STEP_ROW) + 'ms';
+          frag.appendChild(cell);
+        }
+      }
+      grid.appendChild(frag);
+
+      // 3 秒整：方块已完全盖住，跳转主页（主页有淡入遮罩）
+      window.setTimeout(function () {
+        sessionStorage.setItem('lpc_reconnect', '1');
+        window.location.href = '/';
+      }, 2900);
+    }
+
     if (btn) {
       btn.addEventListener('click', function () {
-        btn.textContent = '正在重连...';
+        if (btn.disabled) return;
         btn.disabled = true;
-        window.setTimeout(function () { window.location.reload(); }, 260);
+        btn.textContent = '正在重连...';
+        playReconnect();
       });
     }
   })();
