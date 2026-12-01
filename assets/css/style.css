@@ -4658,71 +4658,67 @@ html.world-open { overflow: hidden; }
   background: radial-gradient(circle at 50% 50%, rgba(120, 170, 255, .16), transparent 58%);
 }
 
-/* 四周彩色光带：仿 Apple Intelligence 的 Siri 光环 */
-@property --world-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
-.world-ring {
+/* 四周彩色柔光：只贴屏幕最外圈的一层光（颜色沿周边渐变，向中间柔和淡出） */
+.world-ring,
+.world-bloom {
   position: absolute;
   inset: 0;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transition: opacity .35s ease;
-  box-shadow:
-    inset 0 0 60px 10px rgba(255, 60, 150, .22),
-    inset 0 0 150px 30px rgba(90, 120, 255, .18);
-}
-@supports ((-webkit-mask-composite: xor) or (mask-composite: exclude)) {
-  .world-ring {
-    box-shadow: none;
-    background: conic-gradient(
-      from var(--world-angle, 0deg) at 50% 50%,
-      #ff2d8a, #ff6a3d, #ffd24d, #4dff9e, #35d7ff, #6e5cff, #ff2d8a
-    );
-    padding: 26px;
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    filter: blur(22px) saturate(1.55);
-    animation: world-swirl 16s ease-in-out infinite alternate;
-  }
-}
-
-/* 外圈柔光：把颜色晕进屏幕边缘 */
-.world-bloom {
-  position: absolute;
-  inset: -8%;
-  pointer-events: none;
+  transition: opacity .5s ease;
   background: conic-gradient(
-    from calc(var(--world-angle, 0deg) * -1) at 50% 50%,
-    #ff2d8a, #ffb03d, #ffe94d, #4dffa3, #35d7ff, #7a5cff, #ff2d8a
+    from 205deg at 50% 50%,
+    #ff5ba6,
+    #ff8ad0,
+    #c77dff,
+    #7b9dff,
+    #5ce1e6,
+    #7ce38b,
+    #ffe066,
+    #ffa94d,
+    #ff5ba6
   );
-  filter: blur(70px) saturate(1.6);
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity .35s ease;
-  mix-blend-mode: screen;
-  -webkit-mask-image: radial-gradient(ellipse 58% 58% at 50% 50%, transparent 52%, #000 82%);
-  mask-image: radial-gradient(ellipse 58% 58% at 50% 50%, transparent 52%, #000 82%);
-  animation: world-swirl 24s ease-in-out infinite alternate-reverse;
 }
 
-@keyframes world-swirl {
-  to { --world-angle: 360deg; }
+/* 外圈：宽一点的雾光 */
+.world-ring {
+  --glow-w: 104px;
+  -webkit-mask-image:
+    linear-gradient(180deg, #000 0, transparent var(--glow-w)),
+    linear-gradient(0deg, #000 0, transparent var(--glow-w)),
+    linear-gradient(90deg, #000 0, transparent var(--glow-w)),
+    linear-gradient(270deg, #000 0, transparent var(--glow-w));
+  mask-image:
+    linear-gradient(180deg, #000 0, transparent var(--glow-w)),
+    linear-gradient(0deg, #000 0, transparent var(--glow-w)),
+    linear-gradient(90deg, #000 0, transparent var(--glow-w)),
+    linear-gradient(270deg, #000 0, transparent var(--glow-w));
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  filter: blur(30px) saturate(1.05);
 }
 
-/* 灯带开关（默认关） */
-.world.is-glow .world-ring { opacity: 1; visibility: visible; }
-.world.is-glow .world-bloom { opacity: .28; visibility: visible; }
+/* 内圈：贴着边缘的一道亮光 */
+.world-bloom {
+  --glow-w: 46px;
+  -webkit-mask-image:
+    linear-gradient(180deg, #000 0, transparent var(--glow-w)),
+    linear-gradient(0deg, #000 0, transparent var(--glow-w)),
+    linear-gradient(90deg, #000 0, transparent var(--glow-w)),
+    linear-gradient(270deg, #000 0, transparent var(--glow-w));
+  mask-image:
+    linear-gradient(180deg, #000 0, transparent var(--glow-w)),
+    linear-gradient(0deg, #000 0, transparent var(--glow-w)),
+    linear-gradient(90deg, #000 0, transparent var(--glow-w)),
+    linear-gradient(270deg, #000 0, transparent var(--glow-w));
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  filter: blur(15px) saturate(1.15);
+}
+
+.world.is-glow .world-ring { opacity: .5; visibility: visible; }
+.world.is-glow .world-bloom { opacity: .82; visibility: visible; }
 
 .world-glow-btn {
   position: absolute;
