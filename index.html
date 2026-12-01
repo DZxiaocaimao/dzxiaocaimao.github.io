@@ -24,7 +24,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261201i">
+<link rel="stylesheet" href="assets/css/style.css?v=20261202a">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -990,75 +990,73 @@
         <p class="section-lede reveal" style="--d:.1s">除了实验室和课堂，这些是生活的样子：楼下的车、家里的一株蝴蝶兰、图书馆的台阶，还有朋友们、一只小狗和一辆推车。</p>
       </div>
 
-      <!-- ✏️ 编辑：生活照轮播。一个 <figure class="slide"> 是一张；
-           加照片就复制一整个 figure；圆点、计数、箭头会按张数自动生成 -->
-      <div class="carousel reveal" id="lifeCarousel" aria-roledescription="carousel" aria-label="生活照">
-        <div class="carousel-track" id="carouselTrack">
-          <figure class="slide">
-            <div class="slide-media">
+      <!-- ✏️ 编辑：生活照气泡。一个 <figure class="bubble"> 是一张；
+           加照片就复制一整个 figure（大小会按顺序自动错开） -->
+      <div class="life-stage reveal" id="lifeStage">
+        <div class="life-loading" id="lifeLoading">
+          <p class="life-loading-text">回忆加载中<span class="life-dots"><i>.</i><i>.</i><i>.</i><i>.</i><i>.</i><i>.</i></span></p>
+          <div class="life-bar"><i id="lifeBar"></i></div>
+          <div class="life-cubes" id="lifeCubes" aria-hidden="true"></div>
+        </div>
+
+        <div class="life-bubbles" id="lifeBubbles">
+          <figure class="bubble" tabindex="0" role="button" aria-label="查看照片：楼下 · 车与夏天">
+            <span class="bubble-orb">
               <img src="assets/img/photos/street.jpg" alt="刘鹏程站在小区停车场的灰色轿车旁边" width="900" height="1200" loading="lazy">
-            </div>
+            </span>
             <figcaption><span>01</span>楼下 · 车与夏天</figcaption>
           </figure>
-          <figure class="slide">
-            <div class="slide-media">
+          <figure class="bubble" tabindex="0" role="button" aria-label="查看照片：家 · 一株蝴蝶兰">
+            <span class="bubble-orb">
               <img src="assets/img/photos/home.jpg" alt="刘鹏程坐在家里的沙发上，旁边是一盆蝴蝶兰" width="900" height="1200" loading="lazy">
-            </div>
+            </span>
             <figcaption><span>02</span>家 · 一株蝴蝶兰</figcaption>
           </figure>
-          <figure class="slide">
-            <div class="slide-media">
+          <figure class="bubble" tabindex="0" role="button" aria-label="查看照片：图书馆 · 台阶也是座位">
+            <span class="bubble-orb">
               <img src="assets/img/photos/library.jpg" alt="刘鹏程坐在图书馆台阶旁的木质书架前" width="900" height="1200" loading="lazy">
-            </div>
+            </span>
             <figcaption><span>03</span>图书馆 · 台阶也是座位</figcaption>
           </figure>
-          <figure class="slide">
-            <div class="slide-media">
+          <figure class="bubble" tabindex="0" role="button" aria-label="查看照片：傍晚 · 放学路上">
+            <span class="bubble-orb">
               <img src="assets/img/photos/life-friends-1.jpg" alt="傍晚和三位朋友在街边夕阳下的合影" width="1200" height="900" loading="lazy">
-            </div>
+            </span>
             <figcaption><span>04</span>傍晚 · 放学路上</figcaption>
           </figure>
-          <figure class="slide">
-            <div class="slide-media">
+          <figure class="bubble" tabindex="0" role="button" aria-label="查看照片：校园 · 四个人">
+            <span class="bubble-orb">
               <img src="assets/img/photos/life-friends-2.jpg" alt="在校园里和三位朋友的四人自拍" width="1200" height="900" loading="lazy">
-            </div>
+            </span>
             <figcaption><span>05</span>校园 · 四个人</figcaption>
           </figure>
-          <figure class="slide">
-            <div class="slide-media">
+          <figure class="bubble" tabindex="0" role="button" aria-label="查看照片：夜路 · 一起走">
+            <span class="bubble-orb">
               <img src="assets/img/photos/life-friends-3.jpg" alt="夜晚和朋友们走在亮着路灯的校园路上" width="1200" height="900" loading="lazy">
-            </div>
+            </span>
             <figcaption><span>06</span>夜路 · 一起走</figcaption>
           </figure>
-          <figure class="slide">
-            <div class="slide-media">
+          <figure class="bubble" tabindex="0" role="button" aria-label="查看照片：活动 · 一起合影">
+            <span class="bubble-orb">
               <img src="assets/img/photos/life-friends-4.jpg" alt="和同学们戴着活动证件在树下的合影" width="1200" height="900" loading="lazy">
-            </div>
+            </span>
             <figcaption><span>07</span>活动 · 一起合影</figcaption>
           </figure>
-          <figure class="slide">
-            <div class="slide-media">
+          <figure class="bubble" tabindex="0" role="button" aria-label="查看照片：家 · 和小狗">
+            <span class="bubble-orb">
               <img src="assets/img/photos/life-dog.jpg" alt="刘鹏程抱着一只黑白棕三色的小狗" width="900" height="1200" loading="lazy">
-            </div>
+            </span>
             <figcaption><span>08</span>家 · 和小狗</figcaption>
           </figure>
-          <figure class="slide">
-            <div class="slide-media">
+          <figure class="bubble" tabindex="0" role="button" aria-label="查看照片：楼下 · 站在推车上">
+            <span class="bubble-orb">
               <img src="assets/img/photos/life-cart.jpg" alt="刘鹏程站在一辆蓝色平板推车上" width="900" height="1200" loading="lazy">
-            </div>
+            </span>
             <figcaption><span>09</span>楼下 · 站在推车上</figcaption>
           </figure>
         </div>
-
-        <div class="carousel-bar">
-          <div class="carousel-dots" id="carouselDots" aria-label="选择照片"></div>
-          <div class="carousel-right">
-            <span class="carousel-count" id="carouselCount" aria-live="polite">1 / 7</span>
-            <button type="button" class="c-btn" data-dir="-1" aria-label="上一张">←</button>
-            <button type="button" class="c-btn" data-dir="1" aria-label="下一张">→</button>
-          </div>
-        </div>
       </div>
+
     </div>
   </section>
 
@@ -1380,6 +1378,20 @@
   </button>
 </div>
 
+<!-- 生活照大图 -->
+<div class="life-modal" id="lifeModal" hidden>
+  <div class="life-modal-backdrop" data-close></div>
+  <div class="life-modal-card" role="dialog" aria-modal="true" aria-label="照片详情">
+    <button type="button" class="life-modal-close" id="lifeModalClose" aria-label="关闭">✕</button>
+    <div class="life-modal-media"><img id="lifeModalImg" alt=""></div>
+    <div class="life-modal-meta">
+      <p class="life-modal-idx" id="lifeModalIdx">01 / 09</p>
+      <h3 id="lifeModalTitle"></h3>
+      <p class="life-modal-note" id="lifeModalNote"></p>
+    </div>
+  </div>
+</div>
+
 <script>
   /* 🖼 玻璃地球：把照片地址填进这个数组（本地相对路径或外链都行），
      切到「玻璃」材质，照片就会浮在玻璃球里跟着转。
@@ -1393,6 +1405,8 @@
     // 'assets/img/photos/library.jpg',
   ];
 </script>
-<script src="assets/js/main.js?v=20261201h"></script>
+<script src="assets/js/main.js?v=20261202a"></script>
+
+
 </body>
 </html>

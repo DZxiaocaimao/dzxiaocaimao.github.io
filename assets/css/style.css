@@ -4869,3 +4869,345 @@ html.world-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .world-ring { animation: none; }
 }
+
+
+/* =========================================================
+   镜头下的我：回忆加载 + 气泡照片
+   ========================================================= */
+.life-stage {
+  position: relative;
+  min-height: 360px;
+  margin-top: 8px;
+}
+
+/* ---------- 加载动画 ---------- */
+.life-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 80% at 50% 100%, rgba(184, 242, 107, .22), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(232, 242, 228, .5));
+  border: 1px solid var(--line);
+  transition: opacity .5s ease, transform .5s ease;
+  z-index: 2;
+}
+
+.life-stage.is-ready .life-loading {
+  opacity: 0;
+  transform: scale(.985);
+  pointer-events: none;
+}
+
+.life-loading-text {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: .18em;
+  color: var(--brand-ink);
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.life-dots i {
+  font-style: normal;
+  opacity: .2;
+  animation: life-dot 1.6s ease-in-out infinite;
+}
+.life-dots i:nth-child(2) { animation-delay: .12s; }
+.life-dots i:nth-child(3) { animation-delay: .24s; }
+.life-dots i:nth-child(4) { animation-delay: .36s; }
+.life-dots i:nth-child(5) { animation-delay: .48s; }
+.life-dots i:nth-child(6) { animation-delay: .6s; }
+
+@keyframes life-dot {
+  0%, 60%, 100% { opacity: .18; }
+  20% { opacity: 1; }
+}
+
+.life-bar {
+  width: min(320px, 68%);
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(24, 60, 40, .1);
+  overflow: hidden;
+}
+
+.life-bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #9ee5b6, var(--brand), #0B7A3B);
+  box-shadow: 0 0 12px rgba(22, 163, 74, .35);
+  transition: width .16s linear;
+}
+
+.life-cubes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.life-cubes i {
+  position: absolute;
+  bottom: -24px;
+  border-radius: 3px;
+  opacity: 0;
+  filter: blur(.2px);
+  animation-name: life-cube-rise;
+  animation-timing-function: cubic-bezier(.25, .7, .35, 1);
+  animation-iteration-count: infinite;
+}
+
+@keyframes life-cube-rise {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  14% { opacity: .6; }
+  70% { opacity: .38; }
+  100% { transform: translateY(-300px) rotate(220deg); opacity: 0; }
+}
+
+/* ---------- 气泡 ---------- */
+.life-bubbles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.8vw, 28px);
+  padding: 10px 0 6px;
+  opacity: 0;
+  transition: opacity .5s ease;
+}
+
+.life-stage.is-ready .life-bubbles { opacity: 1; }
+
+.bubble {
+  --size: clamp(112px, 13vw, 168px);
+  width: var(--size);
+  height: var(--size);
+  margin: var(--mt, 0) 0 0;
+  position: relative;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(.72);
+  transition: opacity .6s cubic-bezier(.2, .8, .3, 1), transform .6s cubic-bezier(.2, .8, .3, 1);
+  transition-delay: var(--d, 0s);
+  outline: none;
+}
+
+.bubble:nth-child(3n + 1) { --size: clamp(130px, 16vw, 208px); }
+.bubble:nth-child(3n + 2) { --size: clamp(96px, 11vw, 138px); }
+.bubble:nth-child(3n + 3) { --size: clamp(112px, 13.5vw, 174px); }
+
+.life-stage.is-ready .bubble {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.bubble-orb {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .5);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .8),
+    inset 0 -12px 22px -12px rgba(6, 95, 59, .35),
+    0 14px 30px -16px rgba(15, 40, 26, .4);
+  transition: transform .35s cubic-bezier(.2, .8, .3, 1), box-shadow .35s ease;
+  animation: life-float var(--dur, 7s) ease-in-out infinite alternate;
+  animation-delay: var(--fd, 0s);
+}
+
+.bubble-orb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .94;
+  transform: scale(1.02);
+  transition: transform .5s cubic-bezier(.2, .8, .3, 1);
+}
+
+/* 玻璃质感的球面高光 */
+.bubble-orb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 22%, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 40%),
+    radial-gradient(circle at 74% 84%, rgba(150, 220, 180, .45), rgba(150, 220, 180, 0) 52%);
+  mix-blend-mode: screen;
+  opacity: .85;
+}
+
+@keyframes life-float {
+  from { transform: translateY(-6px); }
+  to { transform: translateY(7px); }
+}
+
+.bubble:hover .bubble-orb,
+.bubble:focus-visible .bubble-orb {
+  transform: scale(1.06);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .95),
+    inset 0 -14px 26px -12px rgba(6, 95, 59, .4),
+    0 22px 40px -18px rgba(15, 40, 26, .5);
+}
+
+.bubble:hover .bubble-orb img { transform: scale(1.08); }
+
+.bubble:focus-visible { outline: 2px solid var(--brand); outline-offset: 6px; border-radius: 50%; }
+
+.bubble figcaption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 大图弹窗 ---------- */
+.life-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 320;
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 3vw, 40px);
+}
+
+.life-modal[hidden] { display: none; }
+
+.life-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 22, 15, .74);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+
+.life-modal.is-on .life-modal-backdrop { opacity: 1; }
+
+.life-modal-card {
+  position: relative;
+  width: auto;
+  max-width: min(940px, 100%);
+  max-height: calc(100vh - 2 * clamp(14px, 3vw, 40px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  transform: translateY(14px) scale(.97);
+  transition: opacity .35s ease, transform .35s cubic-bezier(.2, .8, .3, 1);
+}
+
+.life-modal.is-on .life-modal-card {
+  opacity: 1;
+  transform: none;
+}
+
+.life-modal-media {
+  background: #0B1512;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.life-modal-media img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: min(66vh, 620px);
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+.life-modal-meta {
+  padding: 18px clamp(18px, 2.4vw, 28px) 22px;
+  border-top: 1px solid var(--line);
+}
+
+.life-modal-idx {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .18em;
+  color: var(--brand);
+}
+
+.life-modal-meta h3 {
+  margin: 0 0 6px;
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  color: var(--ink);
+}
+
+.life-modal-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: .94rem;
+  line-height: 1.7;
+}
+
+.life-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .3);
+  border-radius: 50%;
+  background: rgba(12, 24, 18, .55);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: background .2s ease, transform .2s ease;
+}
+
+.life-modal-close:hover { background: rgba(12, 24, 18, .8); transform: rotate(90deg); }
+
+html.life-modal-open { overflow: hidden; }
+
+@media (max-width: 640px) {
+  .life-stage { min-height: 300px; }
+  .life-bubbles { gap: 10px; }
+  .bubble { --size: 96px; margin-top: calc(var(--mt, 0px) * .4); }
+  .bubble:nth-child(3n + 1) { --size: 112px; }
+  .bubble:nth-child(3n + 2) { --size: 88px; }
+  .bubble:nth-child(3n + 3) { --size: 100px; }
+  .life-modal-media img { max-height: 54vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble, .bubble-orb, .life-dots i, .life-cubes i { animation: none !important; }
+  .bubble { opacity: 1; transform: none; }
+  .life-bubbles { opacity: 1; }
+}

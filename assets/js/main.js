@@ -295,140 +295,177 @@
     });
   }
 
-  /* ---------- 生活照轮播 ---------- */
-  var carousel = document.getElementById('lifeCarousel');
+  /* ---------- 镜头下的我：回忆加载 + 气泡照片 ---------- */
+  (function initLifeBubbles() {
+    var stage = document.getElementById('lifeStage');
+    if (!stage) return;
 
-  if (carousel) {
-    var track = document.getElementById('carouselTrack');
-    var dotsWrap = document.getElementById('carouselDots');
-    var countEl = document.getElementById('carouselCount');
-    var slides = Array.prototype.slice.call(track.querySelectorAll('.slide'));
+    var loading = document.getElementById('lifeLoading');
+    var bar = document.getElementById('lifeBar');
+    var cubesWrap = document.getElementById('lifeCubes');
+    var field = document.getElementById('lifeBubbles');
+    if (!field) return;
 
-    // 按图片原始比例算出每张卡片的宽度，保证照片完整显示、不被裁切
-    slides.forEach(function (slide) {
-      var img = slide.querySelector('img');
-      if (!img) return;
-      var w = parseFloat(img.getAttribute('width')) || img.naturalWidth;
-      var h = parseFloat(img.getAttribute('height')) || img.naturalHeight;
-      if (w && h) slide.style.setProperty('--ar', (w / h).toFixed(4));
-    });
-    var prevBtn = carousel.querySelector('[data-dir="-1"]');
-    var nextBtn = carousel.querySelector('[data-dir="1"]');
-    var current = 0;
-    var programmatic = false;
-    var progTimer = 0;
-    var autoTimer = null;
-    var stopped = false;
-    var scrollBehavior = reduceMotion ? 'auto' : 'smooth';
+    var bubbles = Array.prototype.slice.call(field.querySelectorAll('.bubble'));
+    if (!bubbles.length) return;
 
-    var dots = slides.map(function (slide, i) {
-      var dot = document.createElement('button');
-      dot.type = 'button';
-      dot.setAttribute('aria-label', '第 ' + (i + 1) + ' 张');
-      dot.addEventListener('click', function () { goTo(i, true); });
-      dotsWrap.appendChild(dot);
-      return dot;
-    });
+    var modal = null;
 
-    function nearestIndex() {
-      if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 4) {
-        return slides.length - 1;
+    function grabModal() {
+      modal = document.getElementById('lifeModal');
+      return modal;
+    }
+
+    /* 彩色透明小方块：从下方不断浮起 */
+    var CUBE_COLORS = [
+      'rgba(184, 242, 107, .9)',
+      'rgba(120, 200, 255, .85)',
+      'rgba(255, 209, 102, .9)',
+      'rgba(255, 143, 163, .85)',
+      'rgba(177, 149, 255, .85)',
+      'rgba(126, 224, 208, .85)'
+    ];
+
+    if (cubesWrap && !reduceMotion) {
+      for (var i = 0; i < 28; i++) {
+        var cube = document.createElement('i');
+        var size = 7 + Math.random() * 11;
+        cube.style.left = (3 + Math.random() * 94).toFixed(2) + '%';
+        cube.style.width = size.toFixed(1) + 'px';
+        cube.style.height = size.toFixed(1) + 'px';
+        cube.style.background = CUBE_COLORS[i % CUBE_COLORS.length];
+        cube.style.animationDuration = (1.7 + Math.random() * 1.2).toFixed(2) + 's';
+        cube.style.animationDelay = (Math.random() * 1.6).toFixed(2) + 's';
+        cubesWrap.appendChild(cube);
       }
-      var trackLeft = track.getBoundingClientRect().left;
-      var best = 0;
-      var bestDist = Infinity;
-      slides.forEach(function (slide, i) {
-        var r = slide.getBoundingClientRect();
-        var d = Math.abs(r.left - trackLeft);
-        if (d < bestDist) { bestDist = d; best = i; }
+    }
+
+    var played = false;
+
+    function pad(n) {
+      return n < 10 ? '0' + n : '' + n;
+    }
+
+    function showBubbles() {
+      stage.classList.add('is-ready');
+      bubbles.forEach(function (b, i) {
+        b.style.setProperty('--d', (0.1 + i * 0.07).toFixed(2) + 's');
+        b.style.setProperty('--dur', (5.5 + Math.random() * 3).toFixed(2) + 's');
+        b.style.setProperty('--fd', (-Math.random() * 4).toFixed(2) + 's');
+        b.style.setProperty('--mt', Math.round(-16 + Math.random() * 50) + 'px');
       });
-      return best;
+      window.setTimeout(function () {
+        if (loading) loading.setAttribute('hidden', '');
+      }, 720);
     }
 
-    // 按钮/圆点/计数按「当前索引」渲染，不再每次从滚动位置反推
-    function syncUI() {
-      dots.forEach(function (dot, i) {
-        dot.classList.toggle('is-active', i === current);
-        dot.setAttribute('aria-current', i === current ? 'true' : 'false');
-      });
-      if (countEl) countEl.textContent = (current + 1) + ' / ' + slides.length;
-      if (prevBtn) prevBtn.disabled = current === 0;
-      if (nextBtn) nextBtn.disabled = current === slides.length - 1;
-    }
+    function play() {
+      if (played) return;
+      played = true;
 
-    function goTo(index, manual) {
-      if (manual) {
-        stopped = true;
-        stopAuto();
+      if (reduceMotion || !bar) {
+        showBubbles();
+        return;
       }
-      index = Math.max(0, Math.min(slides.length - 1, index));
 
-      // 把目标卡片对齐到左边缘；超出可滚动范围时贴边（末尾几张会同时出现在视野里）
-      var max = track.scrollWidth - track.clientWidth;
-      var trackLeft = track.getBoundingClientRect().left;
-      var r = slides[index].getBoundingClientRect();
-      var target = Math.round(track.scrollLeft + (r.left - trackLeft));
-      target = Math.max(0, Math.min(max, target));
-
-      current = index;
-      syncUI();
-
-      // 程序滚动期间锁住索引：滚动事件每次进来都续命，停手 180ms 后解锁
-      programmatic = true;
-      window.clearTimeout(progTimer);
-      progTimer = window.setTimeout(function () { programmatic = false; }, 220);
-
-      track.scrollTo({ left: target, behavior: scrollBehavior });
-    }
-
-    function stopAuto() {
-      if (autoTimer) {
-        window.clearInterval(autoTimer);
-        autoTimer = null;
-      }
-    }
-
-    function startAuto() {
-      if (reduceMotion || stopped) return;
-      stopAuto();
-      autoTimer = window.setInterval(function () {
-        goTo((current + 1) % slides.length, false);
-      }, 5200);
-    }
-
-    if (prevBtn) prevBtn.addEventListener('click', function () { goTo(current - 1, true); });
-    if (nextBtn) nextBtn.addEventListener('click', function () { goTo(current + 1, true); });
-
-    carousel.addEventListener('mouseenter', stopAuto);
-    carousel.addEventListener('mouseleave', startAuto);
-    carousel.addEventListener('touchstart', function () { stopped = true; stopAuto(); }, { passive: true });
-    carousel.addEventListener('focusin', stopAuto);
-
-    carousel.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(current - 1, true); }
-      if (e.key === 'ArrowRight') { e.preventDefault(); goTo(current + 1, true); }
-    });
-
-    var scrollTick = false;
-    track.addEventListener('scroll', function () {
-      if (scrollTick) return;
-      scrollTick = true;
-      window.requestAnimationFrame(function () {
-        if (programmatic) {
-          // 还在程序滚动中：续命，别用中间位置覆盖用户点的索引
-          window.clearTimeout(progTimer);
-          progTimer = window.setTimeout(function () { programmatic = false; }, 220);
+      var pct = 0;
+      var timer = window.setInterval(function () {
+        pct += 3 + Math.random() * 8;
+        if (pct >= 100) {
+          pct = 100;
+          bar.style.width = '100%';
+          window.clearInterval(timer);
+          window.setTimeout(showBubbles, 430);
         } else {
-          var idx = nearestIndex();
-          if (idx !== current) { current = idx; syncUI(); }
+          bar.style.width = pct.toFixed(1) + '%';
         }
-        scrollTick = false;
-      });
-    }, { passive: true });
+      }, 95);
+    }
 
-    syncUI();
-    startAuto();
-  }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        for (var k = 0; k < entries.length; k++) {
+          if (entries[k].isIntersecting) {
+            io.disconnect();
+            play();
+            return;
+          }
+        }
+      }, { threshold: 0.22 });
+      io.observe(stage);
+    } else {
+      play();
+    }
+
+    /* ---------- 点击气泡看大图 ---------- */
+    var lastFocus = null;
+
+    function openModal(index) {
+      var bubble = bubbles[index];
+      if (!bubble) return;
+      if (!modal && !grabModal()) return;
+
+      var modalImg = document.getElementById('lifeModalImg');
+      var modalTitle = document.getElementById('lifeModalTitle');
+      var modalIdx = document.getElementById('lifeModalIdx');
+      var modalNote = document.getElementById('lifeModalNote');
+      var modalClose = document.getElementById('lifeModalClose');
+
+      var img = bubble.querySelector('img');
+      var cap = bubble.querySelector('figcaption');
+      var title = cap ? cap.textContent.replace(/^\s*\d+\s*/, '').trim() : '';
+      var alt = img ? (img.getAttribute('alt') || '') : '';
+
+      lastFocus = document.activeElement;
+
+      if (modalImg) {
+        modalImg.src = img ? img.getAttribute('src') : '';
+        modalImg.alt = alt;
+      }
+      if (modalTitle) modalTitle.textContent = title;
+      if (modalIdx) modalIdx.textContent = pad(index + 1) + ' / ' + pad(bubbles.length);
+      if (modalNote) modalNote.textContent = alt;
+
+      modal.hidden = false;
+      document.documentElement.classList.add('life-modal-open');
+      window.requestAnimationFrame(function () { modal.classList.add('is-on'); });
+      if (modalClose) modalClose.focus({ preventScroll: true });
+    }
+
+    function closeModal() {
+      if (!modal && !grabModal()) return;
+      if (modal.hidden) return;
+      var modalImg = document.getElementById('lifeModalImg');
+      modal.classList.remove('is-on');
+      document.documentElement.classList.remove('life-modal-open');
+      window.setTimeout(function () {
+        modal.hidden = true;
+        if (modalImg) modalImg.removeAttribute('src');
+        if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+      }, 300);
+    }
+
+    bubbles.forEach(function (b, i) {
+      b.addEventListener('click', function () { openModal(i); });
+      b.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openModal(i);
+        }
+      });
+    });
+
+    if (grabModal()) {
+      var bindClose = document.getElementById('lifeModalClose');
+      modal.addEventListener('click', function (e) {
+        if (e.target && e.target.hasAttribute('data-close')) closeModal();
+      });
+      if (bindClose) bindClose.addEventListener('click', closeModal);
+      window.addEventListener('keydown', function (e) {
+        if (modal && !modal.hidden && (e.key === 'Escape' || e.key === 'Esc')) closeModal();
+      });
+    }
+  })();
 
   /* ---------- 点赞 + 彩蛋 ---------- */
   (function initLikeEgg() {
