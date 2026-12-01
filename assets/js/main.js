@@ -1786,6 +1786,13 @@
       var cx = w / 2;
       var cy = h / 2;
 
+      // 玻璃球有内部纹理：光源方向固定在球的局部坐标里，
+      // 所以球一转，高光和亮边就跟着绕，像真实玻璃球在灯下转动
+      var spin = rotY;
+      // 光源在球的上半部来回扫（跟随自转/拖动），不会跑到球下面去
+      var lightAngle = -1.9 + Math.sin(spin * 0.8) * 1.05 - rotX * 0.35;
+      var pulse = 0.84 + 0.16 * Math.sin(spin * 1.6);
+
       ctx.save();
 
       // ---- 球体内部（裁剪在圆里） ----
@@ -1794,24 +1801,26 @@
       ctx.arc(cx, cy, R, 0, TAU);
       ctx.clip();
 
-      // 玻璃本体：极淡的青蓝色，越靠边越亮
+      // 球体：极淡的青蓝色
       var body = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.3, R * 0.05, cx, cy, R);
-      body.addColorStop(0, 'rgba(210, 242, 255, .06)');
-      body.addColorStop(0.55, 'rgba(120, 180, 245, .028)');
-      body.addColorStop(0.86, 'rgba(120, 180, 245, .07)');
-      body.addColorStop(1, 'rgba(190, 230, 255, .22)');
+      body.addColorStop(0, 'rgba(210, 242, 255, .05)');
+      body.addColorStop(0.55, 'rgba(120, 180, 245, .025)');
+      body.addColorStop(0.86, 'rgba(120, 180, 245, .05)');
+      body.addColorStop(1, 'rgba(190, 230, 255, .16)');
       ctx.fillStyle = body;
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, TAU);
       ctx.fill();
 
-      // 折射的星空：放大 + 上下镜像，像透过玻璃球看出去
+      // 折射星空：随球一起转（放大 + 镜像）
+      var ca = Math.cos(spin);
+      var sa = Math.sin(spin);
       for (var i = 0; i < stars.length; i++) {
         var st = stars[i];
-        var sx = (st.x * w - cx) * 1.55;
-        var sy = (st.y * h - cy) * 1.55;
-        var px = cx + sx;
-        var py = cy - sy;
+        var ox = (st.x * w - cx) * 1.55;
+        var oy = (st.y * h - cy) * 1.55;
+        var px = cx + (ox * ca - oy * sa);
+        var py = cy - (ox * sa + oy * ca);
         var dx = px - cx;
         var dy = py - cy;
         if (dx * dx + dy * dy > R * R * 0.92) continue;
@@ -1823,24 +1832,25 @@
       }
       ctx.globalAlpha = 1;
 
-      // 照片（在玻璃里面）
       drawGlassPhotos(w, h, R);
 
-      // 内壁全反射：靠边一圈亮
+      // 菲涅尔：靠边一圈亮
       var fres = ctx.createRadialGradient(cx, cy, R * 0.68, cx, cy, R);
       fres.addColorStop(0, 'rgba(180, 225, 255, 0)');
-      fres.addColorStop(0.72, 'rgba(190, 228, 255, .05)');
-      fres.addColorStop(0.93, 'rgba(210, 238, 255, .28)');
-      fres.addColorStop(1, 'rgba(235, 248, 255, .55)');
+      fres.addColorStop(0.72, 'rgba(190, 228, 255, .04)');
+      fres.addColorStop(0.93, 'rgba(210, 238, 255, .24)');
+      fres.addColorStop(1, 'rgba(235, 248, 255, .5)');
       ctx.fillStyle = fres;
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, TAU);
       ctx.fill();
 
-      // 底部反光（地面反射的那点亮）
-      var bounce = ctx.createRadialGradient(cx + R * 0.22, cy + R * 0.62, 0, cx + R * 0.22, cy + R * 0.62, R * 0.55);
-      bounce.addColorStop(0, 'rgba(255, 240, 220, .22)');
-      bounce.addColorStop(0.6, 'rgba(255, 235, 210, .06)');
+      // 底部反光：跟着光源方向轻微移动
+      var bx = cx + Math.cos(lightAngle + 2.6) * R * 0.3;
+      var by = cy + Math.abs(Math.sin(lightAngle + 2.6)) * R * 0.62;
+      var bounce = ctx.createRadialGradient(bx, by, 0, bx, by, R * 0.55);
+      bounce.addColorStop(0, 'rgba(255, 240, 220, .2)');
+      bounce.addColorStop(0.6, 'rgba(255, 235, 210, .05)');
       bounce.addColorStop(1, 'rgba(255, 235, 210, 0)');
       ctx.fillStyle = bounce;
       ctx.beginPath();
@@ -1849,33 +1859,41 @@
 
       ctx.restore();
 
-      // ---- 边缘：亮环 + 冷暖不均的反光 ----
-      var rimGrad = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
-      rimGrad.addColorStop(0, 'rgba(255, 255, 255, .95)');
-      rimGrad.addColorStop(0.35, 'rgba(200, 232, 255, .55)');
-      rimGrad.addColorStop(0.6, 'rgba(150, 200, 255, .3)');
-      rimGrad.addColorStop(1, 'rgba(210, 235, 255, .7)');
-      ctx.strokeStyle = rimGrad;
+      // ---- 边缘亮环：亮的一侧随自转移动 ----
+      var seg = 64;
       ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(cx, cy, R - 0.6, 0, TAU);
-      ctx.stroke();
+      ctx.lineCap = 'round';
+      for (var k = 0; k < seg; k++) {
+        var a0 = (k / seg) * TAU;
+        var a1 = ((k + 1) / seg) * TAU + 0.02;
+        var mid = (a0 + a1) / 2;
+        var lit = Math.max(0, Math.cos(mid - lightAngle));
+        var alpha = 0.1 + Math.pow(lit, 1.4) * 0.85 * pulse;
+        ctx.strokeStyle = 'rgba(225, 244, 255, ' + alpha.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(cx, cy, R - 0.6, a0, a1);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
 
-      // 外围一圈极淡的光晕
-      ctx.strokeStyle = 'rgba(180, 225, 255, .18)';
+      // 外圈淡光晕
+      ctx.strokeStyle = 'rgba(180, 225, 255, .14)';
       ctx.lineWidth = 6;
       ctx.beginPath();
       ctx.arc(cx, cy, R + 2.5, 0, TAU);
       ctx.stroke();
 
-      // ---- 主高光：斜椭圆 + 中心锐利小点 ----
+      // ---- 主高光：沿圆周缓慢绕动 ----
+      var hx = cx + Math.cos(lightAngle) * R * 0.42;
+      var hy = cy + Math.sin(lightAngle) * R * 0.42;
+
       ctx.save();
-      ctx.translate(cx - R * 0.38, cy - R * 0.44);
-      ctx.rotate(-0.6);
+      ctx.translate(hx, hy);
+      ctx.rotate(lightAngle + Math.PI / 2);
       ctx.scale(1, 0.5);
       var spec = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.44);
-      spec.addColorStop(0, 'rgba(255, 255, 255, .98)');
-      spec.addColorStop(0.18, 'rgba(255, 255, 255, .6)');
+      spec.addColorStop(0, 'rgba(255, 255, 255, ' + (0.98 * pulse).toFixed(3) + ')');
+      spec.addColorStop(0.18, 'rgba(255, 255, 255, ' + (0.6 * pulse).toFixed(3) + ')');
       spec.addColorStop(0.45, 'rgba(255, 255, 255, .16)');
       spec.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = spec;
@@ -1884,20 +1902,23 @@
       ctx.fill();
       ctx.restore();
 
-      // 一个小而亮的反射点
-      var dot = ctx.createRadialGradient(cx - R * 0.5, cy - R * 0.52, 0, cx - R * 0.5, cy - R * 0.52, R * 0.065);
-      dot.addColorStop(0, 'rgba(255, 255, 255, .95)');
+      // 高光里的小锐点
+      var dx2 = hx - R * 0.05;
+      var dy2 = hy - R * 0.05;
+      var dot = ctx.createRadialGradient(dx2, dy2, 0, dx2, dy2, R * 0.065);
+      dot.addColorStop(0, 'rgba(255, 255, 255, ' + (0.95 * pulse).toFixed(3) + ')');
       dot.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = dot;
       ctx.beginPath();
-      ctx.arc(cx - R * 0.5, cy - R * 0.52, R * 0.065, 0, TAU);
+      ctx.arc(dx2, dy2, R * 0.065, 0, TAU);
       ctx.fill();
 
-      // 右下的一道细反光弧
-      ctx.strokeStyle = 'rgba(220, 240, 255, .35)';
+      // 对面的一道上弦反光弧（跟着光源绕）
+      var arcStart = lightAngle + Math.PI - 0.75;
+      ctx.strokeStyle = 'rgba(220, 240, 255, .3)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(cx, cy, R * 0.9, 0.35, 1.15);
+      ctx.arc(cx, cy, R * 0.9, arcStart, arcStart + 0.8);
       ctx.stroke();
 
       ctx.restore();
