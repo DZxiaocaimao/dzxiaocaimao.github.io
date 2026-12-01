@@ -553,19 +553,21 @@
       window.requestAnimationFrame(function () { modal.classList.add('is-on'); });
 
       var src = modalImg ? modalImg.getAttribute('src') : '';
+      var canFly = !reduceMotion && typeof document.body.animate === 'function';
+      var flyer = canFly ? makeFlyer(src, r0, r0.width / 2) : null;
 
       var finishOpen = function () {
         var target = modalImg ? rectOf(modalImg) : null;
-        if (!target || reduceMotion || typeof document.body.animate !== 'function') {
+
+        if (!target || !canFly) {
+          if (flyer) flyer.remove();
           modal.classList.remove('is-loading');
           modal.classList.add('is-meta');
           bubble.classList.remove('is-popping');
           busy = false;
+          flushPendingClose();
           return;
         }
-
-        var flyer = makeFlyer(src, r0, r0.width / 2);
-        flyer.style.opacity = '0.6';
 
         flyTo(flyer,
           { left: r0.left, top: r0.top, width: r0.width, height: r0.height, radius: r0.width / 2, opacity: 0.65 },
@@ -578,6 +580,7 @@
             modal.classList.add('is-meta');
             // 气泡保持隐藏，等关闭时由飞回来的那个接上
             busy = false;
+            flushPendingClose();
           });
         });
       };
@@ -600,10 +603,21 @@
       if (modalClose) modalClose.focus({ preventScroll: true });
     }
 
+    var pendingClose = false;
+
+    function flushPendingClose() {
+      if (!pendingClose) return;
+      pendingClose = false;
+      window.setTimeout(closeModal, 60);
+    }
+
     function closeModal() {
       if (!modal && !grabModal()) return;
       if (modal.hidden) return;
-      if (busy) return;
+      if (busy) {
+        pendingClose = true;
+        return;
+      }
 
       var bubble = bubbles[currentIndex] || null;
       var modalImg = document.getElementById('lifeModalImg');
