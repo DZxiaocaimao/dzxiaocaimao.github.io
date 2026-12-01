@@ -430,6 +430,21 @@ body { counter-reset: sec; }
   letter-spacing: -.02em;
 }
 
+/* 标题始终一行：字号跟着文案栏宽度走，窄屏也不会把字拆到第二行 */
+.hero-copy { container-type: inline-size; }
+
+@supports (font-size: 1cqw) {
+  .hero h1.hero-slogan {
+    font-size: min(5.2rem, 12.2cqw);
+  }
+}
+
+/* 句号永远跟着最后一个字，不单独换行 */
+.hero h1 .hero-tail {
+  display: inline-block;
+  white-space: nowrap;
+}
+
 /* 每个字像音符一样跳动 */
 .hero h1 .ch {
   display: inline-block;
