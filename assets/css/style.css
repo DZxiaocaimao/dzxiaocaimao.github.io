@@ -4628,6 +4628,7 @@ html.world-open { overflow: hidden; }
 
 .world {
   position: fixed;
+  touch-action: none;
   inset: 0;
   z-index: 1500;
   display: grid;
@@ -4803,7 +4804,6 @@ html.world-open { overflow: hidden; }
 /* 中键拖动时不要选中文字 */
 .world.is-dragging { cursor: grabbing; user-select: none; }
 
-
 .world-kicker {
   position: absolute;
   top: clamp(22px, 4vh, 40px);
@@ -4817,18 +4817,6 @@ html.world-open { overflow: hidden; }
   white-space: nowrap;
 }
 
-.world-hint {
-  position: absolute;
-  bottom: clamp(20px, 4vh, 38px);
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: .18em;
-  color: rgba(255, 255, 255, .38);
-  white-space: nowrap;
-}
 
 .world-close {
   position: absolute;

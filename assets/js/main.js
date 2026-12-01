@@ -2300,7 +2300,8 @@
       drawStars(w, h);
 
       zoom += (zoomTarget - zoom) * 0.14;
-      var R = Math.min(w, h) * 0.31 * zoom;
+      // 手机上球体放大一点，别太小
+      var R = Math.min(w, h) * (w < 640 ? 0.38 : 0.31) * zoom;
 
       var useGL = material === 'earth' && earthGL;
       if (glCanvas) glCanvas.classList.toggle('is-on', !!useGL);
@@ -2361,8 +2362,11 @@
       }
     }
 
+    var suppressClickUntil = 0;
+
     overlay.addEventListener('click', function () {
       if (Date.now() - openedAt < 320) return;
+      if (Date.now() < suppressClickUntil) return;
       closeWorld();
     });
 
@@ -2420,6 +2424,91 @@
     overlay.addEventListener('auxclick', function (e) {
       if (e.button === 1) e.preventDefault();
     });
+
+    /* ---------- 手机端手势：双指缩放 / 单指拖动旋转 / 双击放大 ---------- */
+    var touchMode = null;
+    var touchX = 0;
+    var touchY = 0;
+    var touchMoved = 0;
+    var pinchStartDist = 0;
+    var pinchStartZoom = 1;
+    var lastTapAt = 0;
+
+    function touchDist(e) {
+      var a = e.touches[0];
+      var b = e.touches[1];
+      var dx = a.clientX - b.clientX;
+      var dy = a.clientY - b.clientY;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    overlay.addEventListener('touchstart', function (e) {
+      if (Date.now() - openedAt < 260) return;
+
+      if (e.touches.length === 2) {
+        touchMode = 'pinch';
+        pinchStartDist = touchDist(e);
+        pinchStartZoom = zoomTarget;
+        return;
+      }
+
+      if (e.touches.length === 1) {
+        var now = Date.now();
+        if (now - lastTapAt < 300) {
+          // 双击：在 1 倍和 1.9 倍之间切换
+          zoomTarget = zoomTarget > 1.35 ? 1 : 1.9;
+          lastTapAt = 0;
+          suppressClickUntil = now + 400;
+          return;
+        }
+        lastTapAt = now;
+
+        touchMode = 'drag';
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+        touchMoved = 0;
+      }
+    }, { passive: true });
+
+    overlay.addEventListener('touchmove', function (e) {
+      if (touchMode === 'pinch' && e.touches.length === 2) {
+        e.preventDefault();
+        if (pinchStartDist > 0) {
+          var d = touchDist(e);
+          zoomTarget = Math.min(2.6, Math.max(0.55, pinchStartZoom * (d / pinchStartDist)));
+        }
+        return;
+      }
+
+      if (touchMode === 'drag' && e.touches.length === 1) {
+        e.preventDefault();
+        var t = e.touches[0];
+        var dx = t.clientX - touchX;
+        var dy = t.clientY - touchY;
+        touchX = t.clientX;
+        touchY = t.clientY;
+        touchMoved += Math.abs(dx) + Math.abs(dy);
+        rotY += dx * 0.008;
+        rotX = Math.max(-1.3, Math.min(1.3, rotX + dy * 0.006));
+      }
+    }, { passive: false });
+
+    overlay.addEventListener('touchend', function (e) {
+      if (touchMoved > 12) suppressClickUntil = Date.now() + 400;
+
+      if (e.touches.length === 1) {
+        // 从双指退成单指，接着当拖动
+        touchMode = 'drag';
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+        touchMoved = 0;
+        return;
+      }
+      if (e.touches.length === 0) {
+        touchMode = null;
+        pinchStartDist = 0;
+      }
+    }, { passive: true });
 
     var closeBtn = document.getElementById('worldClose');
     if (closeBtn) {
