@@ -455,7 +455,7 @@
       }
       if (modalTitle) modalTitle.textContent = title;
       if (modalIdx) modalIdx.textContent = pad(index + 1) + ' / ' + pad(bubbles.length);
-      if (modalNote) modalNote.textContent = alt;
+      if (modalNote) modalNote.textContent = alt.replace(/刘鹏程/g, '').replace(/^[\s，,、]+/, '');
 
       modal.hidden = false;
       document.documentElement.classList.add('life-modal-open');
