@@ -370,7 +370,7 @@
       });
 
       if (pending === 0) { finish(); return; }
-      window.setTimeout(finish, 1800);
+      window.setTimeout(finish, 1400);
     }
 
     function showBubbles() {
@@ -411,6 +411,24 @@
           bar.style.width = pct.toFixed(1) + '%';
         }
       }, 95);
+    }
+
+    /* 页面空闲时先把缩略图缓存下来，滚到这儿就不用等 */
+    function prefetchThumbs() {
+      bubbles.forEach(function (b) {
+        var img = b.querySelector('img');
+        var src = img && img.getAttribute('src');
+        if (!src) return;
+        var pre = new Image();
+        pre.decoding = 'async';
+        pre.src = src;
+      });
+    }
+
+    if (window.requestIdleCallback) {
+      window.requestIdleCallback(prefetchThumbs, { timeout: 2600 });
+    } else {
+      window.setTimeout(prefetchThumbs, 1500);
     }
 
     if ('IntersectionObserver' in window) {
