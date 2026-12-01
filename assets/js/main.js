@@ -1609,8 +1609,8 @@
     var lastY = 0;
 
     /* ---------- 材质：浮点 / 玻璃 / 地球仪 / 线框 ---------- */
-    var MATERIALS = ['dots', 'glass', 'globe', 'wire'];
-    var MATERIAL_LABEL = { dots: '浮点', glass: '玻璃', globe: '地球仪', wire: '线框' };
+    var MATERIALS = ['dots', 'glass', 'earth', 'wire'];
+    var MATERIAL_LABEL = { dots: '浮点', glass: '玻璃', earth: '真实地球', wire: '线框' };
     var material = 'dots';
     var materialBtn = document.getElementById('worldMatBtn');
     var materialText = materialBtn ? materialBtn.querySelector('.world-mat-text') : null;
@@ -1649,32 +1649,22 @@
       return [Math.cos(t) * r, y, Math.sin(t) * r];
     }
 
-    // 粗略的陆地范围：纬度起、止，经度起、止，点数
-    var LAND_BOXES = [
-      [15, 70, -160, -60, 80],
-      [-55, 12, -80, -35, 46],
-      [36, 70, -10, 40, 36],
-      [-35, 35, -18, 50, 62],
-      [5, 75, 40, 140, 96],
-      [-10, 20, 95, 140, 28],
-      [-40, -10, 110, 155, 30],
-      [-82, -64, -180, 180, 26]
-    ];
+    /* 陆地掩膜：144 × 72 的等距圆柱投影位图（base64，1 = 陆地） */
+    var LAND_W = 144;
+    var LAND_H = 72;
+    var LAND_MASK = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADQA/gAAAAAAAAAAAAAAAAAAD/7///AAAA4AAYAAAAAAAAAE9f///8AB4AAAADAAAAAAAABbZMP//8AAAAA4A/8AYAAAAADxeuAf/8AAAAGAP//YIAAgOAA/G/wP/4AACAGO/////8Bh///7P9wH/gAA/5j+///////9/////w+P4PAB/z/////////Gf////UUHwCAH///////////A////8BwDgAAPv////////z4AMB//+B+AAACLn///////wCAAYAf//x/AAACHP///////gOAAAAP//7/wAAPP////////4MAAAAP////QAAD/////////wIAAAAD///84AAD/////////wAAAAAD////AAAB//X//////gAAAAAD///0AAAH6+D//////MAAAAAD///gAAAPl///////8IAAAAAB///AAAAPAP/////+IAAAAAAB///AAAAF8Af/////MwAAAAAA//8AAAAP+AP/////DAAAAAAAf/4AAAAP/v//////gAAAAAAAP8EAAAAf///v////gAAAAAAAD4EAAAA////7////AAAAAAAAB4AAAAB///3+H//+AAAAAEAAA4jAAAB///7/B+fgAAAAAAAAA/i8AAB///7+B8fQgAAAAAAAAHwAAAB///94BwXggAAAAAAAAA4AAAB////gAwHwQAAAAAAAAAY/AAA///+wAwFgQAAAAAAAAAP/AAAf///wAIEAYAAAAAAAAAB/4AAfv//wAACCQAAAAAAAAAB/8AAAD//gAAGGAAAAAAAAAAD/8AAAH//AAAGfwAAAAAAAAAH//AAAD/+AAADPjAAAAAAAAAH//4AAD/8AAABAo8gAAAAAAAD//8AAB/8AAAAgBeIAAAAAAAD//8AAB/8AAAACwLCAAAAAAAB//4AAB/8AAAAACgAAAAAAAAB//wAAB/8QAAAALIAAAAAAAAA//wAAD/9wAAAAfsABAAAAAAAP/wAAB/xwAAAA/+AAAAAAAAAP/wAAB/xgAAAH//AgAAAAAAAP/AAAA/xgAAAH//gAAAAAAAAf+AAAA/gAAAAH//gAAAAAAAAf8AAAAfgAAAAD//gAAAAAAAAf4AAAAfAAAAAD//gAAAAAAAAf4AAAAcAAAAADg/gAAAAAAAA/gAAAAAAAAAAAAPAEAAAAAAA/AAAAAAAAAAAAACAGAAAAAAA8AAAAAAAAAAAAACAMAAAAAAA8AAAAAAAAAAAAAAAYAAAAAAB4AAAAAAAAAAAAAAAQAAAAAAA4AAAAAAAAEAAAAAAAAAAAAAAxgAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA///////////////////////////////7///////x//+z///////////7//////sADgAAAAP////////5///6AAAAGAAAAAAP/////gBB///AAAAAAAAAAAAf//wAAAB///wAAAAAAAAAAAB///AAAAB//9AAAAAAAAAAAAD//9AAAAAP/4AAAAAAAAAAAAD///AAAAAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
-    var LAND_DOTS = [];
+    var LAND_CELLS = [];
     (function () {
-      var seed = 20261201;
-      function rnd() {
-        seed = (seed * 1103515245 + 12345) % 2147483648;
-        return seed / 2147483648;
-      }
-      for (var b = 0; b < LAND_BOXES.length; b++) {
-        var box = LAND_BOXES[b];
-        for (var i = 0; i < box[4]; i++) {
-          var lat = box[0] + rnd() * (box[1] - box[0]);
-          var lon = box[2] + rnd() * (box[3] - box[2]);
-          LAND_DOTS.push(ll(lat, lon));
-        }
+      var bin = atob(LAND_MASK);
+      for (var i = 0; i < LAND_W * LAND_H; i++) {
+        var byte = bin.charCodeAt(i >> 3);
+        if (!((byte >> (7 - (i & 7))) & 1)) continue;
+        var col = i % LAND_W;
+        var row = (i - col) / LAND_W;
+        var lon = -180 + (col + 0.5) * 360 / LAND_W;
+        var lat = 90 - (row + 0.5) * 180 / LAND_H;
+        LAND_CELLS.push(ll(lat, lon));
       }
     })();
 
@@ -1694,7 +1684,8 @@
       var y2 = v[1] * cx - z1 * sx;
       var z2 = v[1] * sx + z1 * cx;
       var persp = 1 / (1 + z2 * 0.34);
-      return { x: w / 2 + x1 * R * persp, y: h / 2 + y2 * R * persp, z: z2, s: persp };
+      // 屏幕 y 轴向下，所以这里取负，否则整个球会上下颠倒
+      return { x: w / 2 + x1 * R * persp, y: h / 2 - y2 * R * persp, z: z2, s: persp };
     }
 
     function buildStars() {
@@ -1836,7 +1827,7 @@
       ctx.stroke();
     }
 
-    function drawGraticule(w, h, R) {
+    function drawGraticule(w, h, R, frontColor, backColor) {
       var front = [];
       var back = [];
       var lat;
@@ -1867,35 +1858,63 @@
       }
 
       ctx.lineWidth = 1;
-      strokeSegs(front, 'rgba(220,238,255,.45)');
-      strokeSegs(back, 'rgba(220,238,255,.1)');
+      strokeSegs(front, frontColor || 'rgba(220,238,255,.45)');
+      strokeSegs(back, backColor || 'rgba(220,238,255,.1)');
     }
 
     function drawStand(w, h, R, front) {
       var cx = w / 2;
       var cy = h / 2;
+      var tilt = -0.38;
 
       if (!front) {
-        ctx.strokeStyle = 'rgba(200,222,255,.26)';
-        ctx.lineWidth = 2;
+        // 倾斜的经线环（在球后面）
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(tilt);
+        ctx.strokeStyle = 'rgba(188, 208, 234, .55)';
+        ctx.lineWidth = 7;
         ctx.beginPath();
-        ctx.ellipse(cx, cy, R * 1.14, R * 1.14, -0.32, 0, TAU);
+        ctx.ellipse(0, 0, R * 1.06, R * 0.62, 0, 0, TAU);
         ctx.stroke();
+        ctx.strokeStyle = 'rgba(240, 248, 255, .45)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
         return;
       }
 
-      var by = cy + R * 1.17;
-      ctx.strokeStyle = 'rgba(190,215,255,.34)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy + R * 0.98);
-      ctx.lineTo(cx, by);
-      ctx.stroke();
+      // 立柱 + 底盘（在球前面）
+      var baseY = cy + R * 1.32;
 
-      ctx.fillStyle = 'rgba(190,215,255,.22)';
+      ctx.strokeStyle = 'rgba(206, 222, 242, .6)';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.ellipse(cx, by, R * 0.38, R * 0.085, 0, 0, TAU);
+      ctx.moveTo(cx, cy + R * 0.94);
+      ctx.lineTo(cx, baseY - R * 0.03);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, .45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 1.6, cy + R * 0.96);
+      ctx.lineTo(cx - 1.6, baseY - R * 0.05);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+
+      var bg = ctx.createLinearGradient(cx, baseY - R * 0.12, cx, baseY + R * 0.12);
+      bg.addColorStop(0, 'rgba(232, 241, 252, .95)');
+      bg.addColorStop(1, 'rgba(120, 140, 172, .95)');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY, R * 0.36, R * 0.085, 0, 0, TAU);
       ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, .55)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(cx, baseY - R * 0.012, R * 0.33, R * 0.07, 0, 0, TAU);
+      ctx.stroke();
     }
 
     function drawGlobe(w, h, R) {
@@ -1904,36 +1923,60 @@
 
       drawStand(w, h, R, false);
 
-      var g = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.32, R * 0.12, cx, cy, R);
-      g.addColorStop(0, 'rgba(92,160,235,.55)');
-      g.addColorStop(0.7, 'rgba(42,96,180,.5)');
-      g.addColorStop(1, 'rgba(18,48,110,.55)');
+      // 海洋
+      var g = ctx.createRadialGradient(cx - R * 0.34, cy - R * 0.38, R * 0.08, cx, cy, R * 1.02);
+      g.addColorStop(0, '#3a83d6');
+      g.addColorStop(0.55, '#2260ae');
+      g.addColorStop(1, '#0e2f63');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, TAU);
       ctx.fill();
 
-      // 陆地
-      for (var i = 0; i < LAND_DOTS.length; i++) {
-        var pr = project(LAND_DOTS[i], w, h, R);
-        if (pr.z > 0.08) continue;
-        ctx.globalAlpha = 0.2 + (-pr.z) * 0.45;
-        ctx.fillStyle = '#8fe6a8';
+      // 陆地：按深度分 3 档批量绘制，一次 fill 一批
+      var buckets = [[], [], []];
+      for (var i = 0; i < LAND_CELLS.length; i++) {
+        var pr = project(LAND_CELLS[i], w, h, R);
+        if (pr.z > 0.12) continue;
+        var t = Math.min(1, (-pr.z) / 1.0);
+        var bucket = t > 0.72 ? 2 : t > 0.35 ? 1 : 0;
+        buckets[bucket].push(pr);
+      }
+
+      var alphas = [0.42, 0.72, 1];
+      for (var b = 0; b < 3; b++) {
+        if (!buckets[b].length) continue;
+        ctx.globalAlpha = alphas[b];
+        ctx.fillStyle = '#7fd18f';
         ctx.beginPath();
-        ctx.arc(pr.x, pr.y, 1.8 * pr.s, 0, TAU);
+        for (var k = 0; k < buckets[b].length; k++) {
+          var p = buckets[b][k];
+          ctx.moveTo(p.x + R * 0.0165 * p.s, p.y);
+          ctx.arc(p.x, p.y, R * 0.0165 * p.s, 0, TAU);
+        }
         ctx.fill();
       }
       ctx.globalAlpha = 1;
 
-      drawGraticule(w, h, R);
+      // 经纬线（淡淡一层压在地图上）
+      drawGraticule(w, h, R, 'rgba(255,255,255,.17)', 'rgba(255,255,255,.06)');
 
-      var hg = ctx.createRadialGradient(cx - R * 0.4, cy - R * 0.45, 0, cx - R * 0.4, cy - R * 0.45, R * 0.9);
-      hg.addColorStop(0, 'rgba(255,255,255,.26)');
+      // 高光
+      var hg = ctx.createRadialGradient(cx - R * 0.42, cy - R * 0.46, 0, cx - R * 0.42, cy - R * 0.46, R * 0.85);
+      hg.addColorStop(0, 'rgba(255,255,255,.3)');
+      hg.addColorStop(0.55, 'rgba(255,255,255,.06)');
       hg.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = hg;
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, TAU);
       ctx.fill();
+
+      // 边缘冷光
+      ctx.strokeStyle = 'rgba(170, 210, 255, .5)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, TAU);
+      ctx.stroke();
 
       drawStand(w, h, R, true);
     }
@@ -1949,6 +1992,197 @@
       drawGraticule(w, h, R);
     }
 
+
+    /* ---------- 真实地球（WebGL 贴图球体） ---------- */
+    var glCanvas = document.getElementById('worldGl');
+    var earthGL = null;
+
+    (function initEarthGL() {
+      if (!glCanvas) return;
+      var gl = null;
+      try {
+        gl = glCanvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false }) ||
+             glCanvas.getContext('experimental-webgl');
+      } catch (e) {
+        gl = null;
+      }
+      if (!gl) return;
+
+      var VS = [
+        'attribute vec3 aPos;',
+        'attribute vec2 aUv;',
+        'uniform mat3 uRot;',
+        'uniform vec2 uScale;',
+        'varying vec2 vUv;',
+        'varying vec3 vN;',
+        'void main() {',
+        '  vec3 p = uRot * aPos;',
+        '  vN = p;',
+        '  vUv = aUv;',
+        '  float k = 1.0 / (1.0 + p.z * 0.16);',
+        '  gl_Position = vec4(p.xy * uScale * k, 0.0, 1.0);',
+        '}'
+      ].join('\n');
+
+      var FS = [
+        'precision mediump float;',
+        'uniform sampler2D uTex;',
+        'varying vec2 vUv;',
+        'varying vec3 vN;',
+        'void main() {',
+        '  if (vN.z < 0.0) discard;',
+        '  vec3 n = normalize(vN);',
+        '  vec3 L = normalize(vec3(-0.45, 0.5, 0.72));',
+        '  float diff = max(dot(n, L), 0.0);',
+        '  vec3 tex = texture2D(uTex, vUv).rgb;',
+        '  vec3 col = tex * (0.3 + 0.95 * diff);',
+        '  float rim = pow(1.0 - n.z, 3.0);',
+        '  col += vec3(0.32, 0.52, 0.95) * rim * 0.55;',
+        '  gl_FragColor = vec4(col, 1.0);',
+        '}'
+      ].join('\n');
+
+      function compile(type, src) {
+        var sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          return null;
+        }
+        return sh;
+      }
+
+      var vsh = compile(gl.VERTEX_SHADER, VS);
+      var fsh = compile(gl.FRAGMENT_SHADER, FS);
+      if (!vsh || !fsh) return;
+
+      var prog = gl.createProgram();
+      gl.attachShader(prog, vsh);
+      gl.attachShader(prog, fsh);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+
+      var aPos = gl.getAttribLocation(prog, 'aPos');
+      var aUv = gl.getAttribLocation(prog, 'aUv');
+      var uRot = gl.getUniformLocation(prog, 'uRot');
+      var uScale = gl.getUniformLocation(prog, 'uScale');
+      var uTex = gl.getUniformLocation(prog, 'uTex');
+
+      var SEG = 72;
+      var RING = 36;
+      var pos = [];
+      var uvs = [];
+      var idx = [];
+
+      for (var i = 0; i <= RING; i++) {
+        var v = i / RING;
+        var phi = v * Math.PI;
+        var y = Math.cos(phi);
+        var r = Math.sin(phi);
+        for (var j = 0; j <= SEG; j++) {
+          var u = j / SEG;
+          var theta = u * Math.PI * 2;
+          pos.push(r * Math.sin(theta), y, r * Math.cos(theta));
+          uvs.push(0.5 + theta / (Math.PI * 2), v);
+        }
+      }
+      for (i = 0; i < RING; i++) {
+        for (j = 0; j < SEG; j++) {
+          var a = i * (SEG + 1) + j;
+          var b = a + SEG + 1;
+          idx.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+
+      var bufPos = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+
+      var bufUv = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufUv);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uvs), gl.STATIC_DRAW);
+
+      var bufIdx = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufIdx);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+
+      var tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([10, 20, 40]));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+      var img = new Image();
+      img.onload = function () {
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+      };
+      img.src = 'assets/img/earth.jpg';
+
+      gl.useProgram(prog);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.clearColor(0, 0, 0, 0);
+
+      function resizeGL() {
+        var w = window.innerWidth;
+        var h = window.innerHeight;
+        var ww = Math.floor(w * dpr);
+        var hh = Math.floor(h * dpr);
+        if (glCanvas.width !== ww || glCanvas.height !== hh) {
+          glCanvas.width = ww;
+          glCanvas.height = hh;
+        }
+        gl.viewport(0, 0, ww, hh);
+      }
+
+      function rotMatrix(yaw, pitch) {
+        var cy = Math.cos(yaw);
+        var sy = Math.sin(yaw);
+        var cp = Math.cos(pitch);
+        var sp = Math.sin(pitch);
+        return new Float32Array([
+          cy, sp * sy, -cp * sy,
+          0, cp, sp,
+          sy, -sp * cy, cp * cy
+        ]);
+      }
+
+      earthGL = {
+        resize: resizeGL,
+        draw: function (yaw, pitch, R, w, h) {
+          resizeGL();
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.useProgram(prog);
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
+          gl.enableVertexAttribArray(aPos);
+          gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 0, 0);
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, bufUv);
+          gl.enableVertexAttribArray(aUv);
+          gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, 0, 0);
+
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufIdx);
+
+          gl.uniformMatrix3fv(uRot, false, rotMatrix(yaw, pitch));
+          gl.uniform2f(uScale, (R * 2) / w, (R * 2) / h);
+
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.uniform1i(uTex, 0);
+
+          gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+        }
+      };
+    })();
+
     /* ---------- 主循环 ---------- */
     function frame() {
       var w = window.innerWidth;
@@ -1959,8 +2193,14 @@
       zoom += (zoomTarget - zoom) * 0.14;
       var R = Math.min(w, h) * 0.31 * zoom;
 
+      var useGL = material === 'earth' && earthGL;
+      if (glCanvas) glCanvas.classList.toggle('is-on', !!useGL);
+
       if (material === 'glass') drawGlass(w, h, R);
-      else if (material === 'globe') drawGlobe(w, h, R);
+      else if (material === 'earth') {
+        if (useGL) earthGL.draw(rotY, rotX, R, w, h);
+        else drawGlobe(w, h, R);           // 没有 WebGL 时退回贴图点阵地球
+      }
       else if (material === 'wire') drawWire(w, h, R);
       else drawDots(w, h, R);
 

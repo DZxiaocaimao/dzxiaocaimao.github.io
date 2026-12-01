@@ -4649,6 +4649,19 @@ html.world-open { overflow: hidden; }
   display: block;
 }
 
+/* 真实地球（WebGL 画布） */
+.world-gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+.world-gl.is-on { opacity: 1; }
+
 /* 地球后的冷光 */
 .world::before {
   content: "";
