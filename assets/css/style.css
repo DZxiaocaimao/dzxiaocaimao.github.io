@@ -425,6 +425,32 @@ body { counter-reset: sec; }
   letter-spacing: -.03em;
   color: var(--ink);
 }
+.hero h1.hero-slogan {
+  font-size: clamp(2.2rem, 6vw, 5.2rem);
+  letter-spacing: -.02em;
+}
+
+/* 每个字像音符一样跳动 */
+.hero h1 .ch {
+  display: inline-block;
+  transform-origin: 50% 92%;
+  animation: hero-note-bounce 2.6s cubic-bezier(.42, 0, .52, 1) infinite;
+  animation-delay: calc(var(--i, 0) * .12s);
+  will-change: transform;
+}
+
+@keyframes hero-note-bounce {
+  0%, 58%, 100% { transform: translateY(0) scale(1, 1); }
+  10% { transform: translateY(-.22em) scale(1.04, 1.02); }
+  26% { transform: translateY(0) scale(1.02, .96); }
+  36% { transform: translateY(-.07em) scale(1.01, 1.01); }
+  46% { transform: translateY(0) scale(1, 1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero h1 .ch { animation: none; }
+}
+
 .hero h1 .mark {
   position: relative;
   display: inline-block;
