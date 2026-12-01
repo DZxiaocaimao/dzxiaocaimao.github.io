@@ -431,23 +431,94 @@
     /* ---------- 点击气泡看大图 ---------- */
     var lastFocus = null;
 
-    function openModal(index) {
-      var bubble = bubbles[index];
-      if (!bubble) return;
-      if (!modal && !grabModal()) return;
+    var currentIndex = -1;
+    var busy = false;
 
+    function rectOf(el) {
+      var r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    }
+
+    function makeFlyer(src, rect, radius) {
+      var el = document.createElement('div');
+      el.className = 'life-flyer';
+      el.style.backgroundImage = 'url("' + src + '")';
+      el.style.left = rect.left + 'px';
+      el.style.top = rect.top + 'px';
+      el.style.width = rect.width + 'px';
+      el.style.height = rect.height + 'px';
+      el.style.borderRadius = radius + 'px';
+      document.body.appendChild(el);
+      return el;
+    }
+
+    function flyTo(el, from, to, duration, easing) {
+      var a = el.animate([
+        {
+          left: from.left + 'px',
+          top: from.top + 'px',
+          width: from.width + 'px',
+          height: from.height + 'px',
+          borderRadius: from.radius + 'px',
+          opacity: from.opacity
+        },
+        {
+          left: to.left + 'px',
+          top: to.top + 'px',
+          width: to.width + 'px',
+          height: to.height + 'px',
+          borderRadius: to.radius + 'px',
+          opacity: to.opacity
+        }
+      ], { duration: duration, easing: easing, fill: 'forwards' });
+      return a.finished.then(function () { a.cancel(); });
+    }
+
+    /* 气泡被戳破 */
+    function burstAt(rect) {
+      if (reduceMotion) return;
+
+      var cx = rect.left + rect.width / 2;
+      var cy = rect.top + rect.height / 2;
+
+      var ring = document.createElement('div');
+      ring.className = 'life-burst';
+      ring.style.left = cx + 'px';
+      ring.style.top = cy + 'px';
+      ring.style.width = rect.width + 'px';
+      ring.style.height = rect.height + 'px';
+      ring.style.marginLeft = (-rect.width / 2) + 'px';
+      ring.style.marginTop = (-rect.height / 2) + 'px';
+      document.body.appendChild(ring);
+      window.setTimeout(function () { ring.remove(); }, 640);
+
+      for (var k = 0; k < 10; k++) {
+        var spark = document.createElement('i');
+        spark.className = 'life-spark';
+        var ang = (k / 10) * Math.PI * 2 + Math.random() * 0.4;
+        var dist = rect.width * (0.45 + Math.random() * 0.5);
+        spark.style.left = cx + 'px';
+        spark.style.top = cy + 'px';
+        spark.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+        spark.style.setProperty('--dy', (Math.sin(ang) * dist).toFixed(1) + 'px');
+        document.body.appendChild(spark);
+        window.setTimeout((function (node) {
+          return function () { node.remove(); };
+        })(spark), 700);
+      }
+    }
+
+    function fillModal(index) {
+      var bubble = bubbles[index];
       var modalImg = document.getElementById('lifeModalImg');
       var modalTitle = document.getElementById('lifeModalTitle');
       var modalIdx = document.getElementById('lifeModalIdx');
       var modalNote = document.getElementById('lifeModalNote');
-      var modalClose = document.getElementById('lifeModalClose');
 
       var img = bubble.querySelector('img');
       var cap = bubble.querySelector('figcaption');
       var title = cap ? cap.textContent.replace(/^\s*\d+\s*/, '').trim() : '';
       var alt = img ? (img.getAttribute('alt') || '') : '';
-
-      lastFocus = document.activeElement;
 
       if (modalImg) {
         modalImg.src = img ? img.getAttribute('src') : '';
@@ -457,23 +528,151 @@
       if (modalIdx) modalIdx.textContent = pad(index + 1) + ' / ' + pad(bubbles.length);
       if (modalNote) modalNote.textContent = alt.replace(/刘鹏程/g, '').replace(/^[\s，,、]+/, '');
 
+      return modalImg;
+    }
+
+    function openModal(index) {
+      if (busy) return;
+      var bubble = bubbles[index];
+      if (!bubble) return;
+      if (!modal && !grabModal()) return;
+
+      busy = true;
+      currentIndex = index;
+      lastFocus = document.activeElement;
+
+      var r0 = rectOf(bubble);
+      burstAt(r0);
+      bubble.classList.add('is-popping');
+
+      var modalImg = fillModal(index);
       modal.hidden = false;
+      modal.classList.remove('is-on', 'is-meta');
+      modal.classList.add('is-loading');
       document.documentElement.classList.add('life-modal-open');
       window.requestAnimationFrame(function () { modal.classList.add('is-on'); });
+
+      var src = modalImg ? modalImg.getAttribute('src') : '';
+
+      var finishOpen = function () {
+        var target = modalImg ? rectOf(modalImg) : null;
+        if (!target || reduceMotion || typeof document.body.animate !== 'function') {
+          modal.classList.remove('is-loading');
+          modal.classList.add('is-meta');
+          bubble.classList.remove('is-popping');
+          busy = false;
+          return;
+        }
+
+        var flyer = makeFlyer(src, r0, r0.width / 2);
+        flyer.style.opacity = '0.6';
+
+        flyTo(flyer,
+          { left: r0.left, top: r0.top, width: r0.width, height: r0.height, radius: r0.width / 2, opacity: 0.65 },
+          { left: target.left, top: target.top, width: target.width, height: target.height, radius: 18, opacity: 1 },
+          620, 'cubic-bezier(.22, .8, .28, 1)'
+        ).then(function () {
+          flyer.remove();
+          modal.classList.remove('is-loading');
+          window.requestAnimationFrame(function () {
+            modal.classList.add('is-meta');
+            // 气泡保持隐藏，等关闭时由飞回来的那个接上
+            busy = false;
+          });
+        });
+      };
+
+      if (modalImg && (!modalImg.complete || !modalImg.naturalWidth)) {
+        var done = false;
+        var once = function () {
+          if (done) return;
+          done = true;
+          finishOpen();
+        };
+        modalImg.addEventListener('load', once, { once: true });
+        modalImg.addEventListener('error', once, { once: true });
+        window.setTimeout(once, 1200);
+      } else {
+        window.requestAnimationFrame(finishOpen);
+      }
+
+      var modalClose = document.getElementById('lifeModalClose');
       if (modalClose) modalClose.focus({ preventScroll: true });
     }
 
     function closeModal() {
       if (!modal && !grabModal()) return;
       if (modal.hidden) return;
+      if (busy) return;
+
+      var bubble = bubbles[currentIndex] || null;
       var modalImg = document.getElementById('lifeModalImg');
+      var vh = window.innerHeight;
+
+      modal.classList.remove('is-meta');
       modal.classList.remove('is-on');
       document.documentElement.classList.remove('life-modal-open');
-      window.setTimeout(function () {
+
+      var finish = function () {
         modal.hidden = true;
+        modal.classList.remove('is-loading');
         if (modalImg) modalImg.removeAttribute('src');
+        if (bubble) bubble.classList.remove('is-popping');
         if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
-      }, 300);
+        busy = false;
+      };
+
+      if (!bubble || !modalImg || reduceMotion || typeof document.body.animate !== 'function') {
+        window.setTimeout(finish, 260);
+        return;
+      }
+
+      busy = true;
+      var target = rectOf(modalImg);
+      var dest = rectOf(bubble);
+      var src = modalImg.getAttribute('src');
+
+      var flyer = makeFlyer(src, target, 18);
+
+      // 1) 先缩小、往下沉出屏幕
+      flyTo(flyer,
+        { left: target.left, top: target.top, width: target.width, height: target.height, radius: 18, opacity: 1 },
+        {
+          left: target.left + target.width / 2 - 8,
+          top: vh + 60,
+          width: 16,
+          height: 16,
+          radius: 8,
+          opacity: 0
+        },
+        360, 'cubic-bezier(.4, 0, .75, 1)'
+      ).then(function () {
+        // 2) 再从屏幕底部升起，回到气泡原来的位置
+        var smallW = dest.width * 0.42;
+        var smallH = dest.height * 0.42;
+        return flyTo(flyer,
+          {
+            left: dest.left + (dest.width - smallW) / 2,
+            top: vh + smallH * 0.4,
+            width: smallW,
+            height: smallH,
+            radius: smallW / 2,
+            opacity: 0
+          },
+          {
+            left: dest.left,
+            top: dest.top,
+            width: dest.width,
+            height: dest.height,
+            radius: dest.width / 2,
+            opacity: 1
+          },
+          480, 'cubic-bezier(.2, .95, .3, 1.12)'
+        );
+      }).then(function () {
+        flyer.remove();
+        finish();
+      });
     }
 
     bubbles.forEach(function (b, i) {

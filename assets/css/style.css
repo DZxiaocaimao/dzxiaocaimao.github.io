@@ -5110,6 +5110,7 @@ html.world-open { overflow: hidden; }
   position: relative;
   width: auto;
   max-width: min(940px, 100%);
+  transition: opacity .16s ease;
   max-height: calc(100vh - 2 * clamp(14px, 3vw, 40px));
   display: flex;
   flex-direction: column;
@@ -5118,14 +5119,13 @@ html.world-open { overflow: hidden; }
   background: var(--surface);
   box-shadow: var(--shadow-lg);
   opacity: 0;
-  transform: translateY(14px) scale(.97);
-  transition: opacity .35s ease, transform .35s cubic-bezier(.2, .8, .3, 1);
 }
 
 .life-modal.is-on .life-modal-card {
   opacity: 1;
-  transform: none;
 }
+
+.life-modal.is-loading .life-modal-card { opacity: 0; }
 
 .life-modal-media {
   background: #0B1512;
@@ -5148,6 +5148,18 @@ html.world-open { overflow: hidden; }
 .life-modal-meta {
   padding: 18px clamp(18px, 2.4vw, 28px) 22px;
   border-top: 1px solid var(--line);
+}
+
+.life-modal.is-meta .life-modal-meta > * {
+  animation: life-meta-in .5s cubic-bezier(.2, .8, .3, 1) both;
+}
+.life-modal.is-meta .life-modal-idx { animation-delay: .04s; }
+.life-modal.is-meta .life-modal-meta h3 { animation-delay: .12s; }
+.life-modal.is-meta .life-modal-note { animation-delay: .2s; }
+
+@keyframes life-meta-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
 }
 
 .life-modal-idx {
@@ -5210,4 +5222,61 @@ html.life-modal-open { overflow: hidden; }
   .bubble, .bubble-orb, .life-dots i, .life-cubes i { animation: none !important; }
   .bubble { opacity: 1; transform: none; }
   .life-bubbles { opacity: 1; }
+}
+
+
+/* 气泡 → 大图：飞的这一块 */
+.life-flyer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 330;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+  pointer-events: none;
+  box-shadow: 0 26px 60px -22px rgba(8, 30, 18, .55);
+  will-change: left, top, width, height, border-radius, opacity;
+}
+
+/* 气泡被戳破：一圈扩散的白边 */
+.life-burst {
+  position: fixed;
+  z-index: 331;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .85);
+  transform-origin: 50% 50%;
+  animation: life-burst .58s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+
+@keyframes life-burst {
+  0% { transform: scale(.85); opacity: .95; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+
+/* 飞溅的小水珠 */
+.life-spark {
+  position: fixed;
+  z-index: 331;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #ffffff;
+  pointer-events: none;
+  animation: life-spark .58s cubic-bezier(.15, .7, .3, 1) forwards;
+}
+
+@keyframes life-spark {
+  0% { transform: translate(0, 0) scale(1); opacity: .95; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; }
+}
+
+/* 正在飞回/飞出的那个气泡先藏起来 */
+.bubble.is-popping { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .life-flyer, .life-burst, .life-spark { display: none !important; }
+  .life-modal.is-meta .life-modal-meta > * { animation: none !important; }
 }
