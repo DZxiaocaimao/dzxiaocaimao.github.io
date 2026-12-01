@@ -1579,7 +1579,7 @@
   }
 })();
 
-  /* ---------- 🌍 world：页面最顶端继续向上滑进入 ---------- */
+    /* ---------- 🌍 world：页面最顶端继续向上滑进入 ---------- */
   (function initWorld() {
     var overlay = document.getElementById('world');
     if (!overlay) return;
@@ -1591,33 +1591,115 @@
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var OPEN_THRESHOLD = 900;    // 滚轮累计行程（调高，防误触）
     var TOUCH_THRESHOLD = 220;   // 触摸下拉距离
+    var TAU = Math.PI * 2;
 
     var open = false;
     var raf = 0;
-    var angle = 0;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
-    var pts = [];
     var stars = [];
     var openedAt = 0;
     var zoom = 1;
     var zoomTarget = 1;
     var glowOn = false;
 
-    function buildPoints() {
-      var N = window.innerWidth < 640 ? 620 : 980;
-      pts = [];
+    var rotY = 0;
+    var rotX = -0.42;
+    var dragging = false;
+    var lastX = 0;
+    var lastY = 0;
+
+    /* ---------- 材质：浮点 / 玻璃 / 地球仪 / 线框 ---------- */
+    var MATERIALS = ['dots', 'glass', 'globe', 'wire'];
+    var MATERIAL_LABEL = { dots: '浮点', glass: '玻璃', globe: '地球仪', wire: '线框' };
+    var material = 'dots';
+    var materialBtn = document.getElementById('worldMatBtn');
+    var materialText = materialBtn ? materialBtn.querySelector('.world-mat-text') : null;
+
+    /* 玻璃材质里可以放的照片：在 index.html 里给 window.WORLD_GLASS_PHOTOS 赋值 */
+    var glassPhotos = [];
+    (function loadGlassPhotos() {
+      var list = window.WORLD_GLASS_PHOTOS;
+      if (!list || !list.length) return;
+      for (var i = 0; i < list.length; i++) {
+        (function (src) {
+          var img = new Image();
+          img.onload = function () { glassPhotos.push(img); };
+          img.src = src;
+        })(list[i]);
+      }
+    })();
+
+    // 球面锚点（斐波那契分布）
+    var ANCHORS = [];
+    (function () {
+      var N = 1100;
       for (var i = 0; i < N; i++) {
         var y = 1 - (i + 0.5) * 2 / N;
         var r = Math.sqrt(Math.max(0, 1 - y * y));
         var t = Math.PI * (1 + Math.sqrt(5)) * i;
-        pts.push([Math.cos(t) * r, y, Math.sin(t) * r]);
+        ANCHORS.push([Math.cos(t) * r, y, Math.sin(t) * r]);
       }
+    })();
+
+    // 照片在球面上的锚点：按照片数量均匀分布
+    function photoAnchor(i, n) {
+      var y = 1 - (i + 0.5) * 2 / n;
+      var r = Math.sqrt(Math.max(0, 1 - y * y));
+      var t = Math.PI * (1 + Math.sqrt(5)) * i;
+      return [Math.cos(t) * r, y, Math.sin(t) * r];
+    }
+
+    // 粗略的陆地范围：纬度起、止，经度起、止，点数
+    var LAND_BOXES = [
+      [15, 70, -160, -60, 80],
+      [-55, 12, -80, -35, 46],
+      [36, 70, -10, 40, 36],
+      [-35, 35, -18, 50, 62],
+      [5, 75, 40, 140, 96],
+      [-10, 20, 95, 140, 28],
+      [-40, -10, 110, 155, 30],
+      [-82, -64, -180, 180, 26]
+    ];
+
+    var LAND_DOTS = [];
+    (function () {
+      var seed = 20261201;
+      function rnd() {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        return seed / 2147483648;
+      }
+      for (var b = 0; b < LAND_BOXES.length; b++) {
+        var box = LAND_BOXES[b];
+        for (var i = 0; i < box[4]; i++) {
+          var lat = box[0] + rnd() * (box[1] - box[0]);
+          var lon = box[2] + rnd() * (box[3] - box[2]);
+          LAND_DOTS.push(ll(lat, lon));
+        }
+      }
+    })();
+
+    function ll(latDeg, lonDeg) {
+      var a = latDeg * Math.PI / 180;
+      var b = lonDeg * Math.PI / 180;
+      return [Math.cos(a) * Math.sin(b), Math.sin(a), Math.cos(a) * Math.cos(b)];
+    }
+
+    function project(v, w, h, R) {
+      var cy = Math.cos(rotY);
+      var sy = Math.sin(rotY);
+      var x1 = v[0] * cy + v[2] * sy;
+      var z1 = -v[0] * sy + v[2] * cy;
+      var cx = Math.cos(rotX);
+      var sx = Math.sin(rotX);
+      var y2 = v[1] * cx - z1 * sx;
+      var z2 = v[1] * sx + z1 * cx;
+      var persp = 1 / (1 + z2 * 0.34);
+      return { x: w / 2 + x1 * R * persp, y: h / 2 + y2 * R * persp, z: z2, s: persp };
     }
 
     function buildStars() {
       stars = [];
-      var n = 150;
-      for (var i = 0; i < n; i++) {
+      for (var i = 0; i < 150; i++) {
         stars.push({
           x: Math.random(),
           y: Math.random(),
@@ -1634,53 +1716,272 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
+    /* ---------- 画星星 ---------- */
+    function drawStars(w, h) {
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        ctx.globalAlpha = s.a;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.r, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    /* ---------- 材质 1：白色浮点 ---------- */
+    function drawDots(w, h, R) {
+      for (var i = 0; i < ANCHORS.length; i++) {
+        var pr = project(ANCHORS[i], w, h, R);
+        var front = pr.z < 0;
+        ctx.globalAlpha = front ? 1 : 0.14;
+        ctx.fillStyle = front ? '#ffffff' : '#9fc4ff';
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, (front ? 1.95 : 1.05) * pr.s, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    /* ---------- 材质 2：玻璃（可放照片） ---------- */
+    function roundRectPath(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawCover(img, x, y, w, h) {
+      var iw = img.naturalWidth || img.width;
+      var ih = img.naturalHeight || img.height;
+      if (!iw || !ih) return;
+      var scale = Math.max(w / iw, h / ih);
+      var sw = w / scale;
+      var sh = h / scale;
+      ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
+    }
+
+    function drawGlassPhotos(w, h, R) {
+      if (!glassPhotos.length) return;
+      var n = glassPhotos.length;
+      for (var i = 0; i < n; i++) {
+        var pr = project(photoAnchor(i, n), w, h, R * 0.9);
+        if (pr.z > -0.08) continue;                     // 只画朝向观众的
+        var depth = Math.min(1, (-pr.z));
+        var size = R * 0.3 * pr.s * (0.82 + depth * 0.35);
+        var alpha = 0.3 + depth * 0.7;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate((i % 5 - 2) * 0.05);
+        ctx.save();
+        roundRectPath(-size / 2, -size / 2, size, size, size * 0.14);
+        ctx.clip();
+        drawCover(glassPhotos[i], -size / 2, -size / 2, size, size);
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(255,255,255,.75)';
+        ctx.lineWidth = 1.2;
+        roundRectPath(-size / 2, -size / 2, size, size, size * 0.14);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawGlass(w, h, R) {
+      var cx = w / 2;
+      var cy = h / 2;
+
+      var g = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.08, cx, cy, R * 1.02);
+      g.addColorStop(0, 'rgba(255,255,255,.24)');
+      g.addColorStop(0.5, 'rgba(150,205,255,.1)');
+      g.addColorStop(1, 'rgba(110,165,255,.035)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, TAU);
+      ctx.fill();
+
+      drawGlassPhotos(w, h, R);
+
+      // 边缘高光
+      ctx.strokeStyle = 'rgba(200,232,255,.5)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, TAU);
+      ctx.stroke();
+
+      // 顶部反光
+      var hg = ctx.createRadialGradient(cx - R * 0.42, cy - R * 0.46, 0, cx - R * 0.42, cy - R * 0.46, R * 0.62);
+      hg.addColorStop(0, 'rgba(255,255,255,.5)');
+      hg.addColorStop(0.6, 'rgba(255,255,255,.08)');
+      hg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, TAU);
+      ctx.fill();
+    }
+
+    /* ---------- 材质 3 / 4：经纬网格（地球仪 / 线框） ---------- */
+    function strokeSegs(segs, color) {
+      if (!segs.length) return;
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      for (var i = 0; i < segs.length; i++) {
+        ctx.moveTo(segs[i][0].x, segs[i][0].y);
+        ctx.lineTo(segs[i][1].x, segs[i][1].y);
+      }
+      ctx.stroke();
+    }
+
+    function drawGraticule(w, h, R) {
+      var front = [];
+      var back = [];
+      var lat;
+      var lon;
+      var prev;
+      var p;
+
+      function push(a, b) {
+        var z = (a.z + b.z) / 2;
+        (z < 0 ? front : back).push([a, b]);
+      }
+
+      for (lon = 0; lon < 360; lon += 30) {
+        prev = null;
+        for (lat = -90; lat <= 90; lat += 5) {
+          p = project(ll(lat, lon), w, h, R);
+          if (prev) push(prev, p);
+          prev = p;
+        }
+      }
+      for (lat = -60; lat <= 60; lat += 30) {
+        prev = null;
+        for (lon = 0; lon <= 360; lon += 5) {
+          p = project(ll(lat, lon), w, h, R);
+          if (prev) push(prev, p);
+          prev = p;
+        }
+      }
+
+      ctx.lineWidth = 1;
+      strokeSegs(front, 'rgba(220,238,255,.45)');
+      strokeSegs(back, 'rgba(220,238,255,.1)');
+    }
+
+    function drawStand(w, h, R, front) {
+      var cx = w / 2;
+      var cy = h / 2;
+
+      if (!front) {
+        ctx.strokeStyle = 'rgba(200,222,255,.26)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, R * 1.14, R * 1.14, -0.32, 0, TAU);
+        ctx.stroke();
+        return;
+      }
+
+      var by = cy + R * 1.17;
+      ctx.strokeStyle = 'rgba(190,215,255,.34)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + R * 0.98);
+      ctx.lineTo(cx, by);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(190,215,255,.22)';
+      ctx.beginPath();
+      ctx.ellipse(cx, by, R * 0.38, R * 0.085, 0, 0, TAU);
+      ctx.fill();
+    }
+
+    function drawGlobe(w, h, R) {
+      var cx = w / 2;
+      var cy = h / 2;
+
+      drawStand(w, h, R, false);
+
+      var g = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.32, R * 0.12, cx, cy, R);
+      g.addColorStop(0, 'rgba(92,160,235,.55)');
+      g.addColorStop(0.7, 'rgba(42,96,180,.5)');
+      g.addColorStop(1, 'rgba(18,48,110,.55)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, TAU);
+      ctx.fill();
+
+      // 陆地
+      for (var i = 0; i < LAND_DOTS.length; i++) {
+        var pr = project(LAND_DOTS[i], w, h, R);
+        if (pr.z > 0.08) continue;
+        ctx.globalAlpha = 0.2 + (-pr.z) * 0.45;
+        ctx.fillStyle = '#8fe6a8';
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, 1.8 * pr.s, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      drawGraticule(w, h, R);
+
+      var hg = ctx.createRadialGradient(cx - R * 0.4, cy - R * 0.45, 0, cx - R * 0.4, cy - R * 0.45, R * 0.9);
+      hg.addColorStop(0, 'rgba(255,255,255,.26)');
+      hg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, TAU);
+      ctx.fill();
+
+      drawStand(w, h, R, true);
+    }
+
+    function drawWire(w, h, R) {
+      var cx = w / 2;
+      var cy = h / 2;
+      ctx.strokeStyle = 'rgba(200,230,255,.4)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, TAU);
+      ctx.stroke();
+      drawGraticule(w, h, R);
+    }
+
+    /* ---------- 主循环 ---------- */
     function frame() {
       var w = window.innerWidth;
       var h = window.innerHeight;
       ctx.clearRect(0, 0, w, h);
+      drawStars(w, h);
 
-      // 背景星点
-      for (var sIdx = 0; sIdx < stars.length; sIdx++) {
-        var sp = stars[sIdx];
-        ctx.globalAlpha = sp.a;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(sp.x * w, sp.y * h, sp.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-
-      var cx = w / 2;
-      var cy = h / 2;
       zoom += (zoomTarget - zoom) * 0.14;
       var R = Math.min(w, h) * 0.31 * zoom;
-      var ca = Math.cos(angle);
-      var sa = Math.sin(angle);
-      var tilt = -0.4;
-      var ct = Math.cos(tilt);
-      var st = Math.sin(tilt);
 
-      for (var i = 0; i < pts.length; i++) {
-        var p = pts[i];
-        var x = p[0] * ca + p[2] * sa;
-        var z = -p[0] * sa + p[2] * ca;
-        var y = p[1];
-        var y2 = y * ct - z * st;
-        var z2 = y * st + z * ct;
-        var persp = 1 / (1 + z2 * 0.3);
-        var sx = cx + x * R * persp;
-        var sy = cy + y2 * R * persp;
-        var front = z2 < 0;
-        ctx.globalAlpha = front ? 1 : 0.14;
-        ctx.fillStyle = front ? '#ffffff' : '#9fc4ff';
-        ctx.beginPath();
-        ctx.arc(sx, sy, (front ? 1.95 : 1.05) * persp, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
+      if (material === 'glass') drawGlass(w, h, R);
+      else if (material === 'globe') drawGlobe(w, h, R);
+      else if (material === 'wire') drawWire(w, h, R);
+      else drawDots(w, h, R);
 
-      if (!reduce) angle += 0.0042;
+      if (!reduce && !dragging) rotY += 0.0042;
       raf = window.requestAnimationFrame(frame);
+    }
+
+    /* ---------- 开关 / 交互 ---------- */
+    function setMaterial(name) {
+      material = name;
+      var label = MATERIAL_LABEL[name] || name;
+      if (materialText) materialText.textContent = '材质 · ' + label;
+      if (materialBtn) materialBtn.setAttribute('aria-label', '切换地球材质，当前 ' + label);
+    }
+
+    if (materialBtn) {
+      materialBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var i = MATERIALS.indexOf(material);
+        setMaterial(MATERIALS[(i + 1) % MATERIALS.length]);
+      });
     }
 
     function openWorld() {
@@ -1690,10 +1991,10 @@
       overlay.hidden = false;
       document.documentElement.classList.add('world-open');
       setGlow(false);
+      setMaterial(material);
       zoom = 1;
       zoomTarget = 1;
       resize();
-      buildPoints();
       buildStars();
       if (!raf) raf = window.requestAnimationFrame(frame);
       window.requestAnimationFrame(function () { overlay.classList.add('is-on'); });
@@ -1741,6 +2042,36 @@
       zoomTarget = Math.min(2.6, Math.max(0.55, zoomTarget * step));
     }, { passive: false });
 
+    /* 按住鼠标中键拖动旋转 */
+    overlay.addEventListener('mousedown', function (e) {
+      if (e.button !== 1) return;
+      e.preventDefault();
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      overlay.classList.add('is-dragging');
+    });
+
+    window.addEventListener('mousemove', function (e) {
+      if (!dragging) return;
+      var dx = e.clientX - lastX;
+      var dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      rotY += dx * 0.007;
+      rotX = Math.max(-1.3, Math.min(1.3, rotX + dy * 0.006));
+    });
+
+    window.addEventListener('mouseup', function (e) {
+      if (e.button !== 1) return;
+      dragging = false;
+      overlay.classList.remove('is-dragging');
+    });
+
+    overlay.addEventListener('auxclick', function (e) {
+      if (e.button === 1) e.preventDefault();
+    });
+
     var closeBtn = document.getElementById('worldClose');
     if (closeBtn) {
       closeBtn.addEventListener('click', function (e) {
@@ -1756,7 +2087,7 @@
     window.addEventListener('resize', function () {
       if (open) {
         resize();
-        buildPoints();
+        buildStars();
       }
     });
 

@@ -24,7 +24,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261201b">
+<link rel="stylesheet" href="assets/css/style.css?v=20261201d">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -1377,9 +1377,26 @@
     <span class="world-glow-dot" aria-hidden="true"></span>
     <span class="world-glow-text">灯带 关</span>
   </button>
-  <p class="world-hint">滚轮缩放 · 点击任意处或按 Esc 返回</p>
+  <button type="button" class="world-mat-btn" id="worldMatBtn" aria-label="切换地球材质">
+    <span class="world-mat-dot" aria-hidden="true"></span>
+    <span class="world-mat-text">材质 · 浮点</span>
+  </button>
+  <p class="world-hint">滚轮缩放 · 按住鼠标中键拖动旋转 · 点击任意处或按 Esc 返回</p>
 </div>
 
-<script src="assets/js/main.js?v=20261130u"></script>
+<script>
+  /* 🖼 玻璃地球：把照片地址填进这个数组（本地相对路径或外链都行），
+     切到「玻璃」材质，照片就会浮在玻璃球里跟着转。
+     例：
+       window.WORLD_GLASS_PHOTOS = [
+         'assets/img/photos/home.jpg',
+         'assets/img/photos/library.jpg'
+       ]; */
+  window.WORLD_GLASS_PHOTOS = [
+    // 'assets/img/photos/home.jpg',
+    // 'assets/img/photos/library.jpg',
+  ];
+</script>
+<script src="assets/js/main.js?v=20261201d"></script>
 </body>
 </html>

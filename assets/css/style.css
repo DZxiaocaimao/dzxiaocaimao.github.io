@@ -4755,6 +4755,42 @@ html.world-open { overflow: hidden; }
   box-shadow: 0 0 10px rgba(255, 90, 180, .85), 0 0 18px rgba(60, 200, 255, .6);
 }
 
+/* 材质切换按钮（在灯带按钮上方） */
+.world-mat-btn {
+  position: absolute;
+  left: clamp(14px, 3vw, 26px);
+  bottom: calc(clamp(16px, 3.4vh, 32px) + 46px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px 9px 11px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .6);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .14em;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, color .2s;
+}
+.world-mat-btn:hover {
+  background: rgba(255, 255, 255, .13);
+  border-color: rgba(255, 255, 255, .45);
+  color: #fff;
+}
+.world-mat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #9fd4ff, #ffffff);
+  box-shadow: 0 0 10px rgba(160, 210, 255, .7);
+}
+
+/* 中键拖动时不要选中文字 */
+.world.is-dragging { cursor: grabbing; user-select: none; }
+
+
 .world-kicker {
   position: absolute;
   top: clamp(22px, 4vh, 40px);
