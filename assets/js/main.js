@@ -346,7 +346,38 @@
       return n < 10 ? '0' + n : '' + n;
     }
 
+    // 等照片都解码完再露面，避免气泡里先出现空白圆
+    function whenImagesReady(done) {
+      var imgs = Array.prototype.slice.call(field.querySelectorAll('img'));
+      var pending = 0;
+      var finished = false;
+
+      function finish() {
+        if (finished) return;
+        finished = true;
+        done();
+      }
+
+      imgs.forEach(function (img) {
+        if (img.complete && img.naturalWidth) return;
+        pending++;
+        var doneOne = function () {
+          pending--;
+          if (pending <= 0) finish();
+        };
+        img.addEventListener('load', doneOne);
+        img.addEventListener('error', doneOne);
+      });
+
+      if (pending === 0) { finish(); return; }
+      window.setTimeout(finish, 1800);
+    }
+
     function showBubbles() {
+      whenImagesReady(revealBubbles);
+    }
+
+    function revealBubbles() {
       stage.classList.add('is-ready');
       bubbles.forEach(function (b, i) {
         b.style.setProperty('--d', (0.1 + i * 0.07).toFixed(2) + 's');
