@@ -3994,7 +3994,6 @@ html.bd-open { overflow: hidden; }
   z-index: -1;
   pointer-events: none;
   background: radial-gradient(58% 58% at 50% 50%, rgba(58, 12, 43, .42), transparent 72%);
-  filter: blur(20px);
 }
 
 .bd-kicker {
@@ -4031,6 +4030,10 @@ html.bd-open { overflow: hidden; }
 }
 
 .bd-number {
+  /* 单独提一层合成层：background-clip:text 在移动端反复重绘会闪 */
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
   margin: 4px 0 0;
   display: flex;
   align-items: baseline;
@@ -4047,7 +4050,7 @@ html.bd-open { overflow: hidden; }
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 10px 46px rgba(255, 150, 80, .45));
+  text-shadow: 0 10px 46px rgba(255, 150, 80, .45);
 }
 .bd-number i {
   font-style: normal;
@@ -4162,8 +4165,7 @@ html.bd-open { overflow: hidden; }
   font-weight: 700;
   letter-spacing: .01em;
   transform: rotate(-3.4deg);
-  filter: drop-shadow(0 10px 24px rgba(74, 22, 32, .42));
-  text-shadow: 2px 3px 0 rgba(126, 54, 44, .3);
+  text-shadow: 2px 3px 0 rgba(126, 54, 44, .3), 0 10px 24px rgba(74, 22, 32, .42);
 }
 .bd-style-hand .bd-number i {
   font-family: "Segoe Script", "Kaiti SC", "STKaiti", "KaiTi", "楷体", cursive;
@@ -4224,7 +4226,6 @@ html.bd-open { overflow: hidden; }
     11px 11px 0 #B45832, 12px 12px 0 #B45832,
     14px 18px 30px rgba(80, 26, 30, .34);
   transform: perspective(760px) rotateX(7deg) rotateY(-7deg);
-  filter: drop-shadow(0 16px 26px rgba(80, 26, 30, .22));
 }
 .bd-style-3d .bd-number i {
   text-shadow: 3px 4px 0 #C66C3A, 5px 7px 14px rgba(80, 26, 30, .3);
@@ -4268,7 +4269,6 @@ html.bd-open { overflow: hidden; }
   -webkit-text-stroke: 4.5px #FFF6E2;
   text-shadow: none;
   paint-order: stroke fill;
-  filter: drop-shadow(0 8px 20px rgba(86, 28, 32, .38));
 }
 .bd-style-outline .bd-number i {
   color: transparent;
@@ -4293,9 +4293,8 @@ html.bd-open { overflow: hidden; }
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
-  text-shadow: none;
   animation: bd-metal-sheen 5.5s ease-in-out infinite;
-  filter: drop-shadow(0 10px 22px rgba(70, 42, 20, .4));
+  text-shadow: 0 10px 22px rgba(70, 42, 20, .4);
 }
 @keyframes bd-metal-sheen {
   0%, 100% { background-position: 0 0, 0% 0; }
@@ -4879,6 +4878,18 @@ html.world-open { overflow: hidden; }
   background: rgba(255, 255, 255, .16);
   border-color: rgba(255, 255, 255, .55);
   color: #fff;
+}
+
+
+/* 移动端：数字闪烁的常见诱因都压掉 */
+@media (max-width: 820px) {
+  .bd-style-metal .bd-number span { animation: none; }
+
+  .bd-number span {
+    text-shadow: 0 6px 24px rgba(255, 150, 80, .38);
+    -webkit-font-smoothing: antialiased;
+  }
+
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -521,7 +521,9 @@
       var alt = img ? (img.getAttribute('alt') || '') : '';
 
       if (modalImg) {
-        modalImg.src = img ? img.getAttribute('src') : '';
+        // 气泡里是缩略图，弹窗用原图
+        var full = img ? (img.getAttribute('data-full') || img.getAttribute('src')) : '';
+        modalImg.src = full;
         modalImg.alt = alt;
       }
       if (modalTitle) modalTitle.textContent = title;
