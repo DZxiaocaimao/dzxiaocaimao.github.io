@@ -1786,33 +1786,121 @@
       var cx = w / 2;
       var cy = h / 2;
 
-      var g = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.08, cx, cy, R * 1.02);
-      g.addColorStop(0, 'rgba(255,255,255,.24)');
-      g.addColorStop(0.5, 'rgba(150,205,255,.1)');
-      g.addColorStop(1, 'rgba(110,165,255,.035)');
-      ctx.fillStyle = g;
+      ctx.save();
+
+      // ---- 球体内部（裁剪在圆里） ----
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, TAU);
+      ctx.clip();
+
+      // 玻璃本体：极淡的青蓝色，越靠边越亮
+      var body = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.3, R * 0.05, cx, cy, R);
+      body.addColorStop(0, 'rgba(210, 242, 255, .06)');
+      body.addColorStop(0.55, 'rgba(120, 180, 245, .028)');
+      body.addColorStop(0.86, 'rgba(120, 180, 245, .07)');
+      body.addColorStop(1, 'rgba(190, 230, 255, .22)');
+      ctx.fillStyle = body;
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, TAU);
       ctx.fill();
 
+      // 折射的星空：放大 + 上下镜像，像透过玻璃球看出去
+      for (var i = 0; i < stars.length; i++) {
+        var st = stars[i];
+        var sx = (st.x * w - cx) * 1.55;
+        var sy = (st.y * h - cy) * 1.55;
+        var px = cx + sx;
+        var py = cy - sy;
+        var dx = px - cx;
+        var dy = py - cy;
+        if (dx * dx + dy * dy > R * R * 0.92) continue;
+        ctx.globalAlpha = Math.min(0.9, st.a * 2.0);
+        ctx.fillStyle = '#e8f6ff';
+        ctx.beginPath();
+        ctx.arc(px, py, st.r * 1.25, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // 照片（在玻璃里面）
       drawGlassPhotos(w, h, R);
 
-      // 边缘高光
-      ctx.strokeStyle = 'rgba(200,232,255,.5)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, 0, TAU);
-      ctx.stroke();
-
-      // 顶部反光
-      var hg = ctx.createRadialGradient(cx - R * 0.42, cy - R * 0.46, 0, cx - R * 0.42, cy - R * 0.46, R * 0.62);
-      hg.addColorStop(0, 'rgba(255,255,255,.5)');
-      hg.addColorStop(0.6, 'rgba(255,255,255,.08)');
-      hg.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = hg;
+      // 内壁全反射：靠边一圈亮
+      var fres = ctx.createRadialGradient(cx, cy, R * 0.68, cx, cy, R);
+      fres.addColorStop(0, 'rgba(180, 225, 255, 0)');
+      fres.addColorStop(0.72, 'rgba(190, 228, 255, .05)');
+      fres.addColorStop(0.93, 'rgba(210, 238, 255, .28)');
+      fres.addColorStop(1, 'rgba(235, 248, 255, .55)');
+      ctx.fillStyle = fres;
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, TAU);
       ctx.fill();
+
+      // 底部反光（地面反射的那点亮）
+      var bounce = ctx.createRadialGradient(cx + R * 0.22, cy + R * 0.62, 0, cx + R * 0.22, cy + R * 0.62, R * 0.55);
+      bounce.addColorStop(0, 'rgba(255, 240, 220, .22)');
+      bounce.addColorStop(0.6, 'rgba(255, 235, 210, .06)');
+      bounce.addColorStop(1, 'rgba(255, 235, 210, 0)');
+      ctx.fillStyle = bounce;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, TAU);
+      ctx.fill();
+
+      ctx.restore();
+
+      // ---- 边缘：亮环 + 冷暖不均的反光 ----
+      var rimGrad = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+      rimGrad.addColorStop(0, 'rgba(255, 255, 255, .95)');
+      rimGrad.addColorStop(0.35, 'rgba(200, 232, 255, .55)');
+      rimGrad.addColorStop(0.6, 'rgba(150, 200, 255, .3)');
+      rimGrad.addColorStop(1, 'rgba(210, 235, 255, .7)');
+      ctx.strokeStyle = rimGrad;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R - 0.6, 0, TAU);
+      ctx.stroke();
+
+      // 外围一圈极淡的光晕
+      ctx.strokeStyle = 'rgba(180, 225, 255, .18)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R + 2.5, 0, TAU);
+      ctx.stroke();
+
+      // ---- 主高光：斜椭圆 + 中心锐利小点 ----
+      ctx.save();
+      ctx.translate(cx - R * 0.38, cy - R * 0.44);
+      ctx.rotate(-0.6);
+      ctx.scale(1, 0.5);
+      var spec = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.44);
+      spec.addColorStop(0, 'rgba(255, 255, 255, .98)');
+      spec.addColorStop(0.18, 'rgba(255, 255, 255, .6)');
+      spec.addColorStop(0.45, 'rgba(255, 255, 255, .16)');
+      spec.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = spec;
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.44, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+
+      // 一个小而亮的反射点
+      var dot = ctx.createRadialGradient(cx - R * 0.5, cy - R * 0.52, 0, cx - R * 0.5, cy - R * 0.52, R * 0.065);
+      dot.addColorStop(0, 'rgba(255, 255, 255, .95)');
+      dot.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = dot;
+      ctx.beginPath();
+      ctx.arc(cx - R * 0.5, cy - R * 0.52, R * 0.065, 0, TAU);
+      ctx.fill();
+
+      // 右下的一道细反光弧
+      ctx.strokeStyle = 'rgba(220, 240, 255, .35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.9, 0.35, 1.15);
+      ctx.stroke();
+
+      ctx.restore();
     }
 
     /* ---------- 材质 3 / 4：经纬网格（地球仪 / 线框） ---------- */
