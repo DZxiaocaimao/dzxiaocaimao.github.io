@@ -1362,9 +1362,10 @@
   </div>
 </div>
 
-<!-- 背景音乐：把可播放的音频（mp3/m4a）放到 assets/audio/bgm.mp3 就会自动生效 -->
+<!-- 背景音乐：打开网站时会从 main.js 的 BGM_TRACKS 里随机挑一首 -->
 <audio id="bgm" loop preload="none">
   <source src="assets/audio/bgm.mp3" type="audio/mpeg">
+  <source src="assets/audio/bgm-landscapes.mp3" type="audio/mpeg">
 </audio>
 
 <div class="bgm-player" id="bgmPlayer" hidden>
@@ -1433,7 +1434,7 @@
     // 'assets/img/photos/library.jpg',
   ];
 </script>
-<script src="assets/js/main.js?v=20261203b"></script>
+<script src="assets/js/main.js?v=20261205a"></script>
 
 
 </body>

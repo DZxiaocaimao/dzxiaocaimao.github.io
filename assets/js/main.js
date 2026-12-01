@@ -1094,9 +1094,30 @@
     var toggle = document.getElementById('bgmToggle');
     var volume = document.getElementById('bgmVolume');
     var closeBtn = document.getElementById('bgmClose');
+    var titleEl = player.querySelector('.bgm-title');
     var VOL_KEY = 'lpc_bgm_vol';
     var OFF_KEY = 'lpc_bgm_off';
+    var TRACK_KEY = 'lpc_bgm_track';
     var started = false;
+
+    /* 曲目列表：打开网站时随机挑一首 */
+    var BGM_TRACKS = [
+      { src: 'assets/audio/bgm.mp3', title: '主角 · 马里奥' },
+      { src: 'assets/audio/bgm-landscapes.mp3', title: 'Landscapes · [.que]' }
+    ];
+
+    // 随机选，但尽量不和上一次重复
+    var lastIndex = parseInt(window.localStorage.getItem(TRACK_KEY) || '', 10);
+    var trackIndex = Math.floor(Math.random() * BGM_TRACKS.length);
+    if (BGM_TRACKS.length > 1 && trackIndex === lastIndex) {
+      trackIndex = (trackIndex + 1) % BGM_TRACKS.length;
+    }
+    var track = BGM_TRACKS[trackIndex];
+    if (track) {
+      audio.src = track.src;
+      if (titleEl) titleEl.textContent = track.title;
+      try { window.localStorage.setItem(TRACK_KEY, String(trackIndex)); } catch (e) {}
+    }
 
     var savedVolume = parseFloat(window.localStorage.getItem(VOL_KEY) || '');
     audio.volume = isNaN(savedVolume) ? 0.45 : Math.min(1, Math.max(0, savedVolume));
@@ -1132,6 +1153,9 @@
     }
 
     audio.addEventListener('loadedmetadata', function () { showPlayer(); });
+    audio.addEventListener('loadstart', function () {
+      if (track && titleEl) titleEl.textContent = track.title;
+    });
     audio.addEventListener('playing', function () {
       started = true;
       setPlaying(true);
