@@ -309,6 +309,34 @@
     var bubbles = Array.prototype.slice.call(field.querySelectorAll('.bubble'));
     if (!bubbles.length) return;
 
+    /* 每次打开都打乱顺序和大小：气泡不固定，像随手撒开的一堆 */
+    (function randomizeLayout() {
+      var order = bubbles.slice();
+      for (var i = order.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = order[i];
+        order[i] = order[j];
+        order[j] = tmp;
+      }
+
+      var small = window.innerWidth < 640;
+      var min = small ? 84 : 104;
+      var max = small ? 124 : 214;
+
+      order.forEach(function (b, i) {
+        field.appendChild(b);
+
+        var capNum = b.querySelector('figcaption span');
+        if (capNum) capNum.textContent = (i < 9 ? '0' : '') + (i + 1);
+
+        // 每张的直径随机，大小分布更自然一点（偏向中间）
+        var t = (Math.random() + Math.random()) / 2;
+        b.style.setProperty('--size', Math.round(min + t * (max - min)) + 'px');
+      });
+
+      bubbles = order;
+    })();
+
     var modal = null;
 
     function grabModal() {
@@ -449,7 +477,7 @@
     /* ---------- 点击气泡看大图 ---------- */
     var lastFocus = null;
 
-    var currentIndex = -1;
+    var currentBubble = null;
     var busy = false;
 
     function rectOf(el) {
@@ -526,8 +554,9 @@
       }
     }
 
-    function fillModal(index) {
-      var bubble = bubbles[index];
+    function fillModal(bubble) {
+      var index = bubbles.indexOf(bubble);
+      if (index < 0) index = 0;
       var modalImg = document.getElementById('lifeModalImg');
       var modalTitle = document.getElementById('lifeModalTitle');
       var modalIdx = document.getElementById('lifeModalIdx');
@@ -551,21 +580,20 @@
       return modalImg;
     }
 
-    function openModal(index) {
+    function openModal(bubble) {
       if (busy) return;
-      var bubble = bubbles[index];
       if (!bubble) return;
       if (!modal && !grabModal()) return;
 
       busy = true;
-      currentIndex = index;
+      currentBubble = bubble;
       lastFocus = document.activeElement;
 
       var r0 = rectOf(bubble);
       burstAt(r0);
       bubble.classList.add('is-popping');
 
-      var modalImg = fillModal(index);
+      var modalImg = fillModal(bubble);
       modal.hidden = false;
       modal.classList.remove('is-on', 'is-meta');
       modal.classList.add('is-loading');
@@ -639,7 +667,7 @@
         return;
       }
 
-      var bubble = bubbles[currentIndex] || null;
+      var bubble = currentBubble;
       var modalImg = document.getElementById('lifeModalImg');
       var vh = window.innerHeight;
 
@@ -709,12 +737,12 @@
       });
     }
 
-    bubbles.forEach(function (b, i) {
-      b.addEventListener('click', function () { openModal(i); });
+    bubbles.forEach(function (b) {
+      b.addEventListener('click', function () { openModal(b); });
       b.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          openModal(i);
+          openModal(b);
         }
       });
     });
