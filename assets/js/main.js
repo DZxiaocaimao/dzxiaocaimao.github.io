@@ -293,6 +293,51 @@
     });
   });
 
+  /* ---------- 头像旁的四个标签绕着照片转（CSS 动画，JS 只算半径） ---------- */
+  (function initTagOrbit() {
+    var cloud = document.querySelector('.tag-cloud');
+    if (!cloud || reduceMotion) return;
+
+    var card = cloud.parentElement.querySelector('.portrait-card');
+    if (!card) return;
+
+    var desktop = window.matchMedia('(min-width: 781px)');
+
+    function setRadius() {
+      // 手机上标签是照片下方的一行按钮，不参与环绕
+      if (!desktop.matches) {
+        cloud.style.cssText = '';
+        return;
+      }
+
+      var w = card.offsetWidth;
+      var h = card.offsetHeight;
+
+      // 让标签云的框正好等于卡片，坐标系就与卡片中心一致
+      cloud.style.left = card.offsetLeft + 'px';
+      cloud.style.top = card.offsetTop + 'px';
+      cloud.style.width = w + 'px';
+      cloud.style.height = h + 'px';
+      cloud.style.right = 'auto';
+      cloud.style.bottom = 'auto';
+
+      var kr = card.getBoundingClientRect();
+      var innerW = window.innerWidth;
+      var fit = Math.min(kr.left, innerW - kr.right) + w / 2 - 30;
+      var r = Math.min(w / 2 + 30, h / 2 + 26, fit);
+
+      r = Math.max(120, r);
+      cloud.style.setProperty('--r', r.toFixed(1) + 'px');
+    }
+
+    setRadius();
+    window.addEventListener('resize', setRadius, { passive: true });
+    if (desktop.addEventListener) desktop.addEventListener('change', setRadius);
+    window.addEventListener('load', setRadius);
+    window.setTimeout(setRadius, 400);
+    window.setTimeout(setRadius, 1200);
+  })();
+
   if (dialog) {
     dialog.addEventListener('click', function (e) {
       if (e.target.hasAttribute('data-close')) closeTagDialog();

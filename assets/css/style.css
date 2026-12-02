@@ -576,9 +576,12 @@ body { counter-reset: sec; }
 .tag-cloud {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: auto;
   pointer-events: none;
 }
+
+/* 头像卡片压在小标签之上，标签绕到背后时会被挡住 */
+.portrait-card { z-index: 2; }
 .float-tag {
   position: absolute;
   pointer-events: auto;
@@ -604,10 +607,52 @@ body { counter-reset: sec; }
   box-shadow: 0 14px 30px -14px rgb(var(--brand-deep-rgb) / .55);
 }
 .float-tag:focus-visible { outline-offset: 4px; }
-.tag-a { top: 8%; left: -6%; animation-delay: -.4s; }
-.tag-b { top: 26%; right: -8%; animation-delay: -1.8s; }
-.tag-c { bottom: 24%; left: -10%; animation-delay: -3.1s; }
-.tag-d { bottom: 8%; right: 2%; animation-delay: -2.2s; font-family: var(--font-mono); letter-spacing: .12em; }
+.tag-a, .tag-b, .tag-c, .tag-d {
+  top: 50%;
+  left: 50%;
+  z-index: 6;
+  will-change: transform;
+}
+
+.tag-a { --phase: 0deg;   animation-delay: 0s; }
+.tag-b { --phase: 90deg;  animation-delay: 0s; }
+.tag-c { --phase: 180deg; animation-delay: 0s; }
+.tag-d { --phase: 270deg; animation-delay: 0s; font-family: var(--font-mono); letter-spacing: .12em; }
+
+.tag-cloud { --r: 240px; }
+
+/* 像卫星一样绕着头像转；标签始终正着，不会跟着翻面 */
+.float-tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  animation: tag-orbit 46s linear infinite;
+  transition: background .25s, color .25s, border-color .25s, box-shadow .25s;
+}
+.float-tag:hover,
+.float-tag:focus-visible {
+  animation-play-state: paused;
+}
+
+@keyframes tag-orbit {
+  from {
+    transform: translate(-50%, -50%)
+               rotate(var(--phase))
+               translateX(var(--r))
+               rotate(calc(-1 * var(--phase)));
+  }
+  to {
+    transform: translate(-50%, -50%)
+               rotate(calc(var(--phase) + 360deg))
+               translateX(var(--r))
+               rotate(calc(-1 * var(--phase) - 360deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-tag { animation: none; }
+}
+
 @keyframes floaty {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-9px); }
