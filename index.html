@@ -11,10 +11,10 @@
   (function () {
     try {
       var t = window.localStorage.getItem('lpc_theme');
-      if (t !== 'yellow' && t !== 'green') t = 'blue';
+      if (t !== 'yellow' && t !== 'green' && t !== 'purple' && t !== 'pink') t = 'blue';
       if (t !== 'blue') document.documentElement.setAttribute('data-theme', t);
       var m = document.querySelector('meta[name="theme-color"]');
-      if (m) m.setAttribute('content', t === 'yellow' ? '#FDFBF2' : t === 'green' ? '#F7F9F5' : '#F4F8FD');
+      if (m) m.setAttribute('content', { blue: '#F4F8FD', yellow: '#FDFBF2', green: '#F7F9F5', purple: '#F7F3FB', pink: '#FDF6F4' }[t] || '#F4F8FD');
     } catch (e) {}
   })();
 </script>
@@ -36,7 +36,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261215a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217b">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -1220,6 +1220,8 @@
         <button type="button" class="theme-dot" data-theme="blue" aria-label="天空蓝" aria-pressed="true"><i></i></button>
         <button type="button" class="theme-dot" data-theme="yellow" aria-label="蛋黄黄" aria-pressed="false"><i></i></button>
         <button type="button" class="theme-dot" data-theme="green" aria-label="田野绿" aria-pressed="false"><i></i></button>
+        <button type="button" class="theme-dot" data-theme="purple" aria-label="雾紫" aria-pressed="false"><i></i></button>
+        <button type="button" class="theme-dot" data-theme="pink" aria-label="豆沙粉" aria-pressed="false"><i></i></button>
       </div>
     </div>
   </div>
@@ -1494,7 +1496,7 @@
     // 'assets/img/photos/library.jpg',
   ];
 </script>
-<script src="assets/js/main.js?v=20261215a"></script>
+<script src="assets/js/main.js?v=20261217a"></script>
 
 
 </body>

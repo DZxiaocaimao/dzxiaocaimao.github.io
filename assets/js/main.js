@@ -1123,11 +1123,24 @@
     var META = {
       blue: '#F4F8FD',
       yellow: '#FDFBF2',
-      green: '#F7F9F5'
+      green: '#F7F9F5',
+      purple: '#F7F3FB',
+      pink: '#FDF6F4'
     };
+    var VALID = { blue: 1, yellow: 1, green: 1, purple: 1, pink: 1 };
 
-    function apply(theme) {
-      if (theme !== 'yellow' && theme !== 'green') theme = 'blue';
+    var fadeTimer = 0;
+
+    function apply(theme, animate) {
+      if (!VALID[theme]) theme = 'blue';
+
+      if (animate) {
+        document.documentElement.classList.add('theme-fade');
+        window.clearTimeout(fadeTimer);
+        fadeTimer = window.setTimeout(function () {
+          document.documentElement.classList.remove('theme-fade');
+        }, 620);
+      }
 
       if (theme === 'blue') document.documentElement.removeAttribute('data-theme');
       else document.documentElement.setAttribute('data-theme', theme);
@@ -1143,7 +1156,7 @@
     }
 
     dots.forEach(function (d) {
-      d.addEventListener('click', function () { apply(d.getAttribute('data-theme')); });
+      d.addEventListener('click', function () { apply(d.getAttribute('data-theme'), true); });
     });
 
     var saved = 'blue';
