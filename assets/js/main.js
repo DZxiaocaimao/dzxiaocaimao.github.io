@@ -118,9 +118,23 @@
 
     below.forEach(function (el) { revealObserver.observe(el); });
 
-    window.requestAnimationFrame(function () {
-      window.setTimeout(function () { revealBatch(initial); }, 180);
-    });
+    /* 首屏：如果生日门还挡着，就等它被划走那一刻再开始 */
+    function startInitialReveal() {
+      window.requestAnimationFrame(function () {
+        window.setTimeout(function () { revealBatch(initial); }, 160);
+      });
+    }
+
+    if (document.documentElement.classList.contains('bd-open')) {
+      var gateWatcher = new MutationObserver(function () {
+        if (document.documentElement.classList.contains('bd-open')) return;
+        gateWatcher.disconnect();
+        startInitialReveal();
+      });
+      gateWatcher.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    } else {
+      startInitialReveal();
+    }
 
     /* 首次向上滑动（手指上划 / 滚轮向下）时，把已经露出但还没出现的补上 */
     var firstSwipeDone = false;
