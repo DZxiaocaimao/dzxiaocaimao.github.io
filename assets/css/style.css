@@ -5317,3 +5317,16 @@ html.life-modal-open { overflow: hidden; }
   .life-flyer, .life-burst, .life-spark { display: none !important; }
   .life-modal.is-meta .life-modal-meta > * { animation: none !important; }
 }
+/* 手机上再收紧一点 */
+@media (max-width: 640px) {
+  .glass-cta { padding: 2px 0 44px; }
+  .glass-switch-btn { padding: 9px 12px 9px 10px; gap: 10px; border-radius: 14px; }
+  .glass-orb { width: 26px; height: 26px; }
+  .glass-orb span { left: 6px; top: 4px; width: 9px; height: 5px; }
+  .glass-btn-text strong { font-size: 13px; }
+  .glass-btn-text em { font-size: 10.5px; line-height: 1.35; }
+  .glass-toggle { width: 36px; height: 21px; }
+  .glass-toggle i { width: 15px; height: 15px; top: 2px; left: 3px; }
+  body.glass .glass-toggle i { transform: translateX(15px); }
+}
+
