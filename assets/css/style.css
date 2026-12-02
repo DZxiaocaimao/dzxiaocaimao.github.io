@@ -2490,7 +2490,7 @@ body.glass.glass-lite .resume-btn { background: rgba(255, 255, 255, .78); -webki
   border: 1px dashed var(--line-strong);
   background:
     radial-gradient(400px 200px at 20% 20%, rgb(var(--lime-rgb) / .18), transparent 70%),
-    linear-gradient(120deg, #F8FBF7, #EFF7F0);
+    linear-gradient(120deg, var(--bg), var(--brand-soft) 60%, var(--bg));
   overflow: hidden;
 }
 .teaser-reveal {
@@ -2508,7 +2508,7 @@ body.glass.glass-lite .resume-btn { background: rgba(255, 255, 255, .78); -webki
   font-size: clamp(2.4rem, 6vw, 3.6rem);
   font-weight: 700;
   letter-spacing: .08em;
-  color: #143A28;
+  color: var(--brand-ink);
   transform: rotate(-2.5deg);
   line-height: 1.15;
 }
@@ -2598,7 +2598,7 @@ body.glass .teaser-cover {
   border-radius: 999px;
   background: rgba(255, 255, 255, .88);
   border: 1px solid var(--line);
-  box-shadow: 0 18px 40px -22px rgba(8, 45, 30, .55);
+  box-shadow: 0 18px 40px -22px rgb(var(--brand-ink-rgb) / .45);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
   backdrop-filter: blur(16px) saturate(180%);
   animation: bgm-in .45s var(--ease) both;
