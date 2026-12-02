@@ -41,6 +41,14 @@
   --shadow-sm: 0 1px 2px rgba(15, 40, 26, .05), 0 6px 18px -8px rgba(15, 40, 26, .12);
   --shadow: 0 2px 6px rgba(15, 40, 26, .05), 0 22px 48px -24px rgba(15, 40, 26, .22);
   --shadow-lg: 0 8px 20px -6px rgba(15, 40, 26, .10), 0 40px 80px -40px rgba(15, 40, 26, .30);
+
+  /* 字体 / 动效曲线 / 栅格：主题改造时漏掉的，补回来 */
+  --font-sans: "HarmonyOS Sans SC", "PingFang SC", "MiSans", "Hiragino Sans GB",
+               "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+
+  --wrap: 1160px;
+  --ease: cubic-bezier(.22, .72, .18, 1);
 }
 
 * { box-sizing: border-box; }
@@ -1892,11 +1900,27 @@ body.dialog-open { overflow: hidden; }
 /* ---------- 滚动进场 ---------- */
 .reveal {
   opacity: 0;
-  transform: translateY(26px);
-  transition: opacity .8s var(--ease) var(--d, 0s), transform .8s var(--ease) var(--d, 0s);
-  will-change: opacity, transform;
+  transform: translateY(34px) scale(.985);
+  filter: blur(10px);
+  transition:
+    opacity .9s var(--ease) var(--d, 0s),
+    transform .9s var(--ease) var(--d, 0s),
+    filter .9s var(--ease) var(--d, 0s);
+  will-change: opacity, transform, filter;
 }
-.reveal.in { opacity: 1; transform: none; }
+.reveal.in {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  will-change: auto;
+}
+
+/* 标题类的进场再「聚拢」一点 */
+.reveal.in h2, .reveal h2 { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { filter: none; }
+}
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 1024px) {

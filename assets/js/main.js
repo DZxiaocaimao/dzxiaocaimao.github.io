@@ -1,4 +1,4 @@
-﻿/* =========================================================
+/* =========================================================
    刘鹏程 · 个人网站 · 轻交互
    - 顶部滚动进度条
    - 导航滚动状态 / 移动端菜单 / 当前区块高亮
@@ -78,16 +78,64 @@
   if (reduceMotion || !('IntersectionObserver' in window)) {
     revealItems.forEach(function (el) { el.classList.add('in'); });
   } else {
-    var revealObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('in');
-          revealObserver.unobserve(entry.target);
+    /**
+     * 同一批进入视口的元素依次出现（错峰 90ms），
+     * 已经手写了 --d 的元素保持自己的节奏。
+     */
+    function revealBatch(list) {
+      var step = 0;
+      list.forEach(function (el) {
+        if (el.classList.contains('in')) return;
+        if (!el.style.getPropertyValue('--d')) {
+          el.style.setProperty('--d', (step * 0.09).toFixed(2) + 's');
+          step += 1;
         }
+        el.classList.add('in');
       });
-    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+    }
 
-    revealItems.forEach(function (el) { revealObserver.observe(el); });
+    var pending = [];
+
+    var revealObserver = new IntersectionObserver(function (entries) {
+      var batch = [];
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        batch.push(entry.target);
+        revealObserver.unobserve(entry.target);
+      });
+      if (batch.length) revealBatch(batch);
+    }, { threshold: 0.14, rootMargin: '0px 0px -10% 0px' });
+
+    /* 首屏元素不进 observer：它们等首帧绘制完再依次出现，入场动画才看得见 */
+    var initial = [];
+    var below = [];
+
+    revealItems.forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      var inView = r.top < window.innerHeight * 0.95 && r.bottom > 0;
+      (inView ? initial : below).push(el);
+    });
+
+    below.forEach(function (el) { revealObserver.observe(el); });
+
+    window.requestAnimationFrame(function () {
+      window.setTimeout(function () { revealBatch(initial); }, 180);
+    });
+
+    /* 首次向上滑动（手指上划 / 滚轮向下）时，把已经露出但还没出现的补上 */
+    var firstSwipeDone = false;
+    function onFirstSwipe() {
+      if (firstSwipeDone) return;
+      firstSwipeDone = true;
+      var vis = revealItems.filter(function (el) {
+        if (el.classList.contains('in')) return false;
+        var r = el.getBoundingClientRect();
+        return r.top < window.innerHeight && r.bottom > 0;
+      });
+      revealBatch(vis);
+    }
+    window.addEventListener('scroll', onFirstSwipe, { passive: true });
+    window.addEventListener('touchmove', onFirstSwipe, { passive: true });
   }
 
   /* ---------- 当前区块高亮 ---------- */
