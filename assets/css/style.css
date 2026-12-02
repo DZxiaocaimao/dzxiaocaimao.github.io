@@ -2087,9 +2087,14 @@ body.dialog-open { overflow: hidden; }
     radial-gradient(120% 180% at 0% 0%, rgb(var(--lime-rgb) / .50), transparent 58%),
     radial-gradient(120% 180% at 100% 100%, rgb(var(--brand-rgb) / .30), transparent 58%),
     rgba(255, 255, 255, .55);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  backdrop-filter: blur(18px) saturate(180%);
-  box-shadow: 0 30px 60px -32px rgba(8, 45, 30, .55), inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .35);
+  -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.1) contrast(1.03);
+  backdrop-filter: blur(26px) saturate(210%) brightness(1.1) contrast(1.03);
+  box-shadow:
+    0 30px 60px -32px rgba(8, 45, 30, .50),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(255, 255, 255, .35),
+    inset 0 18px 26px -20px rgba(255, 255, 255, .95),
+    inset 0 -16px 26px -20px rgb(var(--brand-rgb) / .45);
   overflow: hidden;
   transition: transform .35s var(--ease), box-shadow .35s var(--ease), background .45s;
 }
@@ -2119,8 +2124,13 @@ body.dialog-open { overflow: hidden; }
   height: 30px;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 32% 26%, #FFFFFF 0%, rgba(255, 255, 255, .85) 22%, rgb(var(--lime-rgb) / .85) 52%, rgba(16, 163, 74, .95) 100%);
-  box-shadow: inset 0 -4px 9px rgba(9, 60, 35, .35), 0 6px 14px -8px rgba(9, 60, 35, .7);
+    radial-gradient(circle at 30% 24%, #FFFFFF 0%, rgba(255, 255, 255, .92) 14%, transparent 42%),
+    radial-gradient(circle at 68% 78%, rgb(var(--brand-rgb) / .55), transparent 55%),
+    radial-gradient(circle at 50% 50%, rgb(var(--lime-rgb) / .95) 0%, rgb(var(--brand-deep-rgb) / .95) 100%);
+  box-shadow:
+    inset 0 -5px 10px rgb(var(--brand-ink-rgb) / .40),
+    inset 0 4px 8px rgba(255, 255, 255, .55),
+    0 8px 16px -8px rgba(9, 60, 35, .65);
 }
 .glass-orb span {
   position: absolute;
@@ -2193,10 +2203,16 @@ body.glass .marquee {
 }
 
 body.glass .site-header.is-scrolled {
-  background: rgba(255, 255, 255, .42);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  border-bottom-color: rgba(255, 255, 255, .5);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .22) 70%, rgba(255, 255, 255, .10)),
+    rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
+  backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
+  border-bottom-color: rgba(255, 255, 255, .55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .9),
+    inset 0 -14px 26px -22px rgb(var(--brand-rgb) / .35),
+    0 18px 34px -30px rgba(8, 45, 30, .45);
 }
 
 body.glass .portrait-card,
@@ -2218,14 +2234,43 @@ body.glass .c-btn,
 body.glass .nav a.nav-cta,
 body.glass .carousel-dots button,
 body.glass .dialog-card {
-  background: rgba(255, 255, 255, .26);
-  border-color: rgba(255, 255, 255, .62);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
+  /* 反射：左上顶光 + 右下环境色，中间留透明给背景透过去 */
+  background:
+    linear-gradient(140deg, rgba(255, 255, 255, .30) 0%, rgba(255, 255, 255, .06) 38%, rgba(255, 255, 255, 0) 62%),
+    radial-gradient(120% 90% at 88% 108%, rgb(var(--brand-rgb) / .16), transparent 62%),
+    rgba(255, 255, 255, .16);
+  border: 1px solid rgba(255, 255, 255, .55);
+
+  /* 折射：略强的模糊 + 提饱和，让透过来的背景像被玻璃“弯”过 */
+  -webkit-backdrop-filter: blur(26px) saturate(200%) brightness(1.08) contrast(1.03);
+  backdrop-filter: blur(26px) saturate(200%) brightness(1.08) contrast(1.03);
+
+  /* 边缘透镜：顶部亮边、底部反光、内侧一圈斜面 */
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .9),
-    inset 0 -1px 0 rgba(255, 255, 255, .35),
-    0 26px 50px -30px rgba(8, 45, 30, .55);
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 0 0 1px rgba(255, 255, 255, .28),
+    inset 0 16px 26px -20px rgba(255, 255, 255, .95),
+    inset 0 -18px 30px -22px rgb(var(--brand-rgb) / .40),
+    inset 1px 0 0 rgba(140, 205, 255, .22),
+    inset -1px 0 0 rgba(255, 150, 190, .16),
+    0 26px 50px -30px rgba(8, 45, 30, .50);
+
+  transition: background .45s var(--ease), box-shadow .45s var(--ease), transform .45s var(--ease);
+}
+
+/* 反射光条：悬停时扫过（桌面），触屏不会触发的部分不影响 */
+body.glass .portrait-card:hover,
+body.glass .skill-card:hover,
+body.glass .project-card:hover,
+body.glass .edu-path li:hover,
+body.glass .role:hover,
+body.glass .shot:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(255, 255, 255, .38),
+    inset 0 16px 26px -20px rgba(255, 255, 255, 1),
+    inset 0 -18px 30px -22px rgb(var(--brand-rgb) / .45),
+    0 34px 60px -32px rgba(8, 45, 30, .55);
 }
 
 body.glass .portrait-meta,
@@ -2243,10 +2288,12 @@ body.glass .chips li {
 body.glass .contact-card {
   background:
     radial-gradient(700px 380px at 92% -10%, rgb(var(--lime-rgb) / .35), transparent 60%),
-    linear-gradient(140deg, rgba(10, 53, 36, .62), rgba(14, 78, 50, .58));
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, .22);
+    linear-gradient(140deg,
+      color-mix(in srgb, var(--panel-a) 62%, transparent),
+      color-mix(in srgb, var(--panel-b) 58%, transparent));
+  -webkit-backdrop-filter: blur(26px) saturate(170%) brightness(1.04);
+  backdrop-filter: blur(26px) saturate(170%) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, .26);
   box-shadow: 0 40px 90px -50px rgba(6, 50, 30, .9), inset 0 1px 0 rgba(255, 255, 255, .25);
 }
 
@@ -5549,4 +5596,69 @@ html.theme-fade *::after {
 @media (max-width: 640px) {
   .theme-card { padding: 10px 13px; }
   .theme-dot { width: 24px; height: 24px; }
+}
+
+
+/* 玻璃模式：小屏降模糊半径，避免掉帧 */
+@media (max-width: 820px) {
+  body.glass .portrait-card,
+  body.glass .info-card,
+  body.glass .quote,
+  body.glass .skill-card,
+  body.glass .project,
+  body.glass .project-card,
+  body.glass .project-side,
+  body.glass .role,
+  body.glass .edu-path li,
+  body.glass .shot,
+  body.glass .slide,
+  body.glass .float-tag,
+  body.glass .specs > div,
+  body.glass .like-btn,
+  body.glass .btn-ghost,
+  body.glass .c-btn,
+  body.glass .nav a.nav-cta,
+  body.glass .carousel-dots button,
+  body.glass .dialog-card,
+  body.glass .site-header.is-scrolled,
+  body.glass .glass-switch-btn {
+    -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(1.06);
+    backdrop-filter: blur(16px) saturate(190%) brightness(1.06);
+  }
+}
+
+
+/* ---------- 玻璃面上的移动高光（反射） ---------- */
+body.glass .glass-switch-btn,
+body.glass .site-header.is-scrolled {
+  position: relative;
+  isolation: isolate;
+}
+
+body.glass .glass-switch-btn::before,
+body.glass .site-header.is-scrolled::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg,
+    transparent 34%,
+    rgba(255, 255, 255, .55) 45%,
+    rgba(255, 255, 255, .10) 52%,
+    transparent 62%);
+  background-size: 260% 100%;
+  background-position: 130% 0;
+  mix-blend-mode: screen;
+  opacity: .85;
+  animation: glass-glint 12s ease-in-out infinite;
+  z-index: 2;
+}
+
+/* 顶栏的高光弱一点，别抢字 */
+body.glass .site-header.is-scrolled::before { opacity: .45; }
+
+@keyframes glass-glint {
+  0%, 55%, 100% { background-position: 130% 0; }
+  72% { background-position: -40% 0; }
 }
