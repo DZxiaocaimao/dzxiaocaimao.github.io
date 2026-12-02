@@ -1990,14 +1990,25 @@ body.dialog-open { overflow: hidden; }
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
+    align-items: center;
     gap: 10px;
     margin-top: 20px;
     pointer-events: auto;
+    width: auto !important;
+    height: auto !important;
+    left: auto !important;
+    top: auto !important;
+    --r: 0px;
   }
   .float-tag {
     position: static;
+    inset: auto;
     padding: 9px 16px;
-    animation: none;
+    height: auto;
+    transform: none !important;
+    animation: none !important;
+    opacity: 1 !important;
+    z-index: auto;
   }
   .project.featured { grid-template-columns: 1fr; }
   .project-side { display: none; }
@@ -2033,15 +2044,26 @@ body.dialog-open { overflow: hidden; }
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
+    align-items: center;
     gap: 8px;
     margin-top: 18px;
     pointer-events: auto;
+    width: auto !important;
+    height: auto !important;
+    left: auto !important;
+    top: auto !important;
+    --r: 0px;
   }
   .float-tag {
     position: static;
+    inset: auto;
     padding: 8px 14px;
     font-size: 13px;
-    animation: none;
+    height: auto;
+    transform: none !important;
+    animation: none !important;
+    opacity: 1 !important;
+    z-index: auto;
   }
 
   /* 弹窗在手机上做成底部抽屉 */
