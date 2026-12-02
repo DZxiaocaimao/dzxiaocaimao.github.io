@@ -5302,6 +5302,15 @@ html.life-modal-open { overflow: hidden; }
 /* 正在飞回/飞出的那个气泡先藏起来 */
 .bubble.is-popping { visibility: hidden; }
 
+/* 大图飞回原位后，气泡轻轻弹一下 */
+.bubble.is-landed { animation: life-land .52s cubic-bezier(.3, .9, .35, 1); }
+
+@keyframes life-land {
+  0% { transform: scale(1.16); }
+  55% { transform: scale(.96); }
+  100% { transform: scale(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .life-flyer, .life-burst, .life-spark { display: none !important; }
   .life-modal.is-meta .life-modal-meta > * { animation: none !important; }

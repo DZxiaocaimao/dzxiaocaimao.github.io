@@ -679,7 +679,11 @@
         modal.hidden = true;
         modal.classList.remove('is-loading');
         if (modalImg) modalImg.removeAttribute('src');
-        if (bubble) bubble.classList.remove('is-popping');
+        if (bubble) {
+          bubble.classList.remove('is-popping');
+          bubble.classList.add('is-landed');
+          window.setTimeout(function () { bubble.classList.remove('is-landed'); }, 520);
+        }
         if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
         busy = false;
       };
@@ -694,44 +698,21 @@
       var dest = rectOf(bubble);
       var src = modalImg.getAttribute('src');
 
+      // 从哪里来回哪里去：从大图位置一路缩回它原来那个气泡的位置
       var flyer = makeFlyer(src, target, 18);
 
-      // 1) 先缩小、往下沉出屏幕
       flyTo(flyer,
         { left: target.left, top: target.top, width: target.width, height: target.height, radius: 18, opacity: 1 },
         {
-          left: target.left + target.width / 2 - 8,
-          top: vh + 60,
-          width: 16,
-          height: 16,
-          radius: 8,
-          opacity: 0
+          left: dest.left,
+          top: dest.top,
+          width: dest.width,
+          height: dest.height,
+          radius: dest.width / 2,
+          opacity: 1
         },
-        360, 'cubic-bezier(.4, 0, .75, 1)'
+        560, 'cubic-bezier(.32, .9, .3, 1)'
       ).then(function () {
-        // 2) 再从屏幕底部升起，回到气泡原来的位置
-        var smallW = dest.width * 0.42;
-        var smallH = dest.height * 0.42;
-        return flyTo(flyer,
-          {
-            left: dest.left + (dest.width - smallW) / 2,
-            top: vh + smallH * 0.4,
-            width: smallW,
-            height: smallH,
-            radius: smallW / 2,
-            opacity: 0
-          },
-          {
-            left: dest.left,
-            top: dest.top,
-            width: dest.width,
-            height: dest.height,
-            radius: dest.width / 2,
-            opacity: 1
-          },
-          480, 'cubic-bezier(.2, .95, .3, 1.12)'
-        );
-      }).then(function () {
         flyer.remove();
         finish();
       });
