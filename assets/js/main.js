@@ -1114,6 +1114,43 @@
     });
   });
 
+  /* ---------- 主题色切换 ---------- */
+  (function initTheme() {
+    var KEY = 'lpc_theme';
+    var dots = Array.prototype.slice.call(document.querySelectorAll('.theme-dot'));
+    if (!dots.length) return;
+
+    var META = {
+      blue: '#F4F8FD',
+      yellow: '#FDFBF2',
+      green: '#F7F9F5'
+    };
+
+    function apply(theme) {
+      if (theme !== 'yellow' && theme !== 'green') theme = 'blue';
+
+      if (theme === 'blue') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', theme);
+
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', META[theme]);
+
+      dots.forEach(function (d) {
+        d.setAttribute('aria-pressed', d.getAttribute('data-theme') === theme ? 'true' : 'false');
+      });
+
+      try { window.localStorage.setItem(KEY, theme); } catch (e) {}
+    }
+
+    dots.forEach(function (d) {
+      d.addEventListener('click', function () { apply(d.getAttribute('data-theme')); });
+    });
+
+    var saved = 'blue';
+    try { saved = window.localStorage.getItem(KEY) || 'blue'; } catch (e) {}
+    apply(saved);
+  })();
+
   /* ---------- 背景音乐 ---------- */
   (function initBgm() {
     var audio = document.getElementById('bgm');

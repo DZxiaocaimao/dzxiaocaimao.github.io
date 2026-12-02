@@ -6,6 +6,18 @@
 <title>刘鹏程-自我介绍</title>
 <meta name="description" content="刘鹏程，湖南农业大学机电工程学院机器人工程专业 2025 级本科生。做小型水稻除草机的电控与底盘，想把机器人技术带进丘陵山区的田里。">
 <meta name="theme-color" content="#F6F8F5">
+<script>
+  /* 主题色：尽早应用，避免刷新时闪一下绿色 */
+  (function () {
+    try {
+      var t = window.localStorage.getItem('lpc_theme');
+      if (t !== 'yellow' && t !== 'green') t = 'blue';
+      if (t !== 'blue') document.documentElement.setAttribute('data-theme', t);
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', t === 'yellow' ? '#FDFBF2' : t === 'green' ? '#F7F9F5' : '#F4F8FD');
+    } catch (e) {}
+  })();
+</script>
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="刘鹏程-自我介绍">
@@ -24,7 +36,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261214a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261215a">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -1199,6 +1211,20 @@
   </div>
 </section>
 
+<!-- 🎨 编辑：主题色。三选一，选择会记住 -->
+<section class="theme-cta" aria-labelledby="themeCtaTitle">
+  <div class="wrap">
+    <div class="theme-card">
+      <span class="theme-title" id="themeCtaTitle">主题色</span>
+      <div class="theme-swatches" role="group" aria-label="选择主题色">
+        <button type="button" class="theme-dot" data-theme="blue" aria-label="天空蓝" aria-pressed="true"><i></i></button>
+        <button type="button" class="theme-dot" data-theme="yellow" aria-label="蛋黄黄" aria-pressed="false"><i></i></button>
+        <button type="button" class="theme-dot" data-theme="green" aria-label="田野绿" aria-pressed="false"><i></i></button>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ✏️ 编辑：悄悄话入口。滑到页面最底部后继续向下滑即可触发，也可以直接点它 -->
 <section class="whisper-entry" id="whisperEntry" aria-labelledby="whisperEntryTitle">
   <div class="wrap">
@@ -1468,7 +1494,7 @@
     // 'assets/img/photos/library.jpg',
   ];
 </script>
-<script src="assets/js/main.js?v=20261209a"></script>
+<script src="assets/js/main.js?v=20261215a"></script>
 
 
 </body>
