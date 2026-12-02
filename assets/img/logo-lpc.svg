@@ -1,30 +1,17 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="LPC">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="刘鹏程">
   <defs>
     <linearGradient id="lpcTile" x1="0" y1="0" x2="0.65" y2="1">
       <stop offset="0" stop-color="#123227"/>
       <stop offset="0.55" stop-color="#082018"/>
       <stop offset="1" stop-color="#020C08"/>
     </linearGradient>
-    <linearGradient id="lpcInk" x1="0.05" y1="1" x2="0.95" y2="0">
+    <linearGradient id="lpcInk" x1="0.1" y1="1" x2="0.9" y2="0">
       <stop offset="0" stop-color="#C6F87A"/>
       <stop offset="0.5" stop-color="#7BF0C4"/>
       <stop offset="1" stop-color="#63D2FF"/>
     </linearGradient>
-    <radialGradient id="lpcGlow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#5CF2C0" stop-opacity="0.3"/>
-      <stop offset="1" stop-color="#5CF2C0" stop-opacity="0"/>
-    </radialGradient>
   </defs>
-  <rect x="6" y="6" width="116" height="116" rx="32" fill="url(#lpcTile)"/>
-  <rect x="6.75" y="6.75" width="114.5" height="114.5" rx="31.25" fill="none" stroke="#B8F26B" stroke-opacity="0.2" stroke-width="1.4"/>
-  <circle cx="64" cy="62" r="42" fill="url(#lpcGlow)"/>
-  <g fill="none" stroke="url(#lpcInk)" stroke-width="5.5" stroke-linecap="square" stroke-linejoin="miter" transform="translate(64 64) skewX(-9) translate(-64 -64)">
-    <path d="M25 47 V81 H39"/>
-    <path d="M50 81 V47 H58 A8 8 0 0 1 58 63 H50"/>
-    <path d="M99.4 54.1 A14 14 0 1 0 99.4 73.9"/>
-  </g>
-  <line x1="24" y1="96" x2="104" y2="96" stroke="#63D2FF" stroke-opacity="0.42" stroke-width="1.3" stroke-linecap="round"/>
-  <circle cx="24" cy="96" r="1.9" fill="#63D2FF" fill-opacity="0.85"/>
-  <circle cx="104" cy="96" r="1.9" fill="#C6F87A" fill-opacity="0.9"/>
-  <circle cx="105" cy="23" r="2.4" fill="#C6F87A"/>
+  <rect x="2" y="2" width="124" height="124" rx="34" fill="url(#lpcTile)"/>
+  <circle cx="64" cy="64" r="14" fill="url(#lpcInk)"/>
+  <path d="M64 22 A42 42 0 1 1 24.6 49" fill="none" stroke="url(#lpcInk)" stroke-width="7" stroke-linecap="square"/>
 </svg>
