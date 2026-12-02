@@ -1,0 +1,8 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="LPC">
+  <rect x="6" y="6" width="116" height="116" rx="32" fill="#082018"/>
+  <g fill="none" stroke="#B8F26B" stroke-width="8.5" stroke-linecap="square" stroke-linejoin="miter" transform="translate(64 64) skewX(-9) translate(-64 -64)">
+    <path d="M25 47 V81 H39"/>
+    <path d="M50 81 V47 H58 A8 8 0 0 1 58 63 H50"/>
+    <path d="M99.4 54.1 A14 14 0 1 0 99.4 73.9"/>
+  </g>
+</svg>

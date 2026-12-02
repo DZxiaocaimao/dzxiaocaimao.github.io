@@ -1,9 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" shape-rendering="crispEdges" role="img" aria-label="刘鹏程的个人主页">
-  <rect width="32" height="32" rx="6" fill="#070D1E"/>
-  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="5.5" fill="none" stroke="#2A4A5E" stroke-width="1.5"/>
-  <!-- 像素 L -->
-  <rect x="8" y="4" width="4" height="24" fill="#7FF3C0"/>
-  <rect x="8" y="24" width="16" height="4" fill="#7FF3C0"/>
-  <!-- 青柠像素点 -->
-  <rect x="24" y="4" width="4" height="4" fill="#B8F26B"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="LPC">
+  <defs>
+    <linearGradient id="fvTile" x1="0" y1="0" x2="0.65" y2="1">
+      <stop offset="0" stop-color="#123227"/>
+      <stop offset="0.55" stop-color="#082018"/>
+      <stop offset="1" stop-color="#020C08"/>
+    </linearGradient>
+    <linearGradient id="fvInk" x1="0.05" y1="1" x2="0.95" y2="0">
+      <stop offset="0" stop-color="#C6F87A"/>
+      <stop offset="0.5" stop-color="#7BF0C4"/>
+      <stop offset="1" stop-color="#63D2FF"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="34" fill="url(#fvTile)"/>
+  <g fill="none" stroke="url(#fvInk)" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter" transform="translate(64 64) skewX(-9) translate(-64 -64)">
+    <path d="M25 47 V81 H39"/>
+    <path d="M50 81 V47 H58 A8 8 0 0 1 58 63 H50"/>
+    <path d="M99.4 54.1 A14 14 0 1 0 99.4 73.9"/>
+  </g>
 </svg>
