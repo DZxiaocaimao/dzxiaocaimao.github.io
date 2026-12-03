@@ -6175,3 +6175,80 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
   .gl-loading__tip { font-size: 9px; letter-spacing: .16em; }
   .gl-loading__dial::before { inset: 18px; }
 }
+
+/* =========================================================
+   镜头下的我 · 默认只露两行 + 点击展开
+   ========================================================= */
+
+.life-bubbles.is-collapsed {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, rgba(0, 0, 0, .45) 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 62%, rgba(0, 0, 0, .45) 86%, transparent 100%);
+}
+
+/* 展开动画期间才加过渡，避免影响平时的随机排布 */
+.life-bubbles.is-animating {
+  transition: max-height .62s cubic-bezier(.22, .72, .18, 1), opacity .5s ease;
+}
+
+.life-more {
+  display: none;
+  margin-top: 22px;
+  text-align: center;
+}
+
+.life-more.is-visible {
+  display: block;
+}
+
+.life-more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 26px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 80%, var(--brand-soft));
+  color: var(--brand-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform .25s var(--ease), background .25s, border-color .25s, box-shadow .25s;
+}
+
+.life-more-btn:hover {
+  transform: translateY(-2px);
+  background: var(--surface);
+  border-color: var(--brand);
+  box-shadow: 0 16px 30px -18px rgb(var(--brand-deep-rgb) / .55);
+}
+
+.life-more-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform .35s var(--ease);
+}
+
+.life-more-btn[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.life-more-btn .life-more-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: .06em;
+}
+
+@media (max-width: 640px) {
+  .life-more { margin-top: 16px; }
+  .life-more-btn { padding: 11px 20px; font-size: 13px; }
+}

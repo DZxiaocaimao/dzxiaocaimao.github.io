@@ -612,7 +612,143 @@
       window.setTimeout(function () {
         if (loading) loading.setAttribute('hidden', '');
       }, 720);
+      window.setTimeout(setupCollapse, 900);
     }
+
+    /* ---------- 默认只露两行，点按钮展开全部 ---------- */
+    var moreWrap = document.getElementById('lifeMore');
+    var moreBtn = document.getElementById('lifeMoreBtn');
+    var expanded = false;
+    var collapseTimer = 0;
+    var collapseTries = 0;
+
+    /* 把气泡分成"行"：先把随机的上边距清零量一次，
+       flex 的行是垂直居中的，所以同一行气泡的中心点完全一致 */
+    function measureRows() {
+      var prev = bubbles.map(function (b) { return b.style.marginTop; });
+      var base = field.offsetTop;
+
+      bubbles.forEach(function (b) { b.style.marginTop = '0px'; });
+      var centers = bubbles.map(function (b) {
+        return b.offsetTop - base + b.offsetHeight / 2;
+      });
+      bubbles.forEach(function (b, i) { b.style.marginTop = prev[i]; });
+
+      var rows = [];
+      centers.forEach(function (c, i) {
+        for (var k = 0; k < rows.length; k++) {
+          if (Math.abs(rows[k].c - c) < 14) { rows[k].idx.push(i); return; }
+        }
+        rows.push({ c: c, idx: [i] });
+      });
+      rows.sort(function (a, b) { return a.c - b.c; });
+      return rows;
+    }
+
+    function rowTops() {
+      return measureRows().map(function (r) { return Math.round(r.c); });
+    }
+
+    function setupCollapse() {
+      if (expanded || !moreWrap || !moreBtn) return;
+      window.clearTimeout(collapseTimer);
+
+      // 先量出满高，再算两行的高度
+      field.classList.remove('is-collapsed', 'is-animating');
+      field.style.maxHeight = '';
+
+      var rows = measureRows();
+      var tops = rows;
+      if (rows.length <= 2) {
+        // 懒加载的图片还没撑开高度时行数不够，等一会儿再算（最多 8 次）
+        if (collapseTries < 8) {
+          collapseTries += 1;
+          window.setTimeout(setupCollapse, 450);
+        } else {
+          moreWrap.classList.remove('is-visible');
+        }
+        return;
+      }
+      collapseTries = 0;
+
+      // 两行的下边界 = 第 1、2 行里最低的那个气泡底边
+      var base = field.offsetTop;
+      var limit = 0;
+      rows.slice(0, 2).forEach(function (r) {
+        r.idx.forEach(function (i) {
+          var b = bubbles[i];
+          var bottom = b.offsetTop - base + b.offsetHeight;
+          if (bottom > limit) limit = bottom;
+        });
+      });
+      field.style.maxHeight = (limit + 6) + 'px';
+      field.classList.add('is-collapsed');
+
+      var count = moreBtn.querySelector('.life-more-count');
+      if (count) count.textContent = '还有 ' + (bubbles.length - 12) + ' 张';
+      moreBtn.setAttribute('aria-expanded', 'false');
+      moreWrap.classList.add('is-visible');
+    }
+
+    function expand() {
+      if (expanded) return;
+      expanded = true;
+
+      var from = field.getBoundingClientRect().height;
+      field.classList.add('is-animating');
+      field.classList.remove('is-collapsed');
+
+      field.style.maxHeight = 'none';
+      var to = field.getBoundingClientRect().height;
+      field.style.maxHeight = from + 'px';
+      void field.offsetHeight;
+      field.style.maxHeight = to + 'px';
+
+      moreBtn.setAttribute('aria-expanded', 'true');
+
+      window.clearTimeout(collapseTimer);
+      collapseTimer = window.setTimeout(function () {
+        field.style.maxHeight = 'none';
+        field.classList.remove('is-animating');
+        if (moreWrap) moreWrap.classList.remove('is-visible');
+      }, 700);
+    }
+
+    if (moreBtn) {
+      moreBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        expand();
+      });
+    }
+
+    window.__lifeDebug = {
+      setup: setupCollapse,
+      rows: rowTops,
+      state: function () {
+        return {
+          expanded: expanded,
+          collapsed: field.classList.contains('is-collapsed'),
+          maxHeight: field.style.maxHeight,
+          moreVisible: moreWrap ? moreWrap.classList.contains('is-visible') : null
+        };
+      }
+    };
+
+    if ('IntersectionObserver' in window) {
+      var lifeObserver = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) return;
+        lifeObserver.disconnect();
+        window.setTimeout(function () { collapseTries = 0; setupCollapse(); }, 500);
+      }, { rootMargin: '240px' });
+      lifeObserver.observe(stage);
+    }
+
+    var resizeTimer = 0;
+    window.addEventListener('resize', function () {
+      if (expanded) return;
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(setupCollapse, 260);
+    }, { passive: true });
 
     function play() {
       if (played) return;
