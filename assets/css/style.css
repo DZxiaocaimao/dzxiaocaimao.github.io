@@ -2270,13 +2270,26 @@ body.glass .glass-toggle i { transform: translateX(18px); }
 }
 
 /* ---------- 整站玻璃化 ---------- */
+/* 注意：这里不能给 body 用 background-attachment: fixed，
+   它会让 body 变成「固定背景滚动容器」，里面的 position: fixed
+   元素（顶栏）会跟着页面一起滚走。背景改由 ::before 固定层来画。 */
+html { background: var(--bg); }
+
 body.glass {
+  background: none;
+}
+
+body.glass::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     radial-gradient(900px 640px at 8% 4%, rgb(var(--lime-rgb) / .62), transparent 62%),
     radial-gradient(880px 660px at 94% 8%, rgb(var(--brand-rgb) / .34), transparent 64%),
     radial-gradient(900px 720px at 52% 98%, rgba(255, 196, 120, .5), transparent 64%),
     linear-gradient(168deg, var(--bg-tint) 0%, color-mix(in srgb, var(--brand-soft) 65%, #fff) 46%, var(--bg) 100%);
-  background-attachment: fixed;
 }
 
 body.glass .hero,
@@ -5705,9 +5718,14 @@ html.theme-fade *::after {
 
 
 /* ---------- 玻璃面上的移动高光（反射） ---------- */
+/* 注意：顶栏本身是 position: fixed，这里绝对不能给它再写 position: relative，
+   否则顶栏会变成文档流里的元素，页面一滚动就跟着滚走了。 */
+body.glass .glass-switch-btn {
+  position: relative;
+}
+
 body.glass .glass-switch-btn,
 body.glass .site-header.is-scrolled {
-  position: relative;
   isolation: isolate;
 }
 
