@@ -3349,6 +3349,44 @@
     label.textContent = '已关闭';
   }
 
+  /* 边下边报进度：模型约 7.5MB，网络慢的时候至少能看出在动 */
+  async function fetchModel() {
+    var res = await fetch(MODEL, { mode: 'cors' });
+    if (!res.ok) throw new Error('model http ' + res.status);
+
+    var total = +(res.headers.get('content-length') || 0);
+    if (!res.body || !res.body.getReader) {
+      return new Uint8Array(await res.arrayBuffer());
+    }
+
+    var reader = res.body.getReader();
+    var chunks = [];
+    var received = 0;
+    var lastPct = -1;
+
+    while (true) {
+      var step = await reader.read();
+      if (step.done) break;
+      chunks.push(step.value);
+      received += step.value.length;
+      if (total) {
+        var pct = Math.floor(received / total * 100);
+        if (pct !== lastPct && pct % 5 === 0) {
+          lastPct = pct;
+          label.textContent = '正在加载手势模型 ' + pct + '%';
+        }
+      }
+    }
+
+    var out = new Uint8Array(received);
+    var offset = 0;
+    for (var i = 0; i < chunks.length; i++) {
+      out.set(chunks[i], offset);
+      offset += chunks[i].length;
+    }
+    return out;
+  }
+
   function withTimeout(promise, ms, tag) {
     return Promise.race([
       promise,
@@ -3381,13 +3419,16 @@
     video.srcObject = stream;
     try { await video.play(); } catch (e) {}
 
-    label.textContent = '正在加载手势模型…';
+    label.textContent = '正在加载手势模型 0%';
 
     try {
-      var vision = await withTimeout(import(CDN + '/vision_bundle.mjs'), 20000, 'import');
-      var fileset = await withTimeout(vision.FilesetResolver.forVisionTasks(CDN + '/wasm'), 20000, 'wasm');
+      var vision = await withTimeout(import(CDN + '/vision_bundle.mjs'), 25000, 'import');
+      var fileset = await withTimeout(vision.FilesetResolver.forVisionTasks(CDN + '/wasm'), 25000, 'wasm');
+      var modelBuffer = await fetchModel();
+      label.textContent = '正在启动识别引擎…';
+
       landmarker = await withTimeout(vision.HandLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' },
+        baseOptions: { modelAssetBuffer: modelBuffer, delegate: 'GPU' },
         runningMode: 'VIDEO',
         numHands: 1,
         minHandDetectionConfidence: 0.55,
@@ -3397,7 +3438,7 @@
     } catch (e) {
       busy = false;
       stop();
-      toast('手势模型加载失败，请检查网络');
+      toast(e && /timeout/.test(String(e.message)) ? '手势模型下载超时，请检查网络' : '手势模型加载失败，请检查网络');
       return;
     }
 
