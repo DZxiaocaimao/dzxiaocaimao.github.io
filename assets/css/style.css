@@ -284,7 +284,7 @@ button { font: inherit; }
 .nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
 
 /* ---------- 通用文字组件 ---------- */
-.eyebrow, .kicker {
+.kicker {
   font-family: var(--font-mono);
   font-size: 12.5px;
   letter-spacing: .18em;
@@ -293,13 +293,6 @@ button { font: inherit; }
   display: flex;
   align-items: center;
   gap: 10px;
-}
-.eyebrow .dot {
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  background: var(--brand);
-  box-shadow: 0 0 0 4px rgb(var(--brand-rgb) / .14);
-  animation: pulse 2.4s infinite;
 }
 @keyframes pulse {
   0%, 100% { box-shadow: 0 0 0 4px rgb(var(--brand-rgb) / .14); }
