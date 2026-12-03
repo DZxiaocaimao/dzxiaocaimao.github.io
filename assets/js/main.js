@@ -2950,6 +2950,12 @@
         rotY += delta;
         gestureHoldUntil = Date.now() + 700;
       },
+      /* 上下滚动：调整俯仰角 */
+      tilt: function (delta) {
+        if (!open) return;
+        rotX = Math.max(-1.3, Math.min(1.3, rotX + delta));
+        gestureHoldUntil = Date.now() + 700;
+      },
       setMaterial: function (name) {
         if (!open || !name) return;
         if (MATERIALS.indexOf(name) < 0) return;
@@ -3275,6 +3281,9 @@
   var twoAnglePrev = null;
   var circlePts = [];
   var circleCooldown = 0;
+  var palmPrevY = null;
+  var palmPrevAt = 0;
+  var waveUntil = 0;
 
   var LABELS = {
     none: '把手放进画面',
@@ -3283,6 +3292,8 @@
     'point-left': '指向左 · 向左转',
     'point-right': '指向右 · 向右转',
     pinch: '捏合 · 缩放',
+    'wave-up': '挥手向上 · 向上滚',
+    'wave-down': '挥手向下 · 向下滚',
     twohand: '双手旋转',
     circle: '画圈 · 换材质',
     other: '换个手势试试'
@@ -3484,6 +3495,30 @@
 
     pinchPrev = null;
 
+    /* 上下挥手：看手掌中心的纵向位移，位移够大就滚动地球 */
+    var palmY = lm[9].y;
+    if (palmPrevY !== null && palmPrevAt) {
+      var dtWave = now - palmPrevAt;
+      if (dtWave > 0 && dtWave < 320) {
+        var dyWave = palmY - palmPrevY;
+        var vy = dyWave / dtWave * 1000;     // 归一化坐标 / 秒
+        if (Math.abs(dyWave) > 0.006 && Math.abs(vy) > 0.26) {
+          api.tilt(dyWave * 3.2);
+          waveUntil = Date.now() + 280;
+          flashUntil = Date.now() + 320;
+          setLabel(dyWave > 0 ? 'wave-down' : 'wave-up');
+          circlePts.length = 0;
+          palmPrevY = palmY;
+          palmPrevAt = now;
+          return;
+        }
+      }
+    }
+    palmPrevY = palmY;
+    palmPrevAt = now;
+
+    if (Date.now() < waveUntil) return;
+
     if (name === 'point-left' || name === 'point-right') {
       trackCircle(lm[8], now);
     } else {
@@ -3510,6 +3545,8 @@
 
     pinchPrev = null;
     circlePts.length = 0;
+    palmPrevY = null;
+    palmPrevAt = 0;
 
     // 两只手腕连线的角度变化 → 转动地球（预览是镜像的，所以取反）
     var ang = Math.atan2(b[0].y - a[0].y, b[0].x - a[0].x);
@@ -3555,6 +3592,8 @@
       pinchPrev = null;
       twoAnglePrev = null;
       circlePts.length = 0;
+      palmPrevY = null;
+      palmPrevAt = 0;
       if (Date.now() > flashUntil) setLabel('none');
       return;
     }
@@ -3586,6 +3625,8 @@
     pinchPrev = null;
     twoAnglePrev = null;
     circlePts.length = 0;
+    palmPrevY = null;
+    palmPrevAt = 0;
     setPressed(false);
     camBox.classList.remove('is-on');
     window.setTimeout(function () { if (!active) camBox.hidden = true; }, 320);
