@@ -2188,6 +2188,9 @@
     var lastX = 0;
     var lastY = 0;
 
+    // 手势正在操作时，暂时停掉自动自转，避免和手势打架
+    var gestureHoldUntil = 0;
+
     /* ---------- 材质：浮点 / 玻璃 / 地球仪 / 线框 ---------- */
     var MATERIALS = ['dots', 'glass', 'earth', 'wire'];
     var MATERIAL_LABEL = { dots: '浮点', glass: '玻璃', earth: '真实地球', wire: '线框' };
@@ -2894,7 +2897,7 @@
       else if (material === 'wire') drawWire(w, h, R);
       else drawDots(w, h, R);
 
-      if (!reduce && !dragging) rotY += 0.0042;
+      if (!reduce && !dragging && Date.now() > gestureHoldUntil) rotY += 0.0042;
       raf = window.requestAnimationFrame(frame);
     }
 
@@ -2934,6 +2937,20 @@
     document.addEventListener('lpc:open-world', function () {
       openWorld();
     });
+
+    /* 手势控制用的接口：外部只能缩放和转动，不碰内部状态 */
+    window.__worldGesture = {
+      isOpen: function () { return open; },
+      zoom: function (factor) {
+        if (!open) return;
+        zoomTarget = Math.min(2.6, Math.max(0.55, zoomTarget * factor));
+      },
+      spin: function (delta) {
+        if (!open) return;
+        rotY += delta;
+        gestureHoldUntil = Date.now() + 700;
+      }
+    };
 
     function closeWorld() {
       if (!open) return;
@@ -3164,3 +3181,273 @@
       touchStartY = null;
     }, { passive: true });
   })();
+
+/* ---------- 🌍 world · 摄像头手势控制 ---------- */
+(function initWorldGestures() {
+  var btn = document.getElementById('worldGestureBtn');
+  var camBox = document.getElementById('gestureCam');
+  var video = document.getElementById('gestureVideo');
+  var label = document.getElementById('gestureLabel');
+  if (!btn || !camBox || !video || !label) return;
+
+  var CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  var MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+
+  var stream = null;
+  var landmarker = null;
+  var rafId = 0;
+  var active = false;
+  var busy = false;
+  var lastVideoTime = -1;
+  var lastDetectAt = 0;
+  var stableName = 'none';
+  var stableCount = 0;
+  var currentName = 'none';
+
+  var LABELS = {
+    none: '把手放进画面',
+    open: '手掌张开 · 放大',
+    fist: '握拳 · 缩小',
+    'point-left': '指向左 · 向左转',
+    'point-right': '指向右 · 向右转',
+    other: '换个手势试试'
+  };
+
+  /* 本地小提示：主脚本里的 showToast 不在这个作用域 */
+  var toastEl = document.getElementById('toast');
+  var toastTimer = 0;
+  function toast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () { toastEl.classList.remove('show'); }, 2400);
+  }
+
+  function setLabel(name) {
+    label.textContent = LABELS[name] || LABELS.other;
+    label.classList.toggle('is-active', name === 'open' || name === 'fist' || name === 'point-left' || name === 'point-right');
+  }
+
+  function setPressed(on) {
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var t = btn.querySelector('.world-gesture-text');
+    if (t) t.textContent = on ? '手势 开' : '手势 关';
+    camBox.hidden = false;
+    camBox.classList.toggle('is-on', on);
+  }
+
+  /* 三点夹角，用来判断手指是否伸直（和手的朝向无关） */
+  function angleAt(a, b, c) {
+    var v1x = a.x - b.x, v1y = a.y - b.y;
+    var v2x = c.x - b.x, v2y = c.y - b.y;
+    var n1 = Math.sqrt(v1x * v1x + v1y * v1y);
+    var n2 = Math.sqrt(v2x * v2x + v2y * v2y);
+    if (!n1 || !n2) return 180;
+    var dot = (v1x * v2x + v1y * v2y) / (n1 * n2);
+    return Math.acos(Math.max(-1, Math.min(1, dot))) * 180 / Math.PI;
+  }
+
+  function extended(tip, pip, mcp) {
+    return angleAt(mcp, pip, tip) > 155;
+  }
+
+  function classify(lm) {
+    var idx = extended(lm[8], lm[6], lm[5]);
+    var mid = extended(lm[12], lm[10], lm[9]);
+    var ring = extended(lm[16], lm[14], lm[13]);
+    var pink = extended(lm[20], lm[18], lm[17]);
+    var count = (idx ? 1 : 0) + (mid ? 1 : 0) + (ring ? 1 : 0) + (pink ? 1 : 0);
+
+    // 先判「指点」：这时 count 恰好是 1，不能先被拳头规则吃掉
+    if (idx && !mid && !ring && !pink) {
+      var dx = lm[8].x - lm[5].x;
+      var dy = lm[8].y - lm[5].y;
+      // 竖直指（朝上/朝下）不算左右
+      if (Math.abs(dx) < Math.abs(dy) * 0.7) return 'other';
+      // 原始画面没有镜像，所以「用户自己的左边」= 画面 x 正方向
+      return dx > 0 ? 'point-left' : 'point-right';
+    }
+
+    if (count === 0) return 'fist';
+    if (count >= 3) return 'open';
+    return 'other';
+  }
+
+  function apply(name) {
+    var api = window.__worldGesture;
+    if (!api) return;
+    if (name === 'open') api.zoom(1.012);
+    else if (name === 'fist') api.zoom(0.988);
+    else if (name === 'point-left') api.spin(-0.018);
+    else if (name === 'point-right') api.spin(0.018);
+  }
+
+  function tick() {
+    if (!active) return;
+    rafId = window.requestAnimationFrame(tick);
+
+    // world 被关掉就自动收工
+    if (!document.documentElement.classList.contains('world-open')) {
+      stop();
+      return;
+    }
+    if (!landmarker || video.readyState < 2) return;
+
+    var now = performance.now();
+    if (now - lastDetectAt < 45) return;      // 约 22fps，够用且省电
+    lastDetectAt = now;
+    if (video.currentTime === lastVideoTime) return;
+    lastVideoTime = video.currentTime;
+
+    var result;
+    try {
+      result = landmarker.detectForVideo(video, now);
+    } catch (e) {
+      return;
+    }
+
+    var name = 'none';
+    if (result && result.landmarks && result.landmarks.length) {
+      name = classify(result.landmarks[0]);
+    }
+
+    if (name === currentName) {
+      stableCount += 1;
+    } else {
+      currentName = name;
+      stableCount = 0;
+    }
+
+    setLabel(name);
+
+    // 同一手势连续若干帧才执行，避免抖动
+    if (stableCount >= 2 && name !== 'none' && name !== 'other') {
+      apply(name);
+    }
+  }
+
+  function stop() {
+    active = false;
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    if (stream) {
+      stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      stream = null;
+    }
+    video.srcObject = null;
+    lastVideoTime = -1;
+    lastDetectAt = 0;
+    stableCount = 0;
+    currentName = 'none';
+    setPressed(false);
+    camBox.classList.remove('is-on');
+    window.setTimeout(function () { if (!active) camBox.hidden = true; }, 320);
+    setLabel('none');
+    label.textContent = '已关闭';
+  }
+
+  function withTimeout(promise, ms, tag) {
+    return Promise.race([
+      promise,
+      new Promise(function (_, reject) {
+        window.setTimeout(function () { reject(new Error('timeout:' + tag)); }, ms);
+      })
+    ]);
+  }
+
+  async function start() {
+    if (busy) return;
+    busy = true;
+    setPressed(true);
+    setLabel('none');
+    label.textContent = '正在请求摄像头…';
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+    } catch (e) {
+      busy = false;
+      setPressed(false);
+      camBox.hidden = true;
+      toast(e && e.name === 'NotAllowedError' ? '摄像头权限被拒绝' : '无法打开摄像头');
+      return;
+    }
+
+    video.srcObject = stream;
+    try { await video.play(); } catch (e) {}
+
+    label.textContent = '正在加载手势模型…';
+
+    try {
+      var vision = await withTimeout(import(CDN + '/vision_bundle.mjs'), 20000, 'import');
+      var fileset = await withTimeout(vision.FilesetResolver.forVisionTasks(CDN + '/wasm'), 20000, 'wasm');
+      landmarker = await withTimeout(vision.HandLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: MODEL, delegate: 'GPU' },
+        runningMode: 'VIDEO',
+        numHands: 1,
+        minHandDetectionConfidence: 0.55,
+        minHandPresenceConfidence: 0.5,
+        minTrackingConfidence: 0.5
+      }), 30000, 'model');
+    } catch (e) {
+      busy = false;
+      stop();
+      toast('手势模型加载失败，请检查网络');
+      return;
+    }
+
+    busy = false;
+    active = true;
+    setLabel('none');
+    label.textContent = LABELS.none;
+    tick();
+  }
+
+  /* 便于调试：外部可以拿分类器喂合成关键点 */
+  window.__gestureDebug = { classify: classify, angleAt: angleAt };
+
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (active) stop();
+    else start();
+  });
+
+  // 点击预览框本身不关闭 world
+  camBox.addEventListener('click', function (e) { e.stopPropagation(); });
+
+  /* world 打开时：如果之前已经授权过摄像头，就直接开始；
+     否则让按钮闪一下引导用户点 */
+  function highlight() {
+    btn.classList.add('is-hint');
+    window.setTimeout(function () { btn.classList.remove('is-hint'); }, 3200);
+  }
+
+  function maybeAutoStart() {
+    if (active || busy) return;
+    if (!navigator.mediaDevices || !navigator.permissions) { highlight(); return; }
+    navigator.permissions.query({ name: 'camera' }).then(function (st) {
+      if (st.state === 'granted') start();
+      else highlight();
+    }).catch(highlight);
+  }
+
+  /* world 关闭时收工；打开时尝试自动开始 */
+  var wasOpen = false;
+  var observer = new MutationObserver(function () {
+    var open = document.documentElement.classList.contains('world-open');
+    if (open === wasOpen) return;
+    wasOpen = open;
+    if (open) {
+      window.setTimeout(maybeAutoStart, 900);
+    } else if (active || stream || busy) {
+      busy = false;
+      stop();
+    }
+  });
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+})();

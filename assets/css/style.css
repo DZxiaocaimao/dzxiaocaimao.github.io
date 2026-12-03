@@ -5936,3 +5936,123 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
   }
   .brand-ritual.is-charge .brand-ritual__mark { animation-name: ritual-grow-mobile; }
 }
+
+/* =========================================================
+   world · 手势控制（摄像头 + MediaPipe 手部关键点）
+   ========================================================= */
+
+.world-gesture-btn {
+  position: absolute;
+  left: clamp(14px, 3vw, 26px);
+  bottom: calc(clamp(16px, 3.4vh, 32px) + 92px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px 9px 11px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .6);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .14em;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, color .2s;
+}
+
+.world-gesture-btn:hover {
+  background: rgba(255, 255, 255, .12);
+  border-color: rgba(255, 255, 255, .38);
+  color: #fff;
+}
+
+.world-gesture-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .35);
+  transition: background .25s, box-shadow .25s;
+}
+
+.world-gesture-btn[aria-pressed="true"] {
+  color: #fff;
+  border-color: rgba(123, 240, 196, .55);
+  background: rgba(123, 240, 196, .12);
+}
+
+.world-gesture-btn[aria-pressed="true"] .world-gesture-dot {
+  background: #7BF0C4;
+  box-shadow: 0 0 10px rgba(123, 240, 196, .9);
+  animation: gesture-dot-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes gesture-dot-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .55; transform: scale(.82); }
+}
+
+/* 摄像头预览 */
+.gesture-cam {
+  position: absolute;
+  right: clamp(14px, 3vw, 26px);
+  bottom: clamp(16px, 3.4vh, 32px);
+  width: clamp(132px, 17vw, 188px);
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .24);
+  background: rgba(0, 0, 0, .55);
+  box-shadow: 0 18px 40px -22px rgba(0, 0, 0, .9);
+  opacity: 0;
+  transform: translateY(8px) scale(.96);
+  transition: opacity .3s var(--ease), transform .3s var(--ease);
+  pointer-events: none;
+}
+
+.gesture-cam.is-on {
+  opacity: 1;
+  transform: none;
+}
+
+.gesture-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  /* 镜像：像照镜子一样，用户左右和画面左右一致 */
+  transform: scaleX(-1);
+  filter: saturate(.9) contrast(1.02);
+}
+
+.gesture-label {
+  display: block;
+  padding: 7px 10px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: .1em;
+  color: rgba(255, 255, 255, .78);
+  text-align: center;
+  background: rgba(0, 0, 0, .45);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gesture-label.is-active {
+  color: #7BF0C4;
+}
+
+@media (max-width: 640px) {
+  .gesture-cam { width: 108px; border-radius: 12px; }
+  .gesture-label { font-size: 9.5px; padding: 5px 6px; }
+  .world-gesture-btn { font-size: 10px; padding: 8px 12px 8px 9px; }
+}
+/* 手势按钮的引导闪烁 */
+.world-gesture-btn.is-hint {
+  animation: gesture-hint 1.2s ease-in-out 3;
+  border-color: rgba(123, 240, 196, .6);
+  color: #fff;
+}
+@keyframes gesture-hint {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(123, 240, 196, 0); }
+  50% { box-shadow: 0 0 0 6px rgba(123, 240, 196, .18); }
+}
