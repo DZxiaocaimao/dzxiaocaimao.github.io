@@ -2194,7 +2194,7 @@
     /* ---------- 材质：浮点 / 玻璃 / 地球仪 / 线框 ---------- */
     var MATERIALS = ['dots', 'glass', 'earth', 'wire'];
     var MATERIAL_LABEL = { dots: '浮点', glass: '玻璃', earth: '真实地球', wire: '线框' };
-    var material = 'dots';
+    var material = 'earth';   // 默认展示真实地球
     var materialBtn = document.getElementById('worldMatBtn');
     var materialText = materialBtn ? materialBtn.querySelector('.world-mat-text') : null;
 
