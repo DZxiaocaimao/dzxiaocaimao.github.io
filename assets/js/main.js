@@ -3311,11 +3311,8 @@
   var twoAnglePrev = null;
   var circlePts = [];
   var circleCooldown = 0;
-  var palmPrevY = null;
-  var palmPrevAt = 0;
-  var palmSmoothY = null;
-  var tiltSpeedSmooth = 0;
-  var waveUntil = 0;
+  var pointDir = '';
+  var pointStable = 0;
   var hadHands = false;
   var detectMs = 0;
   var lastDrawAt = 0;
@@ -3343,8 +3340,8 @@
     fist: '握拳 · 缩小',
     'point-left': '指向左 · 向左转',
     'point-right': '指向右 · 向右转',
-    'wave-up': '挥手向上 · 向上滚',
-    'wave-down': '挥手向下 · 向下滚',
+    'point-up': '指尖朝上 · 向上滚',
+    'point-down': '指尖朝下 · 向下滚',
     twohand: '双手旋转',
     circle: '画圈 · 换材质',
     other: '换个手势试试'
@@ -3413,7 +3410,11 @@
     if (idx && !mid && !ring && !pink) {
       var dx = lm[8].x - lm[5].x;
       var dy = lm[8].y - lm[5].y;
-      if (Math.abs(dx) < Math.abs(dy) * 0.7) return 'other';
+      // 竖直方向优先：画面 y 向下为正，dy<0 就是指尖朝上
+      if (Math.abs(dy) >= Math.abs(dx) * 1.2) {
+        return dy < 0 ? 'point-up' : 'point-down';
+      }
+      // 原始画面没有镜像，所以「用户自己的左边」= 画面 x 正方向
       return dx > 0 ? 'point-left' : 'point-right';
     }
 
@@ -3528,69 +3529,56 @@
     if (!api) return;
 
     var name = classify(lm);
+    var isPoint = name === 'point-up' || name === 'point-down' ||
+                  name === 'point-left' || name === 'point-right';
 
-    /* 上下挥手：把手的纵向速度平滑成「角速度」，交给渲染循环逐帧积分，
-       所以地球是匀速滑动的，不是一格一格跳 */
-    var palmY = lm[9].y;
-
-    // 先低通滤波，去掉关键点的抖动
-    if (palmSmoothY === null) palmSmoothY = palmY;
-    else palmSmoothY += (palmY - palmSmoothY) * 0.35;
-
-    if (palmPrevY !== null && palmPrevAt) {
-      var dtWave = now - palmPrevAt;
-      if (dtWave > 0 && dtWave < 320) {
-        var vy = (palmSmoothY - palmPrevY) / dtWave * 1000;   // 归一化坐标 / 秒
-
-        // 死区：手基本不动时目标速度归零
-        var target = Math.abs(vy) < 0.12 ? 0 : vy * 2.2;
-
-        // 再对速度做一次低通，避免一帧跳一下
-        tiltSpeedSmooth += (target - tiltSpeedSmooth) * 0.4;
-        if (Math.abs(tiltSpeedSmooth) < 0.01) tiltSpeedSmooth = 0;
-
-        api.tiltSpeed(tiltSpeedSmooth);
-
-        if (Math.abs(tiltSpeedSmooth) > 0.12) {
-          waveUntil = Date.now() + 200;
-          flashUntil = Date.now() + 320;
-          setLabel(tiltSpeedSmooth > 0 ? 'wave-down' : 'wave-up');
-          circlePts.length = 0;
-        }
-      }
-    }
-    palmPrevY = palmSmoothY;
-    palmPrevAt = now;
-
-    if (Date.now() < waveUntil) return;
-
-    if (name === 'point-left' || name === 'point-right') {
-      trackCircle(lm[8], now);
+    /* 方向稳定性：画圈时手指方向一直在转，这里就攒不够帧数，不会误触发 */
+    if (isPoint) {
+      if (name === pointDir) pointStable += 1;
+      else { pointDir = name; pointStable = 1; }
     } else {
-      circlePts.length = 0;
+      pointDir = '';
+      pointStable = 0;
     }
 
-    if (Date.now() > flashUntil) {
-      if (name === 'twohand') name = 'other';
-      setLabel(name);
-    }
+    if (isPoint) trackCircle(lm[8], now);
+    else circlePts.length = 0;
 
-    var canAct = Date.now() > flashUntil;
-    if (!canAct) return;
-    if (name !== 'open' && name !== 'fist' && name !== 'point-left' && name !== 'point-right') {
-      lastActAt = 0;
+    if (Date.now() > flashUntil) setLabel(name);
+
+    var busyFlash = Date.now() < flashUntil;
+
+    /* 指向类：稳定 3 帧后才动 */
+    if (isPoint) {
+      if (busyFlash || pointStable < 3) {
+        api.tiltSpeed(0);
+        lastActAt = 0;
+        return;
+      }
+
+      if (name === 'point-up') {
+        api.tiltSpeed(-0.75);       // 向上指 → 地球向上滚
+      } else if (name === 'point-down') {
+        api.tiltSpeed(0.75);        // 向下指 → 地球向下滚
+      } else {
+        api.tiltSpeed(0);
+        var nowMs = Date.now();
+        var k = lastActAt ? Math.min(3, Math.max(0.5, (nowMs - lastActAt) / 45)) : 1;
+        lastActAt = nowMs;
+        api.spin((name === 'point-left' ? -0.018 : 0.018) * k);
+      }
       return;
     }
 
-    // 按「实际间隔 / 45ms」缩放，检测帧率变化时速度也不会忽快忽慢
-    var nowMs = Date.now();
-    var k = lastActAt ? Math.min(3, Math.max(0.5, (nowMs - lastActAt) / 45)) : 1;
-    lastActAt = nowMs;
+    /* 不是指向类：停掉滚动 */
+    api.tiltSpeed(0);
+    lastActAt = 0;
+    pointDir = '';
+    pointStable = 0;
 
-    if (name === 'open') api.zoom(Math.pow(1.012, k));
-    else if (name === 'fist') api.zoom(Math.pow(0.988, k));
-    else if (name === 'point-left') api.spin(-0.018 * k);
-    else if (name === 'point-right') api.spin(0.018 * k);
+    if (busyFlash) return;
+    if (name === 'open') api.zoom(1.012);
+    else if (name === 'fist') api.zoom(0.988);
   }
 
   function handleTwo(a, b) {
@@ -3598,10 +3586,8 @@
     if (!api) return;
 
     circlePts.length = 0;
-    palmPrevY = null;
-    palmPrevAt = 0;
-    palmSmoothY = null;
-    tiltSpeedSmooth = 0;
+    pointDir = '';
+    pointStable = 0;
     if (window.__worldGesture) window.__worldGesture.tiltSpeed(0);
 
     // 两只手腕连线的角度变化 → 转动地球（预览是镜像的，所以取反）
@@ -3660,10 +3646,8 @@
     if (!hands.length) {
       twoAnglePrev = null;
       circlePts.length = 0;
-      palmPrevY = null;
-      palmPrevAt = 0;
-      palmSmoothY = null;
-      tiltSpeedSmooth = 0;
+      pointDir = '';
+      pointStable = 0;
       // 只在「刚才还有手」时清零一次，别每帧都把惯性抹掉
       if (hadHands) {
         hadHands = false;
@@ -3701,10 +3685,8 @@
     currentName = 'none';
     twoAnglePrev = null;
     circlePts.length = 0;
-    palmPrevY = null;
-    palmPrevAt = 0;
-    palmSmoothY = null;
-    tiltSpeedSmooth = 0;
+    pointDir = '';
+    pointStable = 0;
     if (window.__worldGesture) window.__worldGesture.tiltSpeed(0);
     setPressed(false);
     camBox.classList.remove('is-on');
