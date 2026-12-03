@@ -4962,15 +4962,15 @@ html.world-open { overflow: hidden; }
   bottom: clamp(16px, 3.4vh, 32px);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 15px 9px 11px;
+  gap: 10px;
+  padding: 12px 20px 12px 15px;
   border: 1px solid rgba(255, 255, 255, .22);
   border-radius: 999px;
   background: rgba(255, 255, 255, .05);
-  color: rgba(255, 255, 255, .6);
+  color: rgba(255, 255, 255, .62);
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: .14em;
+  font-size: 13.5px;
+  letter-spacing: .12em;
   cursor: pointer;
   transition: background .2s, border-color .2s, color .2s;
 }
@@ -4980,8 +4980,8 @@ html.world-open { overflow: hidden; }
   color: #fff;
 }
 .world-glow-dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: rgba(255, 255, 255, .25);
   transition: background .25s, box-shadow .3s;
@@ -4995,18 +4995,18 @@ html.world-open { overflow: hidden; }
 .world-mat-btn {
   position: absolute;
   left: clamp(14px, 3vw, 26px);
-  bottom: calc(clamp(16px, 3.4vh, 32px) + 46px);
+  bottom: calc(clamp(16px, 3.4vh, 32px) + 56px);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 15px 9px 11px;
+  gap: 10px;
+  padding: 12px 20px 12px 15px;
   border: 1px solid rgba(255, 255, 255, .22);
   border-radius: 999px;
   background: rgba(255, 255, 255, .05);
-  color: rgba(255, 255, 255, .6);
+  color: rgba(255, 255, 255, .62);
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: .14em;
+  font-size: 13.5px;
+  letter-spacing: .12em;
   cursor: pointer;
   transition: background .2s, border-color .2s, color .2s;
 }
@@ -5016,8 +5016,8 @@ html.world-open { overflow: hidden; }
   color: #fff;
 }
 .world-mat-dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: linear-gradient(135deg, #9fd4ff, #ffffff);
   box-shadow: 0 0 10px rgba(160, 210, 255, .7);
@@ -5932,18 +5932,18 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
 .world-gesture-btn {
   position: absolute;
   left: clamp(14px, 3vw, 26px);
-  bottom: calc(clamp(16px, 3.4vh, 32px) + 92px);
+  bottom: calc(clamp(16px, 3.4vh, 32px) + 112px);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 15px 9px 11px;
+  gap: 10px;
+  padding: 12px 20px 12px 15px;
   border: 1px solid rgba(255, 255, 255, .22);
   border-radius: 999px;
   background: rgba(255, 255, 255, .05);
-  color: rgba(255, 255, 255, .6);
+  color: rgba(255, 255, 255, .62);
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: .14em;
+  font-size: 13.5px;
+  letter-spacing: .12em;
   cursor: pointer;
   transition: background .2s, border-color .2s, color .2s;
 }
@@ -5955,8 +5955,8 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
 }
 
 .world-gesture-dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: rgba(255, 255, 255, .35);
   transition: background .25s, box-shadow .25s;
@@ -5984,7 +5984,7 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
   position: absolute;
   right: clamp(14px, 3vw, 26px);
   bottom: clamp(16px, 3.4vh, 32px);
-  width: clamp(132px, 17vw, 188px);
+  width: clamp(190px, 24vw, 268px);
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, .24);
@@ -6028,10 +6028,10 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
 
 .gesture-label {
   display: block;
-  padding: 7px 10px;
+  padding: 9px 12px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: .1em;
+  font-size: 13px;
+  letter-spacing: .08em;
   color: rgba(255, 255, 255, .78);
   text-align: center;
   background: rgba(0, 0, 0, .45);
@@ -6045,9 +6045,11 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
 }
 
 @media (max-width: 640px) {
-  .gesture-cam { width: 108px; border-radius: 12px; }
-  .gesture-label { font-size: 9.5px; padding: 5px 6px; }
-  .world-gesture-btn { font-size: 10px; padding: 8px 12px 8px 9px; }
+  .gesture-cam { width: 150px; border-radius: 14px; }
+  .gesture-label { font-size: 11.5px; padding: 7px 8px; }
+  .world-gesture-btn,
+  .world-mat-btn,
+  .world-glow-btn { font-size: 12px; padding: 10px 16px 10px 12px; }
 }
 /* 手势按钮的引导闪烁 */
 .world-gesture-btn.is-hint {
