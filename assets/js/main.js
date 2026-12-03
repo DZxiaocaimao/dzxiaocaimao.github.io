@@ -3283,6 +3283,25 @@
   var palmPrevY = null;
   var palmPrevAt = 0;
   var waveUntil = 0;
+  var detectMs = 0;
+  var lastDrawAt = 0;
+  var lastActAt = 0;
+
+  /* 喂给检测器的画面缩到 320×240：关键点本来就是归一化坐标，精度不受影响，
+     但像素少了 4 倍，CPU 上跑识别能快一大截 */
+  var FEED_W = 320;
+  var FEED_H = 240;
+  var feedCanvas = null;
+  var feedCtx = null;
+
+  function ensureFeed() {
+    if (feedCanvas) return feedCanvas;
+    feedCanvas = document.createElement('canvas');
+    feedCanvas.width = FEED_W;
+    feedCanvas.height = FEED_H;
+    feedCtx = feedCanvas.getContext('2d', { alpha: false });
+    return feedCanvas;
+  }
 
   var LABELS = {
     none: '把手放进画面',
@@ -3308,7 +3327,11 @@
     toastTimer = window.setTimeout(function () { toastEl.classList.remove('show'); }, 2400);
   }
 
+  var lastLabelName = '';
+
   function setLabel(name) {
+    if (name === lastLabelName) return;
+    lastLabelName = name;
     label.textContent = LABELS[name] || LABELS.other;
     label.classList.toggle('is-active', name !== 'none' && name !== 'other');
   }
@@ -3414,21 +3437,27 @@
     [0, 17]
   ];
 
+  var canvasW = 0;
+  var canvasH = 0;
+
+  /* 只有窗口尺寸变化时才量一次，避免每帧强制布局 */
   function sizeCanvas() {
-    if (!canvas || !video) return;
-    var rect = (canvas.getBoundingClientRect().width > 0 ? canvas : video).getBoundingClientRect();
+    if (!canvas) return;
+    var host = canvas.parentElement || canvas;
+    var rect = host.getBoundingClientRect();
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     var w = Math.max(1, Math.round(rect.width * dpr));
     var h = Math.max(1, Math.round(rect.height * dpr));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
+    if (w === canvasW && h === canvasH && canvas.width === w) return;
+    canvasW = w;
+    canvasH = h;
+    canvas.width = w;
+    canvas.height = h;
   }
 
   function drawHands(hands) {
     if (!g2d || !canvas) return;
-    sizeCanvas();
+    if (!canvasW) sizeCanvas();
     var w = canvas.width, h = canvas.height;
     g2d.clearRect(0, 0, w, h);
     if (!hands || !hands.length) return;
@@ -3503,11 +3532,20 @@
 
     var canAct = Date.now() > flashUntil;
     if (!canAct) return;
+    if (name !== 'open' && name !== 'fist' && name !== 'point-left' && name !== 'point-right') {
+      lastActAt = 0;
+      return;
+    }
 
-    if (name === 'open') api.zoom(1.012);
-    else if (name === 'fist') api.zoom(0.988);
-    else if (name === 'point-left') api.spin(-0.018);
-    else if (name === 'point-right') api.spin(0.018);
+    // 按「实际间隔 / 45ms」缩放，检测帧率变化时速度也不会忽快忽慢
+    var nowMs = Date.now();
+    var k = lastActAt ? Math.min(3, Math.max(0.5, (nowMs - lastActAt) / 45)) : 1;
+    lastActAt = nowMs;
+
+    if (name === 'open') api.zoom(Math.pow(1.012, k));
+    else if (name === 'fist') api.zoom(Math.pow(0.988, k));
+    else if (name === 'point-left') api.spin(-0.018 * k);
+    else if (name === 'point-right') api.spin(0.018 * k);
   }
 
   function handleTwo(a, b) {
@@ -3543,20 +3581,33 @@
     if (!landmarker || video.readyState < 2) return;
 
     var now = performance.now();
-    if (now - lastDetectAt < 45) return;
+    // 自适应节流：保证识别占用的 CPU 时间不超过约 40%，检测器越慢帧率越低
+    var interval = Math.min(160, Math.max(50, detectMs * 2.6));
+    if (now - lastDetectAt < interval) return;
     lastDetectAt = now;
     if (video.currentTime === lastVideoTime) return;
     lastVideoTime = video.currentTime;
 
+    var detectStart = performance.now();
     var result;
     try {
-      result = landmarker.detectForVideo(video, now);
+      var source = video;
+      if (video.videoWidth) {
+        var fc = ensureFeed();
+        feedCtx.drawImage(video, 0, 0, FEED_W, FEED_H);
+        source = fc;
+      }
+      result = landmarker.detectForVideo(source, now);
     } catch (e) {
       return;
     }
+    detectMs = detectMs ? detectMs * 0.75 + (performance.now() - detectStart) * 0.25 : (performance.now() - detectStart);
 
     var hands = (result && result.landmarks) ? result.landmarks : [];
-    drawHands(hands);
+    if (now - lastDrawAt > 70) {
+      lastDrawAt = now;
+      drawHands(hands);
+    }
 
     if (!hands.length) {
       twoAnglePrev = null;
@@ -3659,7 +3710,7 @@
 
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+        video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 } },
         audio: false
       });
     } catch (e) {
@@ -3674,6 +3725,7 @@
     video.srcObject = stream;
     try { await video.play(); } catch (e) {}
     sizeCanvas();
+    window.setTimeout(sizeCanvas, 300);
 
     label.textContent = '正在加载手势模型 0%';
 
@@ -3699,6 +3751,15 @@
       return;
     }
 
+    // 预热一帧：首次推理最慢，趁加载环还在时先跑掉
+    try {
+      var warm = ensureFeed();
+      var wctx = warm.getContext('2d');
+      wctx.fillStyle = '#000';
+      wctx.fillRect(0, 0, FEED_W, FEED_H);
+      landmarker.detectForVideo(warm, performance.now());
+    } catch (e) {}
+
     busy = false;
     active = true;
     hideLoader();
@@ -3719,7 +3780,8 @@
   /* 便于调试：外部可以拿分类器喂合成关键点 */
   window.__gestureDebug = {
     classify: classify, angleAt: angleAt, dist: dist, draw: drawHands, canvas: canvas,
-    track: trackCircle, two: handleTwo, single: handleSingle
+    track: trackCircle, two: handleTwo, single: handleSingle,
+    stats: function () { return { detectMs: Math.round(detectMs), active: active }; }
   };
 
   /* world 打开时：如果之前已经授权过摄像头，就直接开始；
