@@ -3684,7 +3684,7 @@
     try {
       var vision = await withTimeout(import(CDN + '/vision_bundle.mjs'), 25000, 'import');
       var fileset = await withTimeout(vision.FilesetResolver.forVisionTasks(CDN + '/wasm'), 25000, 'wasm');
-      var modelBuffer = await fetchModel();
+      var modelBuffer = await withTimeout(fetchModel(), 120000, 'download');
       label.textContent = '正在启动识别引擎…';
 
       landmarker = await withTimeout(vision.HandLandmarker.createFromOptions(fileset, {
