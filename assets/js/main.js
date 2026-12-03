@@ -406,7 +406,8 @@
     var clone = source.cloneNode(true);
     // 复制出来的 svg 里有重复的 id（渐变），换成一组独立的
     clone.setAttribute('aria-hidden', 'true');
-    holder.appendChild(clone);
+    var spinLayer = holder.querySelector('.brand-ritual__spin') || holder;
+    spinLayer.appendChild(clone);
 
     var CHARGE_MS = 1900;   // 加速旋转 + 放大
     var HOLD_MS = 2000;     // 到中间后再转 2 秒
@@ -445,7 +446,7 @@
       });
 
       holdTimer = window.setTimeout(function () {
-        ritual.classList.remove('is-charge');
+        // 保留 is-charge：缩放动画停在终态，旋转交给 is-hold 接管
         ritual.classList.add('is-hold');
         holdTimer = window.setTimeout(finish, HOLD_MS);
       }, CHARGE_MS);
@@ -2939,7 +2940,7 @@
       open = false;
       overlay.classList.remove('is-on');
       document.documentElement.classList.remove('world-open');
-      window.setTimeout(function () { overlay.hidden = true; }, 300);
+      window.setTimeout(function () { overlay.hidden = true; }, 760);
       if (raf) {
         window.cancelAnimationFrame(raf);
         raf = 0;

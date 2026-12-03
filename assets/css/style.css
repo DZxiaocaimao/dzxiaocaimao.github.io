@@ -4848,10 +4848,20 @@ html.world-open { overflow: hidden; }
   overflow: hidden;
   background: #000;
   opacity: 0;
-  transition: opacity .28s ease;
+  transform: scale(1.045);
+  transition:
+    opacity .62s cubic-bezier(.22, .72, .18, 1),
+    transform 1.1s cubic-bezier(.16, .84, .28, 1),
+    visibility .62s;
+  visibility: hidden;
+  will-change: opacity, transform;
   cursor: zoom-out;
 }
-.world.is-on { opacity: 1; }
+.world.is-on {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
 .world[hidden] { display: none; }
 
 .world-canvas {
@@ -5788,7 +5798,7 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
 
 .brand-ritual.is-out { opacity: 0; }
 
-/* 中心那颗 logo */
+/* 中心那颗 logo：外层管缩放，内层管旋转，互不干扰 */
 .brand-ritual__mark {
   display: grid;
   place-items: center;
@@ -5799,7 +5809,16 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
   filter: drop-shadow(0 0 24px rgb(var(--lime-rgb) / .55));
 }
 
-.brand-ritual__mark svg {
+.brand-ritual__spin {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.brand-ritual__spin svg {
   width: 100%;
   height: 100%;
   display: block;
@@ -5829,42 +5848,57 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
   100% { opacity: 0; transform: scale(9); border-width: .5px; }
 }
 
-/* 阶段一：慢慢加速旋转 + 放大到屏幕中央 */
+/* 阶段一 · 放大：先冲出去，再稳稳停住（1.62s 就到位） */
 .brand-ritual.is-charge .brand-ritual__mark {
-  animation: ritual-charge 1.9s cubic-bezier(.5, .02, .92, .24) forwards;
+  animation: ritual-grow 1.62s cubic-bezier(.16, .84, .28, 1) forwards;
 }
 
-@keyframes ritual-charge {
-  0%   { transform: rotate(0deg) scale(1); }
-  100% { transform: rotate(1290deg) scale(12); }
+@keyframes ritual-grow {
+  0%   { transform: scale(1); }
+  100% { transform: scale(12); }
 }
 
-/* 阶段二：已在中央，继续高速自转 2 秒 */
-.brand-ritual.is-hold .brand-ritual__mark {
-  animation: ritual-hold 2s linear forwards;
+/*
+   阶段一 · 旋转：慢起步、持续加速。
+   这条曲线的末端斜率是 (1-.672)/(1-.72) ≈ 1.171，
+   也就是说结束瞬间的角速度 = 1.171 × 平均角速度，
+   正好等于阶段二的匀速，衔接处不会有突变。
+   1080deg / 1.9s 的平均速度是 568.4deg/s，末端 ≈ 665.8deg/s。
+*/
+.brand-ritual.is-charge .brand-ritual__spin {
+  animation: ritual-spin-charge 1.9s cubic-bezier(.42, .02, .72, .672) forwards;
 }
 
-@keyframes ritual-hold {
-  0%   { transform: rotate(1290deg) scale(12); }
-  100% { transform: rotate(2880deg) scale(12); }
+@keyframes ritual-spin-charge {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(1080deg); }
+}
+
+/* 阶段二 · 匀速自转 2 秒：665.8deg/s × 2s ≈ 1332deg */
+.brand-ritual.is-hold .brand-ritual__spin {
+  animation: ritual-spin-hold 2s linear forwards;
+}
+
+@keyframes ritual-spin-hold {
+  0%   { transform: rotate(1080deg); }
+  100% { transform: rotate(2412deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .brand-ritual.is-charge .brand-ritual__mark {
-    animation: ritual-charge-soft 1.2s ease-out forwards;
+    animation: ritual-grow-soft 1.2s ease-out forwards;
   }
-  .brand-ritual.is-hold .brand-ritual__mark {
-    animation: ritual-hold-soft 1s linear forwards;
+  .brand-ritual.is-charge .brand-ritual__spin {
+    animation: none;
+  }
+  .brand-ritual.is-hold .brand-ritual__spin {
+    animation: none;
   }
   .brand-ritual.is-charge .brand-ritual__ring { animation: none; }
 }
 
-@keyframes ritual-charge-soft {
+@keyframes ritual-grow-soft {
   from { transform: scale(.6); }
-  to   { transform: scale(6); }
-}
-@keyframes ritual-hold-soft {
-  from { transform: scale(6); }
   to   { transform: scale(6); }
 }
 
@@ -5872,14 +5906,9 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
   .brand-ritual__mark { width: 30px; height: 30px; }
 
   /* 小屏别放太大，避免糊成一团 */
-  @keyframes ritual-charge-mobile {
-    0%   { transform: rotate(0deg) scale(1); }
-    100% { transform: rotate(1290deg) scale(7.5); }
+  @keyframes ritual-grow-mobile {
+    0%   { transform: scale(1); }
+    100% { transform: scale(7.5); }
   }
-  @keyframes ritual-hold-mobile {
-    0%   { transform: rotate(1290deg) scale(7.5); }
-    100% { transform: rotate(2880deg) scale(7.5); }
-  }
-  .brand-ritual.is-charge .brand-ritual__mark { animation-name: ritual-charge-mobile; }
-  .brand-ritual.is-hold .brand-ritual__mark { animation: ritual-hold-mobile 2s linear forwards; }
+  .brand-ritual.is-charge .brand-ritual__mark { animation-name: ritual-grow-mobile; }
 }
