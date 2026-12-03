@@ -3209,7 +3209,6 @@
 
   var CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   var MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-  var FIRST_KEY = 'lpc_gesture_first_v1';
 
   /* ---- 像素风环形进度（充电动画感） ---- */
   var loader = document.getElementById('glLoading');
@@ -3594,18 +3593,6 @@
     label.textContent = '已关闭';
   }
 
-  /* 首次用手势：把地球切成玻璃材质 */
-  function markFirstRun() {
-    var api = window.__worldGesture;
-    if (!api) return;
-    var first = false;
-    try {
-      first = !window.localStorage.getItem(FIRST_KEY);
-      if (first) window.localStorage.setItem(FIRST_KEY, '1');
-    } catch (e) {}
-    if (first && api.setMaterial) api.setMaterial('glass');
-  }
-
   function withTimeout(promise, ms, tag) {
     return Promise.race([
       promise,
@@ -3706,7 +3693,6 @@
     busy = false;
     active = true;
     hideLoader();
-    markFirstRun();
     setLabel('none');
     label.textContent = LABELS.none;
     tick();
