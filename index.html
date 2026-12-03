@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN" class="bd-open">
 <head>
 <meta charset="UTF-8">
@@ -36,7 +36,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261224a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261225b">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -44,6 +44,13 @@
 <body>
 
 
+
+<!-- 长按左上角 logo：加速旋转放大到屏幕中央，再转 2 秒进入「世界」 -->
+<div class="brand-ritual" id="brandRitual" aria-hidden="true">
+  <span class="brand-ritual__ring"></span>
+  <span class="brand-ritual__ring brand-ritual__ring--2"></span>
+  <span class="brand-ritual__mark" id="brandRitualMark"></span>
+</div>
 
 <!-- 从 404「重新加载」过来时的淡入遮罩：盖住画面，然后渐显主页 -->
 <div class="enter-veil" id="enterVeil" aria-hidden="true"></div>
@@ -1504,7 +1511,7 @@
     // 'assets/img/photos/library.jpg',
   ];
 </script>
-<script src="assets/js/main.js?v=20261222l"></script>
+<script src="assets/js/main.js?v=20261225b"></script>
 
 
 </body>

@@ -393,6 +393,94 @@
     });
   }
 
+  /* ---------- 彩蛋：长按左上角 logo → 旋转放大到屏幕中央 → 2 秒后进入世界 ---------- */
+  (function initBrandRitual() {
+    var mark = document.getElementById('brandMark');
+    var ritual = document.getElementById('brandRitual');
+    var holder = document.getElementById('brandRitualMark');
+    if (!mark || !ritual || !holder) return;
+
+    var source = mark.querySelector('svg');
+    if (!source) return;
+
+    var clone = source.cloneNode(true);
+    // 复制出来的 svg 里有重复的 id（渐变），换成一组独立的
+    clone.setAttribute('aria-hidden', 'true');
+    holder.appendChild(clone);
+
+    var CHARGE_MS = 1900;   // 加速旋转 + 放大
+    var HOLD_MS = 2000;     // 到中间后再转 2 秒
+    var LONG_PRESS_MS = 460;
+
+    var pressTimer = 0;
+    var holdTimer = 0;
+    var running = false;
+    var justFinished = 0;
+
+    function reset() {
+      window.clearTimeout(holdTimer);
+      ritual.classList.remove('is-on', 'is-charge', 'is-hold', 'is-out');
+      document.body.classList.remove('ritual-on');
+      running = false;
+    }
+
+    function finish() {
+      document.dispatchEvent(new CustomEvent('lpc:open-world'));
+      justFinished = Date.now();
+      ritual.classList.add('is-out');
+      window.setTimeout(reset, 520);
+    }
+
+    function start() {
+      if (running) return;
+      // 已经在「世界」里就不重复触发
+      if (document.documentElement.classList.contains('world-open')) return;
+      running = true;
+      document.body.classList.add('ritual-on');
+      ritual.classList.add('is-on');
+
+      // 下一帧再加动画类，过渡才会真正开始
+      window.requestAnimationFrame(function () {
+        ritual.classList.add('is-charge');
+      });
+
+      holdTimer = window.setTimeout(function () {
+        ritual.classList.remove('is-charge');
+        ritual.classList.add('is-hold');
+        holdTimer = window.setTimeout(finish, HOLD_MS);
+      }, CHARGE_MS);
+    }
+
+    function cancelPress() {
+      window.clearTimeout(pressTimer);
+      pressTimer = 0;
+    }
+
+    mark.addEventListener('pointerdown', function (e) {
+      if (e.button && e.button !== 0) return;
+      cancelPress();
+      pressTimer = window.setTimeout(start, LONG_PRESS_MS);
+    });
+
+    ['pointerup', 'pointerleave', 'pointercancel', 'dragstart'].forEach(function (ev) {
+      mark.addEventListener(ev, cancelPress);
+    });
+
+    mark.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    // 长按结束后浏览器还会补一个 click，别让它触发「连点三次」的彩蛋
+    mark.addEventListener('click', function (e) {
+      if (Date.now() - justFinished < 1200 || running) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    }, true);
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && running) reset();
+    });
+  })();
+
   /* ---------- 回到顶部 ---------- */
   var toTop = toTopEl;
 
@@ -2840,6 +2928,11 @@
       if (!raf) raf = window.requestAnimationFrame(frame);
       window.requestAnimationFrame(function () { overlay.classList.add('is-on'); });
     }
+
+    // 长按顶栏 logo 的仪式结束后，由外部广播这个事件来开门
+    document.addEventListener('lpc:open-world', function () {
+      openWorld();
+    });
 
     function closeWorld() {
       if (!open) return;

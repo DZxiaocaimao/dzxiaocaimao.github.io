@@ -1,4 +1,4 @@
-﻿/* =========================================================
+/* =========================================================
    刘鹏程 · 个人网站
    风格：清爽活力（亮色 / 圆角卡片 / 轻动效）
    ========================================================= */
@@ -5752,4 +5752,134 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
 @keyframes glass-glint {
   0%, 55%, 100% { background-position: 130% 0; }
   72% { background-position: -40% 0; }
+}
+
+/* =========================================================
+   彩蛋：长按左上角 logo → 旋转加速放大到屏幕中央 → 转 2 秒 → 进入「世界」
+   ========================================================= */
+
+.brand-mark {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+.brand-ritual {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(60% 60% at 50% 50%, rgba(6, 22, 16, .55) 0%, rgba(3, 10, 8, .92) 68%, rgba(2, 6, 5, .97) 100%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .38s var(--ease), visibility .38s;
+  overflow: hidden;
+}
+
+.brand-ritual.is-on {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.brand-ritual.is-out { opacity: 0; }
+
+/* 中心那颗 logo */
+.brand-ritual__mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  filter: drop-shadow(0 0 24px rgb(var(--lime-rgb) / .55));
+}
+
+.brand-ritual__mark svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 两圈扩散光环 */
+.brand-ritual__ring {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 1px solid rgb(var(--lime-rgb) / .45);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.brand-ritual.is-charge .brand-ritual__ring {
+  animation: ritual-ring 1.9s ease-out forwards;
+}
+.brand-ritual.is-charge .brand-ritual__ring--2 {
+  animation-delay: .45s;
+}
+
+@keyframes ritual-ring {
+  0%   { opacity: 0; transform: scale(.2); border-width: 2px; }
+  18%  { opacity: .9; }
+  100% { opacity: 0; transform: scale(9); border-width: .5px; }
+}
+
+/* 阶段一：慢慢加速旋转 + 放大到屏幕中央 */
+.brand-ritual.is-charge .brand-ritual__mark {
+  animation: ritual-charge 1.9s cubic-bezier(.5, .02, .92, .24) forwards;
+}
+
+@keyframes ritual-charge {
+  0%   { transform: rotate(0deg) scale(1); }
+  100% { transform: rotate(1290deg) scale(12); }
+}
+
+/* 阶段二：已在中央，继续高速自转 2 秒 */
+.brand-ritual.is-hold .brand-ritual__mark {
+  animation: ritual-hold 2s linear forwards;
+}
+
+@keyframes ritual-hold {
+  0%   { transform: rotate(1290deg) scale(12); }
+  100% { transform: rotate(2880deg) scale(12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-ritual.is-charge .brand-ritual__mark {
+    animation: ritual-charge-soft 1.2s ease-out forwards;
+  }
+  .brand-ritual.is-hold .brand-ritual__mark {
+    animation: ritual-hold-soft 1s linear forwards;
+  }
+  .brand-ritual.is-charge .brand-ritual__ring { animation: none; }
+}
+
+@keyframes ritual-charge-soft {
+  from { transform: scale(.6); }
+  to   { transform: scale(6); }
+}
+@keyframes ritual-hold-soft {
+  from { transform: scale(6); }
+  to   { transform: scale(6); }
+}
+
+@media (max-width: 640px) {
+  .brand-ritual__mark { width: 30px; height: 30px; }
+
+  /* 小屏别放太大，避免糊成一团 */
+  @keyframes ritual-charge-mobile {
+    0%   { transform: rotate(0deg) scale(1); }
+    100% { transform: rotate(1290deg) scale(7.5); }
+  }
+  @keyframes ritual-hold-mobile {
+    0%   { transform: rotate(1290deg) scale(7.5); }
+    100% { transform: rotate(2880deg) scale(7.5); }
+  }
+  .brand-ritual.is-charge .brand-ritual__mark { animation-name: ritual-charge-mobile; }
+  .brand-ritual.is-hold .brand-ritual__mark { animation: ritual-hold-mobile 2s linear forwards; }
 }
