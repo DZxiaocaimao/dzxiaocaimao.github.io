@@ -36,7 +36,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261230a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261231a">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -1501,9 +1501,12 @@
     <span class="world-gesture-text">手势 关</span>
   </button>
 
-  <!-- 手势识别：摄像头预览 + 当前识别结果 -->
+  <!-- 手势识别：摄像头预览 + 关键点标注 + 当前识别结果 -->
   <div class="gesture-cam" id="gestureCam" hidden aria-hidden="true">
-    <video class="gesture-video" id="gestureVideo" playsinline muted autoplay></video>
+    <div class="gesture-stage">
+      <video class="gesture-video" id="gestureVideo" playsinline muted autoplay></video>
+      <canvas class="gesture-canvas" id="gestureCanvas" aria-hidden="true"></canvas>
+    </div>
     <span class="gesture-label" id="gestureLabel">正在启动…</span>
   </div>
 </div>
@@ -1535,7 +1538,7 @@
     // 'assets/img/photos/library.jpg',
   ];
 </script>
-<script src="assets/js/main.js?v=20261230a"></script>
+<script src="assets/js/main.js?v=20261231d"></script>
 
 
 </body>

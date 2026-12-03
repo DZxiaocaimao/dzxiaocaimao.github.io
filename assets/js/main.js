@@ -2938,7 +2938,7 @@
       openWorld();
     });
 
-    /* 手势控制用的接口：外部只能缩放和转动，不碰内部状态 */
+    /* 手势控制用的接口：外部只能缩放 / 转动 / 换材质，不碰内部状态 */
     window.__worldGesture = {
       isOpen: function () { return open; },
       zoom: function (factor) {
@@ -2949,6 +2949,21 @@
         if (!open) return;
         rotY += delta;
         gestureHoldUntil = Date.now() + 700;
+      },
+      setMaterial: function (name) {
+        if (!open || !name) return;
+        if (MATERIALS.indexOf(name) < 0) return;
+        setMaterial(name);
+      },
+      nextMaterial: function () {
+        if (!open) return;
+        var i = MATERIALS.indexOf(material);
+        setMaterial(MATERIALS[(i + 1) % MATERIALS.length]);
+      },
+      currentMaterial: function () { return material; },
+      /* 调试 / 测试用：读一下当前状态 */
+      state: function () {
+        return { zoom: zoomTarget, rotY: rotY, rotX: rotX, material: material };
       }
     };
 
@@ -3188,10 +3203,13 @@
   var camBox = document.getElementById('gestureCam');
   var video = document.getElementById('gestureVideo');
   var label = document.getElementById('gestureLabel');
+  var canvas = document.getElementById('gestureCanvas');
   if (!btn || !camBox || !video || !label) return;
+  var g2d = canvas && canvas.getContext ? canvas.getContext('2d') : null;
 
   var CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   var MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+  var FIRST_KEY = 'lpc_gesture_first_v1';
 
   /* ---- 像素风环形进度（充电动画感） ---- */
   var loader = document.getElementById('glLoading');
@@ -3228,7 +3246,7 @@
     if (!loader) return;
     loader.hidden = false;
     setProgress(0);
-    loaderMinUntil = Date.now() + 700;   // 秒开时别一闪而过
+    loaderMinUntil = Date.now() + 700;
     window.requestAnimationFrame(function () { loader.classList.add('is-on'); });
   }
 
@@ -3253,12 +3271,21 @@
   var stableCount = 0;
   var currentName = 'none';
 
+  /* 连续手势的中间状态 */
+  var pinchPrev = null;
+  var twoAnglePrev = null;
+  var circlePts = [];
+  var circleCooldown = 0;
+
   var LABELS = {
     none: '把手放进画面',
     open: '手掌张开 · 放大',
     fist: '握拳 · 缩小',
     'point-left': '指向左 · 向左转',
     'point-right': '指向右 · 向右转',
+    pinch: '捏合 · 缩放',
+    twohand: '双手旋转',
+    circle: '画圈 · 换材质',
     other: '换个手势试试'
   };
 
@@ -3275,7 +3302,7 @@
 
   function setLabel(name) {
     label.textContent = LABELS[name] || LABELS.other;
-    label.classList.toggle('is-active', name === 'open' || name === 'fist' || name === 'point-left' || name === 'point-right');
+    label.classList.toggle('is-active', name !== 'none' && name !== 'other');
   }
 
   function setPressed(on) {
@@ -3286,7 +3313,12 @@
     camBox.classList.toggle('is-on', on);
   }
 
-  /* 三点夹角，用来判断手指是否伸直（和手的朝向无关） */
+  /* ---------- 关键点几何 ---------- */
+  function dist(a, b) {
+    var dx = a.x - b.x, dy = a.y - b.y;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
   function angleAt(a, b, c) {
     var v1x = a.x - b.x, v1y = a.y - b.y;
     var v2x = c.x - b.x, v2y = c.y - b.y;
@@ -3297,24 +3329,37 @@
     return Math.acos(Math.max(-1, Math.min(1, dot))) * 180 / Math.PI;
   }
 
-  function extended(tip, pip, mcp) {
-    return angleAt(mcp, pip, tip) > 155;
+  function extended(lm, tip, pip, mcp) {
+    return angleAt(lm[mcp], lm[pip], lm[tip]) > 155;
+  }
+
+  function handScale(lm) {
+    var s = dist(lm[0], lm[9]);
+    return s > 0.01 ? s : 0.1;
+  }
+
+  function isPinch(lm) {
+    var span = dist(lm[4], lm[8]) / handScale(lm);
+    var folded = 0;
+    if (!extended(lm, 12, 10, 9)) folded += 1;
+    if (!extended(lm, 16, 14, 13)) folded += 1;
+    if (!extended(lm, 20, 18, 17)) folded += 1;
+    return span < 0.55 && folded >= 2;
   }
 
   function classify(lm) {
-    var idx = extended(lm[8], lm[6], lm[5]);
-    var mid = extended(lm[12], lm[10], lm[9]);
-    var ring = extended(lm[16], lm[14], lm[13]);
-    var pink = extended(lm[20], lm[18], lm[17]);
+    var idx = extended(lm, 8, 6, 5);
+    var mid = extended(lm, 12, 10, 9);
+    var ring = extended(lm, 16, 14, 13);
+    var pink = extended(lm, 20, 18, 17);
     var count = (idx ? 1 : 0) + (mid ? 1 : 0) + (ring ? 1 : 0) + (pink ? 1 : 0);
 
-    // 先判「指点」：这时 count 恰好是 1，不能先被拳头规则吃掉
+    if (isPinch(lm)) return 'pinch';
+
     if (idx && !mid && !ring && !pink) {
       var dx = lm[8].x - lm[5].x;
       var dy = lm[8].y - lm[5].y;
-      // 竖直指（朝上/朝下）不算左右
       if (Math.abs(dx) < Math.abs(dy) * 0.7) return 'other';
-      // 原始画面没有镜像，所以「用户自己的左边」= 画面 x 正方向
       return dx > 0 ? 'point-left' : 'point-right';
     }
 
@@ -3323,20 +3368,168 @@
     return 'other';
   }
 
-  function apply(name) {
+  /* ---------- 画圈识别 ---------- */
+  function trackCircle(tip, now) {
+    circlePts.push({ x: tip.x, y: tip.y, t: now });
+    while (circlePts.length && now - circlePts[0].t > 1600) circlePts.shift();
+    if (circlePts.length < 10 || now < circleCooldown) return;
+
+    var minX = 1, maxX = 0, minY = 1, maxY = 0;
+    for (var i = 0; i < circlePts.length; i++) {
+      if (circlePts[i].x < minX) minX = circlePts[i].x;
+      if (circlePts[i].x > maxX) maxX = circlePts[i].x;
+      if (circlePts[i].y < minY) minY = circlePts[i].y;
+      if (circlePts[i].y > maxY) maxY = circlePts[i].y;
+    }
+    // 圈太小说明只是手抖
+    if (maxX - minX < 0.07 || maxY - minY < 0.07) return;
+
+    var turn = 0;
+    for (var k = 1; k < circlePts.length - 1; k++) {
+      var a = circlePts[k - 1], b = circlePts[k], c = circlePts[k + 1];
+      var v1x = b.x - a.x, v1y = b.y - a.y;
+      var v2x = c.x - b.x, v2y = c.y - b.y;
+      turn += Math.atan2(v1x * v2y - v1y * v2x, v1x * v2x + v1y * v2y);
+    }
+
+    if (Math.abs(turn) > 4.8) {
+      var api = window.__worldGesture;
+      if (api && api.nextMaterial) api.nextMaterial();
+      circleCooldown = now + 1800;
+      circlePts.length = 0;
+      gestureFlash('circle');
+    }
+  }
+
+  var flashUntil = 0;
+  function gestureFlash(name) {
+    setLabel(name);
+    flashUntil = Date.now() + 900;
+  }
+
+  /* ---------- 关键点标注 ---------- */
+  var CONNECTIONS = [
+    [0, 1], [1, 2], [2, 3], [3, 4],
+    [0, 5], [5, 6], [6, 7], [7, 8],
+    [5, 9], [9, 10], [10, 11], [11, 12],
+    [9, 13], [13, 14], [14, 15], [15, 16],
+    [13, 17], [17, 18], [18, 19], [19, 20],
+    [0, 17]
+  ];
+
+  function sizeCanvas() {
+    if (!canvas || !video) return;
+    var rect = (canvas.getBoundingClientRect().width > 0 ? canvas : video).getBoundingClientRect();
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = Math.max(1, Math.round(rect.width * dpr));
+    var h = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  function drawHands(hands) {
+    if (!g2d || !canvas) return;
+    sizeCanvas();
+    var w = canvas.width, h = canvas.height;
+    g2d.clearRect(0, 0, w, h);
+    if (!hands || !hands.length) return;
+
+    for (var n = 0; n < hands.length; n++) {
+      var lm = hands[n];
+      var main = n === 0 ? '123, 240, 196' : '120, 200, 255';
+
+      g2d.lineWidth = Math.max(1.2, w / 150);
+      g2d.strokeStyle = 'rgba(' + main + ',.55)';
+      g2d.beginPath();
+      for (var c = 0; c < CONNECTIONS.length; c++) {
+        var a = lm[CONNECTIONS[c][0]];
+        var b = lm[CONNECTIONS[c][1]];
+        g2d.moveTo(a.x * w, a.y * h);
+        g2d.lineTo(b.x * w, b.y * h);
+      }
+      g2d.stroke();
+
+      for (var i = 0; i < lm.length; i++) {
+        var p = lm[i];
+        var r = i === 4 || i === 8 ? Math.max(3, w / 46) : Math.max(2, w / 70);
+        g2d.beginPath();
+        g2d.arc(p.x * w, p.y * h, r, 0, Math.PI * 2);
+        g2d.fillStyle = (i === 4 || i === 8) ? 'rgba(255,255,255,.95)' : 'rgba(' + main + ',.95)';
+        g2d.fill();
+      }
+    }
+  }
+
+  /* ---------- 手势执行 ---------- */
+  function handleSingle(lm, now) {
     var api = window.__worldGesture;
     if (!api) return;
+
+    var name = classify(lm);
+
+    if (name === 'pinch') {
+      var span = dist(lm[4], lm[8]) / handScale(lm);
+      if (pinchPrev !== null && span > 0.02) {
+        var ratio = span / pinchPrev;
+        var factor = Math.pow(Math.max(0.6, Math.min(1.7, ratio)), 1.15);
+        api.zoom(Math.max(0.92, Math.min(1.09, factor)));
+      }
+      pinchPrev = span;
+      twoAnglePrev = null;
+      circlePts.length = 0;
+      if (Date.now() > flashUntil) setLabel('pinch');
+      return;
+    }
+
+    pinchPrev = null;
+
+    if (name === 'point-left' || name === 'point-right') {
+      trackCircle(lm[8], now);
+    } else {
+      circlePts.length = 0;
+    }
+
+    if (Date.now() > flashUntil) {
+      if (name === 'twohand') name = 'other';
+      setLabel(name);
+    }
+
+    var canAct = Date.now() > flashUntil;
+    if (!canAct) return;
+
     if (name === 'open') api.zoom(1.012);
     else if (name === 'fist') api.zoom(0.988);
     else if (name === 'point-left') api.spin(-0.018);
     else if (name === 'point-right') api.spin(0.018);
   }
 
+  function handleTwo(a, b) {
+    var api = window.__worldGesture;
+    if (!api) return;
+
+    pinchPrev = null;
+    circlePts.length = 0;
+
+    // 两只手腕连线的角度变化 → 转动地球（预览是镜像的，所以取反）
+    var ang = Math.atan2(b[0].y - a[0].y, b[0].x - a[0].x);
+    if (twoAnglePrev !== null) {
+      var d = ang - twoAnglePrev;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      if (Math.abs(d) < 0.7) api.spin(-d * 1.7);
+    }
+    twoAnglePrev = ang;
+
+    if (Date.now() > flashUntil) setLabel('twohand');
+  }
+
+  /* ---------- 主循环 ---------- */
   function tick() {
     if (!active) return;
     rafId = window.requestAnimationFrame(tick);
 
-    // world 被关掉就自动收工
     if (!document.documentElement.classList.contains('world-open')) {
       stop();
       return;
@@ -3344,7 +3537,7 @@
     if (!landmarker || video.readyState < 2) return;
 
     var now = performance.now();
-    if (now - lastDetectAt < 45) return;      // 约 22fps，够用且省电
+    if (now - lastDetectAt < 45) return;
     lastDetectAt = now;
     if (video.currentTime === lastVideoTime) return;
     lastVideoTime = video.currentTime;
@@ -3356,23 +3549,22 @@
       return;
     }
 
-    var name = 'none';
-    if (result && result.landmarks && result.landmarks.length) {
-      name = classify(result.landmarks[0]);
+    var hands = (result && result.landmarks) ? result.landmarks : [];
+    drawHands(hands);
+
+    if (!hands.length) {
+      pinchPrev = null;
+      twoAnglePrev = null;
+      circlePts.length = 0;
+      if (Date.now() > flashUntil) setLabel('none');
+      return;
     }
 
-    if (name === currentName) {
-      stableCount += 1;
+    if (hands.length >= 2) {
+      handleTwo(hands[0], hands[1]);
     } else {
-      currentName = name;
-      stableCount = 0;
-    }
-
-    setLabel(name);
-
-    // 同一手势连续若干帧才执行，避免抖动
-    if (stableCount >= 2 && name !== 'none' && name !== 'other') {
-      apply(name);
+      twoAnglePrev = null;
+      handleSingle(hands[0], now);
     }
   }
 
@@ -3387,10 +3579,14 @@
       stream = null;
     }
     video.srcObject = null;
+    if (g2d && canvas) g2d.clearRect(0, 0, canvas.width, canvas.height);
     lastVideoTime = -1;
     lastDetectAt = 0;
     stableCount = 0;
     currentName = 'none';
+    pinchPrev = null;
+    twoAnglePrev = null;
+    circlePts.length = 0;
     setPressed(false);
     camBox.classList.remove('is-on');
     window.setTimeout(function () { if (!active) camBox.hidden = true; }, 320);
@@ -3398,7 +3594,27 @@
     label.textContent = '已关闭';
   }
 
-  /* 边下边报进度：模型约 7.5MB，网络慢的时候至少能看出在动 */
+  /* 首次用手势：把地球切成玻璃材质 */
+  function markFirstRun() {
+    var api = window.__worldGesture;
+    if (!api) return;
+    var first = false;
+    try {
+      first = !window.localStorage.getItem(FIRST_KEY);
+      if (first) window.localStorage.setItem(FIRST_KEY, '1');
+    } catch (e) {}
+    if (first && api.setMaterial) api.setMaterial('glass');
+  }
+
+  function withTimeout(promise, ms, tag) {
+    return Promise.race([
+      promise,
+      new Promise(function (_, reject) {
+        window.setTimeout(function () { reject(new Error('timeout:' + tag)); }, ms);
+      })
+    ]);
+  }
+
   async function fetchModel() {
     var res = await fetch(MODEL, { mode: 'cors' });
     if (!res.ok) throw new Error('model http ' + res.status);
@@ -3437,15 +3653,6 @@
     return out;
   }
 
-  function withTimeout(promise, ms, tag) {
-    return Promise.race([
-      promise,
-      new Promise(function (_, reject) {
-        window.setTimeout(function () { reject(new Error('timeout:' + tag)); }, ms);
-      })
-    ]);
-  }
-
   async function start() {
     if (busy) return;
     busy = true;
@@ -3470,6 +3677,7 @@
 
     video.srcObject = stream;
     try { await video.play(); } catch (e) {}
+    sizeCanvas();
 
     label.textContent = '正在加载手势模型 0%';
 
@@ -3482,7 +3690,7 @@
       landmarker = await withTimeout(vision.HandLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetBuffer: modelBuffer, delegate: 'GPU' },
         runningMode: 'VIDEO',
-        numHands: 1,
+        numHands: 2,
         minHandDetectionConfidence: 0.55,
         minHandPresenceConfidence: 0.5,
         minTrackingConfidence: 0.5
@@ -3498,13 +3706,11 @@
     busy = false;
     active = true;
     hideLoader();
+    markFirstRun();
     setLabel('none');
     label.textContent = LABELS.none;
     tick();
   }
-
-  /* 便于调试：外部可以拿分类器喂合成关键点 */
-  window.__gestureDebug = { classify: classify, angleAt: angleAt };
 
   btn.addEventListener('click', function (e) {
     e.stopPropagation();
@@ -3512,8 +3718,14 @@
     else start();
   });
 
-  // 点击预览框本身不关闭 world
   camBox.addEventListener('click', function (e) { e.stopPropagation(); });
+  window.addEventListener('resize', function () { if (active) sizeCanvas(); }, { passive: true });
+
+  /* 便于调试：外部可以拿分类器喂合成关键点 */
+  window.__gestureDebug = {
+    classify: classify, angleAt: angleAt, dist: dist, draw: drawHands, canvas: canvas,
+    track: trackCircle, two: handleTwo, single: handleSingle
+  };
 
   /* world 打开时：如果之前已经授权过摄像头，就直接开始；
      否则让按钮闪一下引导用户点 */
