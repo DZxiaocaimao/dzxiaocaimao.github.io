@@ -3193,6 +3193,55 @@
   var CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   var MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
+  /* ---- 像素风环形进度（充电动画感） ---- */
+  var loader = document.getElementById('glLoading');
+  var dial = document.getElementById('glDial');
+  var pctEl = document.getElementById('glPct');
+  var SEGMENTS = 28;
+  var segs = [];
+  var loaderMinUntil = 0;
+
+  (function buildDial() {
+    if (!dial) return;
+    for (var i = 0; i < SEGMENTS; i++) {
+      var seg = document.createElement('span');
+      seg.className = 'gl-seg';
+      seg.style.setProperty('--a', (i * 360 / SEGMENTS) + 'deg');
+      seg.style.setProperty('--i', String(i));
+      dial.appendChild(seg);
+      segs.push(seg);
+    }
+  })();
+
+  function setProgress(pct) {
+    pct = Math.max(0, Math.min(100, Number(pct) || 0));
+    if (pctEl) pctEl.textContent = Math.round(pct) + '%';
+    var filled = Math.round(pct / 100 * SEGMENTS);
+    for (var i = 0; i < segs.length; i++) {
+      var on = i < filled;
+      segs[i].classList.toggle('is-on', on);
+      segs[i].classList.toggle('is-head', on && i === filled - 1 && pct < 100);
+    }
+  }
+
+  function showLoader() {
+    if (!loader) return;
+    loader.hidden = false;
+    setProgress(0);
+    loaderMinUntil = Date.now() + 700;   // 秒开时别一闪而过
+    window.requestAnimationFrame(function () { loader.classList.add('is-on'); });
+  }
+
+  function hideLoader() {
+    if (!loader) return;
+    setProgress(100);
+    var wait = Math.max(0, loaderMinUntil - Date.now());
+    window.setTimeout(function () {
+      loader.classList.remove('is-on');
+      window.setTimeout(function () { if (loader) loader.hidden = true; }, 380);
+    }, wait);
+  }
+
   var stream = null;
   var landmarker = null;
   var rafId = 0;
@@ -3371,9 +3420,10 @@
       received += step.value.length;
       if (total) {
         var pct = Math.floor(received / total * 100);
-        if (pct !== lastPct && pct % 5 === 0) {
+        if (pct !== lastPct && pct % 2 === 0) {
           lastPct = pct;
           label.textContent = '正在加载手势模型 ' + pct + '%';
+          setProgress(pct);
         }
       }
     }
@@ -3402,6 +3452,7 @@
     setPressed(true);
     setLabel('none');
     label.textContent = '正在请求摄像头…';
+    showLoader();
 
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -3410,6 +3461,7 @@
       });
     } catch (e) {
       busy = false;
+      hideLoader();
       setPressed(false);
       camBox.hidden = true;
       toast(e && e.name === 'NotAllowedError' ? '摄像头权限被拒绝' : '无法打开摄像头');
@@ -3437,6 +3489,7 @@
       }), 30000, 'model');
     } catch (e) {
       busy = false;
+      hideLoader();
       stop();
       toast(e && /timeout/.test(String(e.message)) ? '手势模型下载超时，请检查网络' : '手势模型加载失败，请检查网络');
       return;
@@ -3444,6 +3497,7 @@
 
     busy = false;
     active = true;
+    hideLoader();
     setLabel('none');
     label.textContent = LABELS.none;
     tick();
