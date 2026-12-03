@@ -5824,28 +5824,52 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
   display: block;
 }
 
-/* 两圈扩散光环 */
+/* 水波纹：一圈圈往外扩，越远越淡，错开时间持续冒出 */
 .brand-ritual__ring {
   position: absolute;
-  width: 120px;
-  height: 120px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
-  border: 1px solid rgb(var(--lime-rgb) / .45);
+  border: 1.6px solid rgb(var(--lime-rgb) / .55);
   opacity: 0;
+  transform: scale(.2);
   pointer-events: none;
+  will-change: transform, opacity;
 }
 
 .brand-ritual.is-charge .brand-ritual__ring {
-  animation: ritual-ring 1.9s ease-out forwards;
-}
-.brand-ritual.is-charge .brand-ritual__ring--2 {
-  animation-delay: .45s;
+  animation: ritual-ripple 2.5s cubic-bezier(.16, .84, .28, 1) infinite;
 }
 
-@keyframes ritual-ring {
-  0%   { opacity: 0; transform: scale(.2); border-width: 2px; }
-  18%  { opacity: .9; }
-  100% { opacity: 0; transform: scale(9); border-width: .5px; }
+/* 五圈错开 0.5s，形成连续不断的水波 */
+.brand-ritual.is-charge .brand-ritual__ring:nth-of-type(1) { animation-delay: 0s; }
+.brand-ritual.is-charge .brand-ritual__ring:nth-of-type(2) { animation-delay: .5s; }
+.brand-ritual.is-charge .brand-ritual__ring:nth-of-type(3) { animation-delay: 1s; }
+.brand-ritual.is-charge .brand-ritual__ring:nth-of-type(4) { animation-delay: 1.5s; }
+.brand-ritual.is-charge .brand-ritual__ring:nth-of-type(5) { animation-delay: 2s; }
+
+@keyframes ritual-ripple {
+  0% {
+    opacity: 0;
+    transform: scale(.18);
+    border-width: 2.4px;
+  }
+  10% {
+    opacity: .52;
+  }
+  /* 一圈圈往外扩，亮度一路衰减 */
+  35% {
+    opacity: .30;
+    border-width: 1.4px;
+  }
+  65% {
+    opacity: .13;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(8);
+    border-width: .3px;
+  }
 }
 
 /* 阶段一 · 放大：先冲出去，再稳稳停住（1.62s 就到位） */
@@ -5894,7 +5918,7 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
   .brand-ritual.is-hold .brand-ritual__spin {
     animation: none;
   }
-  .brand-ritual.is-charge .brand-ritual__ring { animation: none; }
+  .brand-ritual.is-charge .brand-ritual__ring { animation: none; opacity: 0; }
 }
 
 @keyframes ritual-grow-soft {
