@@ -5080,6 +5080,8 @@ html.world-open { overflow: hidden; }
   z-index: 2;
 }
 
+.life-loading[hidden] { display: none; }
+
 .life-stage.is-ready .life-loading {
   opacity: 0;
   transform: scale(.985);
@@ -6182,8 +6184,9 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
 
 .life-bubbles.is-collapsed {
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, #000 62%, rgba(0, 0, 0, .45) 86%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 62%, rgba(0, 0, 0, .45) 86%, transparent 100%);
+  /* 只在最底部一小段渐隐：两行照片本身要看得完整 */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 46px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 46px), transparent 100%);
 }
 
 /* 展开动画期间才加过渡，避免影响平时的随机排布 */
@@ -6251,4 +6254,84 @@ body.glass .site-header.is-scrolled::before { opacity: .45; }
 @media (max-width: 640px) {
   .life-more { margin-top: 16px; }
   .life-more-btn { padding: 11px 20px; font-size: 13px; }
+}
+
+/* ---------- 液态玻璃模式下的「点击展开」按钮 ---------- */
+
+body.glass .life-more-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--brand-ink);
+
+  /* 反射：左上顶光 + 右下环境色，中间留透明给背景透过去 */
+  background:
+    linear-gradient(140deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .08) 38%, rgba(255, 255, 255, 0) 62%),
+    radial-gradient(120% 90% at 88% 108%, rgb(var(--brand-rgb) / .18), transparent 62%),
+    rgba(255, 255, 255, .18);
+  border: 1px solid rgba(255, 255, 255, .62);
+
+  /* 折射：强模糊 + 提饱和，让背后的照片像被玻璃「弯」过 */
+  -webkit-backdrop-filter: blur(22px) saturate(205%) brightness(1.08) contrast(1.03);
+  backdrop-filter: blur(22px) saturate(205%) brightness(1.08) contrast(1.03);
+
+  /* 边缘透镜：顶部亮边、内侧斜面、底部反光 */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 0 0 1px rgba(255, 255, 255, .26),
+    inset 0 14px 24px -20px rgba(255, 255, 255, .95),
+    inset 0 -16px 26px -22px rgb(var(--brand-rgb) / .42),
+    inset 1px 0 0 rgba(140, 205, 255, .20),
+    inset -1px 0 0 rgba(255, 150, 190, .15),
+    0 22px 44px -28px rgba(8, 45, 30, .5);
+}
+
+/* 掠过的高光条：悬停时从左扫到右 */
+body.glass .life-more-btn::after {
+  content: '';
+  position: absolute;
+  inset: -50% -70%;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .62) 50%, transparent 60%);
+  transform: translateX(-75%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.glass .life-more-btn:hover {
+  background:
+    linear-gradient(140deg, rgba(255, 255, 255, .44) 0%, rgba(255, 255, 255, .12) 40%, rgba(255, 255, 255, .02) 64%),
+    radial-gradient(120% 90% at 88% 108%, rgb(var(--brand-rgb) / .22), transparent 62%),
+    rgba(255, 255, 255, .24);
+  border-color: rgba(255, 255, 255, .78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(255, 255, 255, .34),
+    inset 0 14px 24px -20px rgba(255, 255, 255, 1),
+    inset 0 -16px 26px -22px rgb(var(--brand-rgb) / .48),
+    0 30px 54px -30px rgba(8, 45, 30, .55);
+}
+
+body.glass .life-more-btn:hover::after {
+  opacity: 1;
+  animation: life-glass-sheen 1.5s cubic-bezier(.25, .6, .3, 1);
+}
+
+body.glass .life-more-btn:active {
+  transform: translateY(0) scale(.99);
+}
+
+@keyframes life-glass-sheen {
+  from { transform: translateX(-75%); }
+  to   { transform: translateX(75%); }
+}
+
+/* 低配设备：轻量玻璃，省掉强模糊 */
+body.glass.glass-lite .life-more-btn {
+  -webkit-backdrop-filter: blur(8px) saturate(150%) brightness(1.04);
+  backdrop-filter: blur(8px) saturate(150%) brightness(1.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.glass .life-more-btn::after { display: none; }
 }

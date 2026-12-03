@@ -681,7 +681,8 @@
           if (bottom > limit) limit = bottom;
         });
       });
-      field.style.maxHeight = (limit + 6) + 'px';
+      // 多留 34px，让第二行底部只被渐隐吃掉一点点
+      field.style.maxHeight = (limit + 34) + 'px';
       field.classList.add('is-collapsed');
 
       var count = moreBtn.querySelector('.life-more-count');
