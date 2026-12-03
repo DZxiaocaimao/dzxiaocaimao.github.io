@@ -3277,7 +3277,6 @@
   var currentName = 'none';
 
   /* 连续手势的中间状态 */
-  var pinchPrev = null;
   var twoAnglePrev = null;
   var circlePts = [];
   var circleCooldown = 0;
@@ -3291,7 +3290,6 @@
     fist: '握拳 · 缩小',
     'point-left': '指向左 · 向左转',
     'point-right': '指向右 · 向右转',
-    pinch: '捏合 · 缩放',
     'wave-up': '挥手向上 · 向上滚',
     'wave-down': '挥手向下 · 向下滚',
     twohand: '双手旋转',
@@ -3348,23 +3346,12 @@
     return s > 0.01 ? s : 0.1;
   }
 
-  function isPinch(lm) {
-    var span = dist(lm[4], lm[8]) / handScale(lm);
-    var folded = 0;
-    if (!extended(lm, 12, 10, 9)) folded += 1;
-    if (!extended(lm, 16, 14, 13)) folded += 1;
-    if (!extended(lm, 20, 18, 17)) folded += 1;
-    return span < 0.55 && folded >= 2;
-  }
-
   function classify(lm) {
     var idx = extended(lm, 8, 6, 5);
     var mid = extended(lm, 12, 10, 9);
     var ring = extended(lm, 16, 14, 13);
     var pink = extended(lm, 20, 18, 17);
     var count = (idx ? 1 : 0) + (mid ? 1 : 0) + (ring ? 1 : 0) + (pink ? 1 : 0);
-
-    if (isPinch(lm)) return 'pinch';
 
     if (idx && !mid && !ring && !pink) {
       var dx = lm[8].x - lm[5].x;
@@ -3479,22 +3466,6 @@
 
     var name = classify(lm);
 
-    if (name === 'pinch') {
-      var span = dist(lm[4], lm[8]) / handScale(lm);
-      if (pinchPrev !== null && span > 0.02) {
-        var ratio = span / pinchPrev;
-        var factor = Math.pow(Math.max(0.6, Math.min(1.7, ratio)), 1.15);
-        api.zoom(Math.max(0.92, Math.min(1.09, factor)));
-      }
-      pinchPrev = span;
-      twoAnglePrev = null;
-      circlePts.length = 0;
-      if (Date.now() > flashUntil) setLabel('pinch');
-      return;
-    }
-
-    pinchPrev = null;
-
     /* 上下挥手：看手掌中心的纵向位移，位移够大就滚动地球 */
     var palmY = lm[9].y;
     if (palmPrevY !== null && palmPrevAt) {
@@ -3543,7 +3514,6 @@
     var api = window.__worldGesture;
     if (!api) return;
 
-    pinchPrev = null;
     circlePts.length = 0;
     palmPrevY = null;
     palmPrevAt = 0;
@@ -3589,7 +3559,6 @@
     drawHands(hands);
 
     if (!hands.length) {
-      pinchPrev = null;
       twoAnglePrev = null;
       circlePts.length = 0;
       palmPrevY = null;
@@ -3622,7 +3591,6 @@
     lastDetectAt = 0;
     stableCount = 0;
     currentName = 'none';
-    pinchPrev = null;
     twoAnglePrev = null;
     circlePts.length = 0;
     palmPrevY = null;
