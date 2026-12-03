@@ -2191,6 +2191,10 @@
     // 手势正在操作时，暂时停掉自动自转，避免和手势打架
     var gestureHoldUntil = 0;
 
+    // 手势给的俯仰角速度（rad/s）
+    var gestureTiltSpeed = 0;
+    var gestureTiltUntil = 0;
+
     /* ---------- 材质：浮点 / 玻璃 / 地球仪 / 线框 ---------- */
     var MATERIALS = ['dots', 'glass', 'earth', 'wire'];
     var MATERIAL_LABEL = { dots: '浮点', glass: '玻璃', earth: '真实地球', wire: '线框' };
@@ -2876,9 +2880,18 @@
     })();
 
     /* ---------- 主循环 ---------- */
+    var lastFrameAt = 0;
+    var frameCount = 0;
+
     function frame() {
+      frameCount += 1;
       var w = window.innerWidth;
       var h = window.innerHeight;
+
+      var nowFrame = performance.now();
+      var dt = lastFrameAt ? Math.min(0.05, (nowFrame - lastFrameAt) / 1000) : 0.016;
+      lastFrameAt = nowFrame;
+
       ctx.clearRect(0, 0, w, h);
       drawStars(w, h);
 
@@ -2896,6 +2909,15 @@
       }
       else if (material === 'wire') drawWire(w, h, R);
       else drawDots(w, h, R);
+
+      /* 手势给的俯仰角速度：每帧积分，动作才是连续的而不是一格一格跳 */
+      if (gestureTiltSpeed !== 0) {
+        rotX = Math.max(-1.3, Math.min(1.3, rotX + gestureTiltSpeed * dt));
+        if (Date.now() > gestureTiltUntil) {
+          gestureTiltSpeed *= 0.86;
+          if (Math.abs(gestureTiltSpeed) < 0.004) gestureTiltSpeed = 0;
+        }
+      }
 
       if (!reduce && !dragging && Date.now() > gestureHoldUntil) rotY += 0.0042;
       raf = window.requestAnimationFrame(frame);
@@ -2950,11 +2972,17 @@
         rotY += delta;
         gestureHoldUntil = Date.now() + 700;
       },
-      /* 上下滚动：调整俯仰角 */
+      /* 上下滚动：给一个角速度，由渲染循环平滑积分 */
       tilt: function (delta) {
         if (!open) return;
         rotX = Math.max(-1.3, Math.min(1.3, rotX + delta));
         gestureHoldUntil = Date.now() + 700;
+      },
+      tiltSpeed: function (v) {
+        if (!open) return;
+        gestureTiltSpeed = Math.max(-3.2, Math.min(3.2, v || 0));
+        gestureTiltUntil = Date.now() + 220;
+        if (gestureTiltSpeed) gestureHoldUntil = Date.now() + 700;
       },
       setMaterial: function (name) {
         if (!open || !name) return;
@@ -2969,7 +2997,10 @@
       currentMaterial: function () { return material; },
       /* 调试 / 测试用：读一下当前状态 */
       state: function () {
-        return { zoom: zoomTarget, rotY: rotY, rotX: rotX, material: material };
+        return {
+          zoom: zoomTarget, rotY: rotY, rotX: rotX, material: material,
+          tiltSpeed: gestureTiltSpeed, frameCount: frameCount
+        };
       }
     };
 
@@ -3282,7 +3313,10 @@
   var circleCooldown = 0;
   var palmPrevY = null;
   var palmPrevAt = 0;
+  var palmSmoothY = null;
+  var tiltSpeedSmooth = 0;
   var waveUntil = 0;
+  var hadHands = false;
   var detectMs = 0;
   var lastDrawAt = 0;
   var lastActAt = 0;
@@ -3495,26 +3529,37 @@
 
     var name = classify(lm);
 
-    /* 上下挥手：看手掌中心的纵向位移，位移够大就滚动地球 */
+    /* 上下挥手：把手的纵向速度平滑成「角速度」，交给渲染循环逐帧积分，
+       所以地球是匀速滑动的，不是一格一格跳 */
     var palmY = lm[9].y;
+
+    // 先低通滤波，去掉关键点的抖动
+    if (palmSmoothY === null) palmSmoothY = palmY;
+    else palmSmoothY += (palmY - palmSmoothY) * 0.35;
+
     if (palmPrevY !== null && palmPrevAt) {
       var dtWave = now - palmPrevAt;
       if (dtWave > 0 && dtWave < 320) {
-        var dyWave = palmY - palmPrevY;
-        var vy = dyWave / dtWave * 1000;     // 归一化坐标 / 秒
-        if (Math.abs(dyWave) > 0.006 && Math.abs(vy) > 0.26) {
-          api.tilt(dyWave * 3.2);
-          waveUntil = Date.now() + 280;
+        var vy = (palmSmoothY - palmPrevY) / dtWave * 1000;   // 归一化坐标 / 秒
+
+        // 死区：手基本不动时目标速度归零
+        var target = Math.abs(vy) < 0.12 ? 0 : vy * 2.2;
+
+        // 再对速度做一次低通，避免一帧跳一下
+        tiltSpeedSmooth += (target - tiltSpeedSmooth) * 0.4;
+        if (Math.abs(tiltSpeedSmooth) < 0.01) tiltSpeedSmooth = 0;
+
+        api.tiltSpeed(tiltSpeedSmooth);
+
+        if (Math.abs(tiltSpeedSmooth) > 0.12) {
+          waveUntil = Date.now() + 200;
           flashUntil = Date.now() + 320;
-          setLabel(dyWave > 0 ? 'wave-down' : 'wave-up');
+          setLabel(tiltSpeedSmooth > 0 ? 'wave-down' : 'wave-up');
           circlePts.length = 0;
-          palmPrevY = palmY;
-          palmPrevAt = now;
-          return;
         }
       }
     }
-    palmPrevY = palmY;
+    palmPrevY = palmSmoothY;
     palmPrevAt = now;
 
     if (Date.now() < waveUntil) return;
@@ -3555,6 +3600,9 @@
     circlePts.length = 0;
     palmPrevY = null;
     palmPrevAt = 0;
+    palmSmoothY = null;
+    tiltSpeedSmooth = 0;
+    if (window.__worldGesture) window.__worldGesture.tiltSpeed(0);
 
     // 两只手腕连线的角度变化 → 转动地球（预览是镜像的，所以取反）
     var ang = Math.atan2(b[0].y - a[0].y, b[0].x - a[0].x);
@@ -3614,9 +3662,18 @@
       circlePts.length = 0;
       palmPrevY = null;
       palmPrevAt = 0;
+      palmSmoothY = null;
+      tiltSpeedSmooth = 0;
+      // 只在「刚才还有手」时清零一次，别每帧都把惯性抹掉
+      if (hadHands) {
+        hadHands = false;
+        if (window.__worldGesture) window.__worldGesture.tiltSpeed(0);
+      }
       if (Date.now() > flashUntil) setLabel('none');
       return;
     }
+
+    hadHands = true;
 
     if (hands.length >= 2) {
       handleTwo(hands[0], hands[1]);
@@ -3646,6 +3703,9 @@
     circlePts.length = 0;
     palmPrevY = null;
     palmPrevAt = 0;
+    palmSmoothY = null;
+    tiltSpeedSmooth = 0;
+    if (window.__worldGesture) window.__worldGesture.tiltSpeed(0);
     setPressed(false);
     camBox.classList.remove('is-on');
     window.setTimeout(function () { if (!active) camBox.hidden = true; }, 320);
