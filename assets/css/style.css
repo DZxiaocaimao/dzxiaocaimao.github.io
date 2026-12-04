@@ -6353,3 +6353,41 @@ body.glass.glass-lite .life-more-btn {
 @media (prefers-reduced-motion: reduce) {
   body.glass .life-more-btn::after { display: none; }
 }
+
+/* =========================================================
+   液态玻璃 v2 · 真实折射（配合 glass-refract.js）
+   —— 只在 html.has-refract 且 body.glass 时生效
+   ========================================================= */
+
+/* 折射层已经在做“厚边”了，所以底色可以更透一点，让画面透出来 */
+html.has-refract body.glass .site-header.is-scrolled {
+  /* 折射靠边缘，底色还是要够白，不然深色内容滚到下面会看不清导航 */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .80), rgba(255, 255, 255, .58) 70%, rgba(255, 255, 255, .46)),
+    rgba(255, 255, 255, .34);
+  border-bottom-color: rgba(255, 255, 255, .74);
+}
+
+/* 上了折射的元素：把原来的内阴影收一点，避免和折射的亮边打架 */
+html.has-refract body.glass .portrait-card,
+html.has-refract body.glass .info-card,
+html.has-refract body.glass .quote,
+html.has-refract body.glass .skill-card,
+html.has-refract body.glass .project,
+html.has-refract body.glass .project-card,
+html.has-refract body.glass .role,
+html.has-refract body.glass .shot,
+html.has-refract body.glass .float-tag,
+html.has-refract body.glass .like-btn,
+html.has-refract body.glass .btn-ghost,
+html.has-refract body.glass .nav a.nav-cta,
+html.has-refract body.glass .resume-btn,
+html.has-refract body.glass .glass-switch-btn,
+html.has-refract body.glass .life-more-btn {
+  border-color: rgba(255, 255, 255, .66);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(255, 255, 255, .22),
+    inset 0 -14px 24px -22px rgb(var(--brand-rgb) / .35),
+    0 26px 50px -30px rgba(8, 45, 30, .5);
+}
