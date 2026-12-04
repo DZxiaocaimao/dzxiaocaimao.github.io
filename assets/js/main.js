@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
    刘鹏程 · 个人网站 · 轻交互
    - 顶部滚动进度条
    - 导航滚动状态 / 移动端菜单 / 当前区块高亮
@@ -2174,7 +2174,7 @@
     var btn = document.getElementById('glassToggle');
     if (!btn) return;
 
-    var KEY = 'lpc_glass_v1';
+    var KEY = 'lpc_glass_v2';   // v2：默认开启，旧版本遗留的 '0' 不再生效
     var LITE_KEY = 'lpc_glass_lite_v1';
     var label = btn.querySelector('.glass-btn-text strong');
     var sub = btn.querySelector('.glass-btn-text em');
@@ -2269,7 +2269,9 @@
     }
 
     body.classList.toggle('glass-lite', lite);
-    if (read(window.localStorage, KEY) === '1') apply(true, false);
+    // 默认开：没存过偏好（或者存的是 '1'）都上玻璃；只有明确存过 '0' 才保持关闭
+    var savedGlass = read(window.localStorage, KEY);
+    if (savedGlass !== '0') apply(true, false);
     else updateText();
 
     btn.addEventListener('click', function () {

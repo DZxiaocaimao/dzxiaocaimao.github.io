@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>刘鹏程-个人主页</title>
 <meta name="description" content="刘鹏程，湖南农业大学机电工程学院机器人工程专业 2025 级本科生。做小型水稻除草机的电控与底盘，想把机器人技术带进丘陵山区的田里。">
-<meta name="theme-color" content="#F6F8F5">
+<meta name="theme-color" content="#F4F8FD">
 <script>
   /* 主题色：尽早应用，避免刷新时闪一下绿色 */
   (function () {
@@ -36,12 +36,32 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261259a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261261a">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
 </head>
 <body>
+
+<script>
+  /* 液态玻璃默认开启：在首屏绘制前就把 class 加上，避免先闪一下清爽绿再变玻璃。
+     用户手动关过（存了 '0'）才保持关闭。低配设备直接进轻量玻璃。 */
+  (function () {
+    try {
+      var saved = window.localStorage.getItem('lpc_glass_v2');
+      if (saved === '0') return;
+
+      var conn = navigator.connection || {};
+      var memory = navigator.deviceMemory || 0;
+      var cores = navigator.hardwareConcurrency || 0;
+      var lite = !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '') ||
+                 (memory > 0 && memory <= 2) || (cores > 0 && cores <= 2);
+
+      document.body.classList.add('glass');
+      if (lite) document.body.classList.add('glass-lite');
+    } catch (e) {}
+  })();
+</script>
 
 
 
@@ -1583,8 +1603,8 @@
     // 'assets/img/photos/library.jpg',
   ];
 </script>
-<script src="assets/js/main.js?v=20261259a"></script>
-<script src="assets/js/glass-refract.js?v=20261259a" defer></script>
+<script src="assets/js/main.js?v=20261261a"></script>
+<script src="assets/js/glass-refract.js?v=20261261a" defer></script>
 
 
 </body>
