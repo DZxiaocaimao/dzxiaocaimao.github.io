@@ -2534,16 +2534,23 @@
       g.fill();
       g.restore();
 
-      // 照片（cover 裁切）
+      // 照片（cover 裁切）；img 还没加载好就先画一张磨砂占位卡
       g.save();
       rr(P, P, S, S, r);
       g.clip();
-      var iw = img.naturalWidth || img.width;
-      var ih = img.naturalHeight || img.height;
+      var iw = img ? (img.naturalWidth || img.width) : 0;
+      var ih = img ? (img.naturalHeight || img.height) : 0;
       if (iw && ih) {
         var sc = Math.max(S / iw, S / ih);
         var sw = S / sc, sh = S / sc;
         g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, P, P, S, S);
+      } else {
+        var ph = g.createLinearGradient(P, P, P + S, P + S);
+        ph.addColorStop(0, 'rgba(255,255,255,.92)');
+        ph.addColorStop(0.55, 'rgba(226,240,255,.88)');
+        ph.addColorStop(1, 'rgba(198,224,250,.9)');
+        g.fillStyle = ph;
+        g.fillRect(P, P, S, S);
       }
       g.restore();
 
@@ -2582,14 +2589,15 @@
         var pr2 = it.pr;
         var depth = Math.min(1, -pr2.z);
 
-        var sprite = glassCardCache[it.i];
-        if (!sprite) {
-          var im = glassPhotos[it.i];
-          // 图还没解码完就先生成贴图，会把"空白卡片"缓存下来，所以这里必须等它真的可用
-          if (!im || !im.complete || !im.naturalWidth) continue;
-          sprite = buildGlassCard(im);
-          glassCardCache[it.i] = sprite;
+        // 贴图分两种：占位（还没加载）和真照片。照片到了就重建一次，之后一直用缓存
+        var im = glassPhotos[it.i];
+        var ready = !!(im && im.complete && im.naturalWidth);
+        var entry = glassCardCache[it.i];
+        if (!entry || (ready && !entry.photo)) {
+          entry = { canvas: buildGlassCard(ready ? im : null), photo: ready };
+          glassCardCache[it.i] = entry;
         }
+        var sprite = entry.canvas;
 
         // 照片多的时候卡片小一点，别糊成一片
         var size = R * 0.28 * pr2.s * (0.8 + depth * 0.42);
