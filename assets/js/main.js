@@ -1327,15 +1327,22 @@
     }
   })();
 
-  /* ---------- 求学轨迹：点卡片看校园照片 ---------- */
+  /* ---------- 求学轨迹：点卡片看校园照片（从原位放大到屏幕中间） ---------- */
   (function initSchoolPhotos() {
     var modal = document.getElementById('schoolModal');
     if (!modal) return;
 
+    var card = modal.querySelector('.school-modal-card');
+    var backdrop = modal.querySelector('.school-modal-backdrop');
     var media = document.getElementById('schoolMedia');
     var kicker = document.getElementById('schoolKicker');
     var title = document.getElementById('schoolTitle');
     var lastTrigger = null;
+
+    var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var EASE_OUT = 'cubic-bezier(.16, .84, .28, 1)';    // 先快后慢，0.3s
+    var EASE_IN = 'cubic-bezier(.5, 0, .75, .2)';       // 收起时反过来
+    var DURATION = 300;
 
     var DATA = {
       primary: { kicker: '小学 · 2013 — 2019', title: '吉庆镇中心小学', tpl: 'photos-primary' },
@@ -1344,12 +1351,34 @@
       university: { kicker: '大学 · 2025 — 至今', title: '湖南农业大学', tpl: 'photos-university' }
     };
 
+    function resetCard() {
+      if (!card) return;
+      card.style.transition = '';
+      card.style.transform = '';
+      card.style.transformOrigin = '';
+      card.style.opacity = '';
+      card.style.willChange = '';
+      if (backdrop) {
+        backdrop.style.transition = '';
+        backdrop.style.opacity = '';
+      }
+    }
+
+    /* 从小卡片的位置和大小，算出让弹窗"从那儿长出来"的初始变换 */
+    function flipFrom(triggerRect, targetRect) {
+      var scale = Math.max(0.08, Math.min(1, triggerRect.width / Math.max(1, targetRect.width)));
+      var dx = (triggerRect.left + triggerRect.width / 2) - (targetRect.left + targetRect.width / 2);
+      var dy = (triggerRect.top + triggerRect.height / 2) - (targetRect.top + targetRect.height / 2);
+      return { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + scale.toFixed(3) + ')', scale: scale };
+    }
+
     function open(key, trigger) {
       var data = DATA[key];
       if (!data) return;
       var tpl = document.getElementById(data.tpl);
       if (!tpl) return;
 
+      resetCard();
       media.innerHTML = '';
       media.appendChild(tpl.content.cloneNode(true));
       media.setAttribute('data-count', String(media.children.length));
@@ -1359,15 +1388,86 @@
       lastTrigger = trigger || null;
       modal.hidden = false;
       document.body.classList.add('school-open');
+
+      if (!reduceMotion && trigger && card) {
+        var from = trigger.getBoundingClientRect();
+        var to = card.getBoundingClientRect();
+
+        if (from.width > 0 && to.width > 0) {
+          var f = flipFrom(from, to);
+
+          // 先瞬移到小卡片的位置（还不能有过渡）
+          card.style.willChange = 'transform';
+          card.style.transition = 'none';
+          card.style.transformOrigin = 'center center';
+          card.style.transform = f.transform;
+          if (backdrop) { backdrop.style.transition = 'none'; backdrop.style.opacity = '0'; }
+          void card.offsetWidth;      // 强制回流，让上面的起始状态生效
+
+          // 下一帧再开始过渡：0.3s，先快后慢
+          window.requestAnimationFrame(function () {
+            card.style.transition = 'transform ' + DURATION + 'ms ' + EASE_OUT;
+            card.style.transform = 'none';
+            if (backdrop) {
+              backdrop.style.transition = 'opacity ' + DURATION + 'ms ease';
+              backdrop.style.opacity = '';
+            }
+            window.setTimeout(function () {
+              card.style.willChange = '';
+            }, DURATION + 40);
+          });
+        }
+      }
+
       var closeBtn = modal.querySelector('.school-close');
       if (closeBtn) closeBtn.focus();
     }
 
     function close() {
-      modal.hidden = true;
-      document.body.classList.remove('school-open');
-      if (lastTrigger) lastTrigger.focus();
-      lastTrigger = null;
+      if (modal.hidden) return;
+
+      var trigger = lastTrigger;
+
+      function finish() {
+        modal.hidden = true;
+        document.body.classList.remove('school-open');
+        resetCard();
+        if (trigger) trigger.focus();
+        lastTrigger = null;
+      }
+
+      if (!reduceMotion && trigger && card && trigger.isConnected) {
+        var to = trigger.getBoundingClientRect();
+        var from = card.getBoundingClientRect();
+
+        if (to.width > 0 && from.width > 0) {
+          var f = flipFrom(to, from);
+          card.style.willChange = 'transform';
+          card.style.transition = 'transform ' + (DURATION - 40) + 'ms ' + EASE_IN + ', opacity ' + (DURATION - 40) + 'ms ease';
+          card.style.transform = f.transform;
+          card.style.opacity = '0';
+          if (backdrop) {
+            backdrop.style.transition = 'opacity ' + (DURATION - 40) + 'ms ease';
+            backdrop.style.opacity = '0';
+          }
+
+          var settled = false;
+          var done = function () {
+            if (settled) return;
+            settled = true;
+            card.removeEventListener('transitionend', onEnd);
+            finish();
+          };
+          var onEnd = function (e) {
+            if (e.target === card && e.propertyName === 'transform') done();
+          };
+          card.addEventListener('transitionend', onEnd);
+          window.setTimeout(done, DURATION + 60);   // 兜底
+          return;
+        }
+      }
+
+      finish();
     }
 
     Array.prototype.forEach.call(document.querySelectorAll('[data-school]'), function (btn) {
