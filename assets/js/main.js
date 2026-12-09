@@ -2342,18 +2342,38 @@
     var materialText = materialBtn ? materialBtn.querySelector('.world-mat-text') : null;
 
     /* 玻璃材质里可以放的照片：在 index.html 里给 window.WORLD_GLASS_PHOTOS 赋值 */
+    /* 玻璃球里的照片：按数组下标占位，谁先加载完不影响排布顺序。
+       打开「世界」时才加载，避免一进主页就拉 800KB 图片。 */
     var glassPhotos = [];
-    (function loadGlassPhotos() {
+    var glassPhotosLoading = false;
+    var glassPhotosLoaded = false;
+
+    function ensureGlassPhotos() {
+      if (glassPhotosLoading || glassPhotosLoaded) return;
       var list = window.WORLD_GLASS_PHOTOS;
-      if (!list || !list.length) return;
+      if (!list || !list.length) { glassPhotosLoaded = true; return; }
+
+      glassPhotosLoading = true;
+      var pending = list.length;
+
       for (var i = 0; i < list.length; i++) {
-        (function (src) {
+        (function (idx, src) {
           var img = new Image();
-          img.onload = function () { glassPhotos.push(img); };
+          img.decoding = 'async';
+          function done() {
+            pending -= 1;
+            if (pending <= 0) {
+              glassPhotosLoading = false;
+              glassPhotosLoaded = true;
+            }
+          }
+          img.onload = done;
+          img.onerror = done;
           img.src = src;
-        })(list[i]);
+          glassPhotos[idx] = img;
+        })(i, list[i]);
       }
-    })();
+    }
 
     // 球面锚点（斐波那契分布）
     var ANCHORS = [];
@@ -2481,29 +2501,103 @@
       ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
     }
 
+    /* 把每张照片预渲染成一张"卡片贴图"（圆角 + 白边 + 投影），
+       之后每帧只做一次 drawImage，不再重复裁剪和画阴影 -->
+       首屏慢的手机上能省一半绘制开销 */
+    var GLASS_CARD_S = 256;      // 卡片本体尺寸
+    var GLASS_CARD_P = 34;       // 四周留给投影的边距
+    var glassCardCache = [];
+
+    function buildGlassCard(img) {
+      var S = GLASS_CARD_S, P = GLASS_CARD_P, r = S * 0.14;
+      var cv = document.createElement('canvas');
+      cv.width = cv.height = S + P * 2;
+      var g = cv.getContext('2d');
+
+      function rr(x, y, w, h, rad) {
+        g.beginPath();
+        g.moveTo(x + rad, y);
+        g.arcTo(x + w, y, x + w, y + h, rad);
+        g.arcTo(x + w, y + h, x, y + h, rad);
+        g.arcTo(x, y + h, x, y, rad);
+        g.arcTo(x, y, x + w, y, rad);
+        g.closePath();
+      }
+
+      // 白底 + 投影
+      g.save();
+      g.shadowColor = 'rgba(20, 60, 110, .5)';
+      g.shadowBlur = S * 0.2;
+      g.shadowOffsetY = S * 0.05;
+      g.fillStyle = 'rgba(255,255,255,.92)';
+      rr(P, P, S, S, r);
+      g.fill();
+      g.restore();
+
+      // 照片（cover 裁切）
+      g.save();
+      rr(P, P, S, S, r);
+      g.clip();
+      var iw = img.naturalWidth || img.width;
+      var ih = img.naturalHeight || img.height;
+      if (iw && ih) {
+        var sc = Math.max(S / iw, S / ih);
+        var sw = S / sc, sh = S / sc;
+        g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, P, P, S, S);
+      }
+      g.restore();
+
+      // 玻璃反光边
+      g.strokeStyle = 'rgba(255,255,255,.85)';
+      g.lineWidth = 2;
+      rr(P, P, S, S, r);
+      g.stroke();
+
+      return cv;
+    }
+
     function drawGlassPhotos(w, h, R) {
-      if (!glassPhotos.length) return;
-      var n = glassPhotos.length;
-      for (var i = 0; i < n; i++) {
-        var pr = project(photoAnchor(i, n), w, h, R * 0.9);
-        if (pr.z > -0.08) continue;                     // 只画朝向观众的
-        var depth = Math.min(1, (-pr.z));
-        var size = R * 0.3 * pr.s * (0.82 + depth * 0.35);
-        var alpha = 0.3 + depth * 0.7;
+      var total = glassPhotos.length;
+      if (!total) return;
+
+      // 先按深度排一遍：远处的先画，近处的压在上面，互相叠住时才有前后感
+      var items = [];
+      for (var i = 0; i < total; i++) {
+        if (!glassPhotos[i]) continue;
+        var pr = project(photoAnchor(i, total), w, h, R * 0.9);
+        if (pr.z > -0.06) continue;                     // 只画朝向观众的
+        var dxc = pr.x - w / 2, dyc = pr.y - h / 2;
+        var distN = Math.sqrt(dxc * dxc + dyc * dyc) / R;
+        if (distN > 1) continue;                        // 出了球就不画
+        // 越靠近球缘越虚，免得被球体裁成硬边
+        var edge = Math.max(0, Math.min(1, (0.98 - distN) / 0.26));
+        edge = edge * edge * (3 - 2 * edge);
+        items.push({ i: i, pr: pr, z: pr.z, edge: 0.38 + 0.62 * edge });
+      }
+      if (!items.length) return;
+      items.sort(function (a, b) { return b.z - a.z; });
+
+      for (var k = 0; k < items.length; k++) {
+        var it = items[k];
+        var pr2 = it.pr;
+        var depth = Math.min(1, -pr2.z);
+
+        var sprite = glassCardCache[it.i];
+        if (!sprite) {
+          sprite = buildGlassCard(glassPhotos[it.i]);
+          glassCardCache[it.i] = sprite;
+        }
+
+        // 照片多的时候卡片小一点，别糊成一片
+        var size = R * 0.28 * pr2.s * (0.8 + depth * 0.42);
+        var alpha = (0.34 + depth * 0.66) * it.edge;
+        var draw = (GLASS_CARD_S + GLASS_CARD_P * 2) * (size / GLASS_CARD_S);
 
         ctx.save();
         ctx.globalAlpha = alpha;
-        ctx.translate(pr.x, pr.y);
-        ctx.rotate((i % 5 - 2) * 0.05);
-        ctx.save();
-        roundRectPath(-size / 2, -size / 2, size, size, size * 0.14);
-        ctx.clip();
-        drawCover(glassPhotos[i], -size / 2, -size / 2, size, size);
-        ctx.restore();
-        ctx.strokeStyle = 'rgba(255,255,255,.75)';
-        ctx.lineWidth = 1.2;
-        roundRectPath(-size / 2, -size / 2, size, size, size * 0.14);
-        ctx.stroke();
+        ctx.translate(pr2.x, pr2.y);
+        ctx.rotate((it.i % 5 - 2) * 0.05);
+        ctx.drawImage(sprite, -draw / 2, -draw / 2, draw, draw);
         ctx.restore();
       }
     }
@@ -3065,6 +3159,7 @@
     /* ---------- 开关 / 交互 ---------- */
     function setMaterial(name) {
       material = name;
+      if (name === 'glass') ensureGlassPhotos();
       var label = MATERIAL_LABEL[name] || name;
       if (materialText) materialText.textContent = '材质 · ' + label;
       if (materialBtn) materialBtn.setAttribute('aria-label', '切换地球材质，当前 ' + label);
@@ -3090,6 +3185,7 @@
       zoomTarget = 1;
       resize();
       buildStars();
+      ensureGlassPhotos();
       if (!raf) raf = window.requestAnimationFrame(frame);
       window.requestAnimationFrame(function () { overlay.classList.add('is-on'); });
     }
