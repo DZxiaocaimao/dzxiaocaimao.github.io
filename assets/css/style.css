@@ -4240,6 +4240,18 @@ html.bd-open { overflow: hidden; }
   text-shadow: 0 2px 16px rgba(90, 26, 40, .45);
 }
 
+/* 右边「天」占了半格宽度，会让大数字整体偏左；
+   这里在左边补一个等宽的隐形字，数字本身就回到视觉正中 */
+.bd-number::before {
+  content: "天";
+  visibility: hidden;
+  flex: 0 0 auto;
+  font-style: normal;
+  font-size: clamp(1.4rem, 4.6vw, 3rem);
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
 .bd-date {
   margin: 14px 0 0;
   font-family: var(--font-mono);
