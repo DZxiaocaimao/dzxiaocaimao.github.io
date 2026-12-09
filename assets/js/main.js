@@ -2584,7 +2584,10 @@
 
         var sprite = glassCardCache[it.i];
         if (!sprite) {
-          sprite = buildGlassCard(glassPhotos[it.i]);
+          var im = glassPhotos[it.i];
+          // 图还没解码完就先生成贴图，会把"空白卡片"缓存下来，所以这里必须等它真的可用
+          if (!im || !im.complete || !im.naturalWidth) continue;
+          sprite = buildGlassCard(im);
           glassCardCache[it.i] = sprite;
         }
 
