@@ -2685,6 +2685,11 @@ body.glass.glass-lite .resume-btn { background: rgba(255, 255, 255, .78); -webki
   transition: transform .5s var(--ease);
 }
 .teaser-cover:active { cursor: grabbing; }
+
+/* 没拖动 / 没展开时，把下面那层「未完待续」彻底藏住。
+   玻璃模式下封面是半透明的，不藏的话会透出重影。 */
+.teaser-reveal { transition: opacity .22s var(--ease); }
+.teaser:not(.is-open):not(.is-dragging) .teaser-reveal { opacity: 0; }
 .teaser-cover:focus-visible { outline: 2px solid var(--brand); outline-offset: -6px; }
 .teaser-hint {
   display: inline-flex;
@@ -2720,10 +2725,18 @@ body.glass .teaser-stage {
   backdrop-filter: blur(18px) saturate(180%);
   border-color: rgba(255, 255, 255, .55);
 }
+/* 玻璃模式下封面要真的挡住下面那层「未完待续」，
+   只靠 55% 白 + 模糊会把字透出来（会出现重影），所以这里提到接近不透明的磨砂 */
 body.glass .teaser-cover {
-  background: rgba(255, 255, 255, .55);
-  -webkit-backdrop-filter: blur(14px) saturate(170%);
-  backdrop-filter: blur(14px) saturate(170%);
+  background:
+    radial-gradient(420px 220px at 70% 20%, rgba(255, 255, 255, .92), transparent 72%),
+    linear-gradient(115deg, rgba(255, 255, 255, .88), rgba(255, 255, 255, .78) 55%, rgba(255, 255, 255, .88));
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  backdrop-filter: blur(22px) saturate(175%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .92),
+    inset 0 -34px 54px -44px rgb(var(--brand-rgb) / .38),
+    0 16px 34px -30px rgba(8, 45, 30, .4);
 }
 
 /* 展开后封面不再拦截点击 */

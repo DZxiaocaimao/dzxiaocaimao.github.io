@@ -1504,6 +1504,7 @@
 
     function open() {
       root.classList.add('is-open');
+      root.classList.remove('is-dragging');
       cover.style.transition = '';
       cover.style.transform = '';
       cover.setAttribute('aria-hidden', 'true');
@@ -1513,6 +1514,7 @@
     cover.addEventListener('pointerdown', function (e) {
       if (root.classList.contains('is-open') || e.button > 0) return;
       dragging = true;
+      root.classList.add('is-dragging');
       startX = e.clientX;
       dx = 0;
       cover.style.transition = 'none';
@@ -1528,14 +1530,19 @@
     function release() {
       if (!dragging) return;
       dragging = false;
-      if (dx > stageWidth() * 0.3) open();
-      else reset();
+      if (dx > stageWidth() * 0.3) {
+        open();
+      } else {
+        root.classList.remove('is-dragging');
+        reset();
+      }
     }
 
     cover.addEventListener('pointerup', release);
     cover.addEventListener('lostpointercapture', release);
     cover.addEventListener('pointercancel', function () {
       dragging = false;
+      root.classList.remove('is-dragging');
       reset();
     });
 
