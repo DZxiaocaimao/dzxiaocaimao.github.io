@@ -3832,9 +3832,20 @@ body.glass .gb-twikoo .tk-submit { background: rgba(255, 255, 255, .78); }
   transform: translateY(10px) scale(.5);
   animation: gb-block-in .46s cubic-bezier(.2, 1.6, .4, 1) forwards;
 }
-.gb-row-2 { background: color-mix(in srgb, var(--brand) 22%, #fff); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .14); }
-.gb-row-1 { background: #BD9265; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .14); }
-.gb-row-0 { background: rgb(var(--brand-rgb)); box-shadow: inset 0 -3px 0 rgb(var(--brand-deep-rgb)); }
+/* 三层像素地形：青绿地表 → 土黄泥土 → 浅青水面。
+   基色固定（保证"地形"读得出来），再按主题色掺一点，换主题时不跑色。 */
+.gb-row-0 {
+  background: color-mix(in srgb, #35C98B 70%, var(--brand) 30%);
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, #2A9873 55%, var(--brand-deep) 45%);
+}
+.gb-row-1 {
+  background: color-mix(in srgb, #BD9265 86%, var(--brand) 14%);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, #8C6741 80%, var(--brand-deep) 20%);
+}
+.gb-row-2 {
+  background: color-mix(in srgb, #A6D6CC 68%, var(--brand-soft) 32%);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .06);
+}
 @keyframes gb-block-in {
   0% { opacity: 0; transform: translateY(10px) scale(.5); }
   70% { opacity: 1; transform: translateY(-2px) scale(1.04); }
