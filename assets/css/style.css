@@ -136,12 +136,40 @@ button { font: inherit; }
   border-bottom: 1px solid transparent;
 }
 .site-header.is-scrolled {
-  background: rgba(247, 249, 245, .78);
+  background: rgba(247, 249, 245, .82);
   -webkit-backdrop-filter: saturate(180%) blur(14px);
   backdrop-filter: saturate(180%) blur(14px);
-  border-bottom-color: rgba(228, 235, 227, .9);
-  box-shadow: 0 10px 30px -24px rgba(10, 40, 24, .5);
+  /* 不要硬边线：底部 18px 渐隐，让磨砂感自然淡出 */
+  border-bottom-color: transparent;
+  box-shadow: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 26px), transparent 100%);
 }
+
+/* 顶栏下沿的过渡带：模糊继续往外延伸一点，再慢慢化掉，
+   这样顶栏和页面之间没有硬边界 */
+.site-header.is-scrolled::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 40px;
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, .30), rgba(255, 255, 255, 0));
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+}
+
+/* 手机端菜单展开时菜单会挂在顶栏下面，这时不能渐隐，否则菜单底部会被切掉 */
+.site-header.is-scrolled.nav-open {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.site-header.nav-open::after { display: none; }
 
 .header-inner {
   height: 78px;
@@ -2301,15 +2329,12 @@ body.glass .marquee {
 
 body.glass .site-header.is-scrolled {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, .22) 70%, rgba(255, 255, 255, .10)),
+    linear-gradient(180deg, rgba(255, 255, 255, .58), rgba(255, 255, 255, .26) 70%, rgba(255, 255, 255, .12)),
     rgba(255, 255, 255, .18);
   -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
   backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
-  border-bottom-color: rgba(255, 255, 255, .55);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .9),
-    inset 0 -14px 26px -22px rgb(var(--brand-rgb) / .35),
-    0 18px 34px -30px rgba(8, 45, 30, .45);
+  border-bottom-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
 }
 
 body.glass .portrait-card,
@@ -6399,9 +6424,9 @@ body.glass.glass-lite .life-more-btn {
 html.has-refract body.glass .site-header.is-scrolled {
   /* 折射靠边缘，底色还是要够白，不然深色内容滚到下面会看不清导航 */
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, .80), rgba(255, 255, 255, .58) 70%, rgba(255, 255, 255, .46)),
-    rgba(255, 255, 255, .34);
-  border-bottom-color: rgba(255, 255, 255, .74);
+    linear-gradient(180deg, rgba(255, 255, 255, .70), rgba(255, 255, 255, .48) 70%, rgba(255, 255, 255, .30)),
+    rgba(255, 255, 255, .26);
+  border-bottom-color: transparent;
 }
 
 /* 上了折射的元素：把原来的内阴影收一点，避免和折射的亮边打架 */
