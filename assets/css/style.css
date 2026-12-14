@@ -1527,6 +1527,219 @@ body { counter-reset: sec; }
   opacity: .6;
 }
 
+/* ---------- 星湖 App 下载（联系栏目下方） ---------- */
+.app-download {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  margin-top: 18px;
+  padding: 22px 24px;
+  border-radius: 28px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(520px 200px at 0% 0%, rgb(var(--lime-rgb) / .26), transparent 70%),
+    radial-gradient(460px 200px at 100% 100%, rgb(var(--brand-rgb) / .14), transparent 70%),
+    color-mix(in srgb, var(--surface) 88%, var(--brand-soft));
+  box-shadow: var(--shadow-sm);
+}
+.app-download::after {
+  content: "";
+  position: absolute;
+  right: -64px;
+  top: -96px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  border: 1px dashed rgb(var(--brand-rgb) / .26);
+  pointer-events: none;
+}
+.app-download-main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+.app-download-icon {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: #07101E;
+  box-shadow: 0 18px 32px -20px rgba(5, 8, 15, .72), 0 0 0 4px rgb(var(--brand-rgb) / .08);
+}
+.app-download-text { min-width: 0; }
+.app-download-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .13em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--brand-ink);
+}
+.app-download-kicker span {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  letter-spacing: .04em;
+}
+.app-download h3 {
+  margin-top: 6px;
+  font-size: clamp(1.18rem, 1.8vw, 1.42rem);
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+.app-download-desc {
+  margin-top: 5px;
+  max-width: 620px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.app-download-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 10px;
+}
+.app-download-meta li {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.4;
+  letter-spacing: .02em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.app-download-action {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 270px;
+  text-align: right;
+}
+.app-download-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 14px 24px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgb(var(--brand-rgb)), rgb(var(--brand-deep-rgb)));
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 16px 30px -16px rgb(var(--brand-deep-rgb) / .85), inset 0 1px 0 rgba(255, 255, 255, .25);
+  transition: transform .3s var(--ease), box-shadow .3s, filter .3s;
+}
+.app-download-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 22px 38px -16px rgb(var(--brand-deep-rgb) / .9), inset 0 1px 0 rgba(255, 255, 255, .3);
+  filter: saturate(1.06);
+}
+.app-download-btn:active { transform: translateY(0) scale(.985); }
+/* 蛋黄黄主题下品牌色较浅，按钮改用深色文字保证对比度 */
+html[data-theme="yellow"] .app-download-btn { color: #2A2110; }
+.app-download-btn svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.app-download-note {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+body.glass .app-download {
+  background:
+    radial-gradient(520px 200px at 0% 0%, rgb(var(--lime-rgb) / .34), transparent 70%),
+    radial-gradient(460px 200px at 100% 100%, rgb(var(--brand-rgb) / .18), transparent 70%),
+    rgba(255, 255, 255, .48);
+  -webkit-backdrop-filter: blur(24px) saturate(180%) brightness(1.04);
+  backdrop-filter: blur(24px) saturate(180%) brightness(1.04);
+  border-color: rgba(255, 255, 255, .86);
+  box-shadow: 0 30px 60px -38px rgba(8, 45, 30, .5), inset 0 1px 0 rgba(255, 255, 255, .95);
+}
+body.glass .app-download-meta li {
+  background: rgba(255, 255, 255, .44);
+  border-color: rgba(255, 255, 255, .66);
+}
+body.glass.glass-lite .app-download {
+  background: rgba(255, 255, 255, .74);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: rgba(255, 255, 255, .92);
+  box-shadow: 0 10px 22px -18px rgba(8, 45, 30, .45), inset 0 1px 0 #fff;
+}
+
+@media (max-width: 900px) {
+  .app-download {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 20px;
+    border-radius: 26px;
+  }
+  .app-download-main { align-items: flex-start; }
+  .app-download-action {
+    align-items: stretch;
+    max-width: none;
+    text-align: left;
+  }
+  .app-download-btn { width: 100%; }
+  .app-download-note { text-align: center; }
+}
+@media (max-width: 780px) {
+  .app-download {
+    margin-top: 14px;
+    padding: 18px 16px;
+    border-radius: 22px;
+    gap: 14px;
+  }
+  .app-download-main { gap: 12px; }
+  .app-download-icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 17px;
+    box-shadow: 0 12px 24px -16px rgba(5, 8, 15, .7);
+  }
+  .app-download-kicker { font-size: 10px; letter-spacing: .08em; }
+  .app-download h3 { margin-top: 4px; font-size: 1.16rem; }
+  .app-download-desc { font-size: 13px; line-height: 1.6; }
+  .app-download-meta { margin-top: 8px; gap: 5px 6px; }
+  .app-download-meta li { font-size: 10px; padding: 3px 8px; }
+  .app-download-btn { min-height: 50px; font-size: 14.5px; padding: 13px 20px; }
+  .app-download-note { font-size: 11px; }
+}
+
 /* ---------- 复制提示 ---------- */
 .toast {
   position: fixed;
