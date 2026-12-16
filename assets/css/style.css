@@ -6943,6 +6943,12 @@ html.has-refract body.glass .life-more-btn {
   filter: drop-shadow(0 2px 0 rgba(46, 139, 107, .18));
   animation: bd-thanks-pop .45s steps(4) both;
 }
+/* 第二行小字：默认隐藏，发现后出现 */
+.bd-thanks .bd-found-canvas { display: none; }
+.bd-thanks.is-found .bd-found-canvas {
+  display: block;
+  margin-top: 10px;
+}
 @keyframes bd-thanks-pop {
   0% { transform: scale(.86); opacity: 0; }
   100% { transform: none; opacity: 1; }

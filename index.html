@@ -36,7 +36,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261279a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261280a">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -126,6 +126,7 @@
     <div class="bd-emoji-layer" id="bdEmojiLayer" aria-hidden="true"></div>
     <div class="bd-thanks" id="bdThanks" aria-live="polite">
       <canvas id="bdThanksCanvas" aria-label="谢谢你的到来"></canvas>
+      <canvas id="bdFoundCanvas" class="bd-found-canvas" aria-label=""></canvas>
     </div>
   </div>
 
@@ -884,6 +885,92 @@
     thanksEl.classList.remove('is-on');
     void thanksEl.offsetWidth;
     thanksEl.classList.add('is-on');
+    showFound();
+  }
+
+  /* 「你是第XX个发现这个小惊喜的人」——像素小字 + 全局计数器（同点赞用的 abacus 服务） */
+  var foundCv = document.getElementById('bdFoundCanvas');
+  var FOUND_API = 'https://abacus.jasoncameron.dev';
+  var FOUND_NS = 'liupengcheng-online';
+  var FOUND_COUNTER = 'bday-surprise-v3';
+  var FOUND_STORE = 'lpc_bday_surprise_rank_v1';
+  var foundRank = null;
+  var foundPending = false;
+  var FOUND_FONT = 'bold 12px "SimSun","宋体","Songti SC","STSong",serif';
+  var FOUND_H = 18;
+
+  function drawFoundText(rank) {
+    if (!foundCv || !foundCv.getContext) return;
+    var text = '你是第' + rank + '个发现这个小惊喜的人';
+    foundCv.setAttribute('aria-label', text);
+    var g = foundCv.getContext('2d');
+    g.font = FOUND_FONT;
+    var w = Math.max(12, Math.ceil(g.measureText(text).width) + 4);
+    foundCv.width = w;
+    foundCv.height = FOUND_H;
+    g = foundCv.getContext('2d');
+    g.clearRect(0, 0, w, FOUND_H);
+    g.font = FOUND_FONT;
+    g.textBaseline = 'middle';
+    g.fillStyle = '#000';
+    g.fillText(text, 2, FOUND_H / 2);
+    var img = g.getImageData(0, 0, w, FOUND_H);
+    var d = img.data;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 100) {
+        d[i] = 15; d[i + 1] = 46; d[i + 2] = 38; d[i + 3] = 255;
+      } else {
+        d[i + 3] = 0;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    var maxW = Math.min(window.innerWidth * 0.94, 620);
+    var sc = Math.max(1, Math.min(3, Math.floor(maxW / w)));
+    foundCv.style.width = (w * sc) + 'px';
+    foundCv.style.height = (FOUND_H * sc) + 'px';
+  }
+
+  function ensureFoundRank(cb) {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = window.setTimeout(function () { if (ctrl) ctrl.abort(); cb(0); }, 4000);
+    fetch(FOUND_API + '/hit/' + FOUND_NS + '/' + FOUND_COUNTER,
+          ctrl ? { signal: ctrl.signal, cache: 'no-store' } : { cache: 'no-store' })
+      .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+      .then(function (data) {
+        window.clearTimeout(timer);
+        var v = data && typeof data.value === 'number' ? data.value : 0;
+        cb(v > 0 ? v : 0);
+      })
+      .catch(function () { window.clearTimeout(timer); cb(0); });
+  }
+
+  function showFound() {
+    if (!thanksEl) return;
+    thanksEl.classList.add('is-found');
+    if (!foundCv || !foundCv.getContext) return;
+    if (foundRank !== null) {
+      if (!foundCv.style.width) drawFoundText(foundRank);
+      return;
+    }
+    var saved = 0;
+    try { saved = parseInt(window.localStorage.getItem(FOUND_STORE) || '0', 10); } catch (e) {}
+    if (saved > 0) {
+      foundRank = saved;
+      drawFoundText(saved);
+      return;
+    }
+    if (foundPending) return;
+    foundPending = true;
+    drawFoundText('…');
+    ensureFoundRank(function (v) {
+      foundPending = false;
+      var rank = v > 0 ? v : 1;
+      if (v > 0) {
+        foundRank = rank;
+        try { window.localStorage.setItem(FOUND_STORE, String(rank)); } catch (e) {}
+      }
+      if (isToday) drawFoundText(rank);
+    });
   }
 
   function spawnEmoji() {
@@ -930,12 +1017,15 @@
     if (pressTimer) { window.clearTimeout(pressTimer); pressTimer = 0; }
   }
 
+  var suppressCakeClick = false;
   if (cakeEl) {
     cakeEl.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button > 0) return;
+      suppressCakeClick = false;
       cancelPress();
       pressTimer = window.setTimeout(function () {
         pressTimer = 0;
+        suppressCakeClick = true;
         celebrate();
       }, 600);
     });
@@ -943,6 +1033,11 @@
     cakeEl.addEventListener('pointercancel', cancelPress);
     cakeEl.addEventListener('pointerleave', cancelPress);
     cakeEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    cakeEl.addEventListener('click', function () {
+      if (suppressCakeClick) { suppressCakeClick = false; return; }
+      if (!isToday) return;
+      showThanks();
+    });
     cakeEl.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
         e.preventDefault();
