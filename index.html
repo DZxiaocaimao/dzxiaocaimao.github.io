@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN" class="bd-open">
 <head>
 <meta charset="UTF-8">
@@ -36,7 +36,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261278a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261279a">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -109,6 +109,26 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v13M6 12l6 6 6-6"/></svg>
     </button>
   </div>
+
+  <!-- 🎂 生日当天：像素风特别界面（倒计时到 0 天时替换上面的倒计时） -->
+  <div class="bd-today" id="bdToday">
+    <div class="bd-today-photos" id="bdTodayPhotos" aria-hidden="true"></div>
+    <canvas class="bd-today-confetti" id="bdConfetti" aria-hidden="true"></canvas>
+    <div class="bd-today-inner">
+      <div class="bd-today-banner" id="bdTodayBanner" role="img" aria-label="HAPPY BIRTHDAY"></div>
+      <h2 class="bd-today-title" id="bdTodayTitle" aria-label="我18岁啦"><canvas id="bdTodayPix" class="bd-today-pix" aria-hidden="true"></canvas><span class="bd-today-caret" aria-hidden="true"></span></h2>
+      <div class="bd-cake" id="bdCake" role="button" tabindex="0" aria-label="像素生日蛋糕，长按有惊喜"></div>
+      <button class="bd-today-enter" id="bdTodayEnter" type="button">
+        <span>向下滑动，进入主页</span>
+        <i aria-hidden="true">↓</i>
+      </button>
+    </div>
+    <div class="bd-emoji-layer" id="bdEmojiLayer" aria-hidden="true"></div>
+    <div class="bd-thanks" id="bdThanks" aria-live="polite">
+      <canvas id="bdThanksCanvas" aria-label="谢谢你的到来"></canvas>
+    </div>
+  </div>
+
   <div class="bd-scroll" aria-hidden="true"><i></i><i></i><i></i></div>
 </div>
 <noscript><style>.birthday-gate { display: none } html.bd-open { overflow: auto }</style></noscript>
@@ -162,6 +182,8 @@
   /* ---------- 数字皮肤：每次打开随机抽一种 ---------- */
   var STYLES = ['sunset', 'hand', 'pixel', '3d', 'neon', 'outline', 'metal', 'glass', 'led', 'ink', 'emboss', 'shard', 'pcb', 'chalk', 'plate'];
   var forced = (location.search.match(/[?&]bd=(sunset|hand|pixel|3d|neon|outline|metal|glass|led|ink|emboss|shard|pcb|chalk|plate)/) || [])[1];
+  // 本地预览用：?bdtoday=1 不管日期都显示生日当天界面（不影响正常日期判断）
+  var FORCE_TODAY = /[?&]bdtoday=1/.test(location.search);
   var style = forced || STYLES[Math.floor(Math.random() * STYLES.length)];
   gate.classList.add('bd-style-' + style);
 
@@ -273,25 +295,697 @@
     document.documentElement.classList.remove('bd-open');
   }
 
+  /* ---------- 生日当天：像素风特别界面 ---------- */
+  var todayEl = document.getElementById('bdToday');
+  var typedEl = document.getElementById('bdTodayPix');
+  var bannerEl = document.getElementById('bdTodayBanner');
+  var cakeEl = document.getElementById('bdCake');
+  var confettiCv = document.getElementById('bdConfetti');
+  var todayBtn = document.getElementById('bdTodayEnter');
+  var isToday = false;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var TYPE_TEXT = '我18岁啦';
+  var todayTitleEl = document.getElementById('bdTodayTitle');
+
+  /* 标题：「我XX岁啦」，XX 为这次生日后的年龄 */
+  function setThanksTitle(age) {
+    var t = '我' + age + '岁啦';
+    if (t === TYPE_TEXT) return;
+    TYPE_TEXT = t;
+    if (todayTitleEl) todayTitleEl.setAttribute('aria-label', t);
+    if (isToday) startTyping();
+  }
+
+  /* 5×7 像素字（HAPPY BIRTHDAY 用得到的字母） */
+  var LETTERS = {
+    H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+    A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+    P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+    Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+    B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+    I: ['01110', '00100', '00100', '00100', '00100', '00100', '01110'],
+    R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+    T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+    D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110']
+  };
+
+  /* 网站 5 套主题色（与 style.css 里 html[data-theme] 的 --brand/--brand-deep/--brand-ink 对应） */
+  var BD_THEMES = [
+    { name: 'blue',   accent: '#2E7CC4', brand: '#4C9EEB', ink: '#1B5B92' },
+    { name: 'yellow', accent: '#C79A2E', brand: '#E9B949', ink: '#8A6A16' },
+    { name: 'green',  accent: '#0B7A3B', brand: '#16A34A', ink: '#065F3B' },
+    { name: 'purple', accent: '#6E5CC0', brand: '#8B7BD8', ink: '#4E3E96' },
+    { name: 'pink',   accent: '#C07070', brand: '#D98E8E', ink: '#9C5252' }
+  ];
+  var bannerPixels = [];
+  var bannerProj = { min: 0, max: 0 };
+  var bannerBeam = null;
+  var bannerBeamStops = [];
+  var themeIdx = 0;
+  var themeTimer = 0;
+  var scanRaf = 0;
+  var scanNow = 0;
+  var SCAN_DUR = 900;
+
+  function siteThemeIndex() {
+    var name = document.documentElement.getAttribute('data-theme') || 'blue';
+    for (var i = 0; i < BD_THEMES.length; i++) if (BD_THEMES[i].name === name) return i;
+    return 0;
+  }
+  function hexToRgb(hex) {
+    var h = hex.replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function mixWithWhite(hex, pct) {
+    var c = hexToRgb(hex);
+    return 'rgb(' + Math.round(c[0] + (255 - c[0]) * pct) + ',' + Math.round(c[1] + (255 - c[1]) * pct) + ',' + Math.round(c[2] + (255 - c[2]) * pct) + ')';
+  }
+  function applyThemeVars(t) {
+    if (!todayEl) return;
+    todayEl.style.setProperty('--bd-accent', t.accent);
+    todayEl.style.setProperty('--bd-accent-ink', t.ink);
+    todayEl.style.setProperty('--bd-accent-soft', mixWithWhite(t.accent, 0.56));
+  }
+
+  function buildBanner() {
+    if (!bannerEl || bannerEl.firstChild) return;
+    var svgNS = 'http://www.w3.org/2000/svg';
+    var text = 'HAPPY BIRTHDAY';
+    themeIdx = siteThemeIndex();
+    applyThemeVars(BD_THEMES[themeIdx]);
+    var START_FILL = BD_THEMES[themeIdx].accent;
+    var CELL = 8, GAP = 2, PITCH = CELL + GAP;
+    var GW = 5 * PITCH - GAP;
+    var LGAP = 10;       // 字母与字母之间多留的空
+    var SPACE = 30;      // 两个单词之间
+    var total = 0, i;
+    for (i = 0; i < text.length; i++) total += text.charAt(i) === ' ' ? SPACE : (GW + LGAP);
+    total -= LGAP;
+
+    var svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + total + ' ' + (7 * PITCH - GAP));
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+
+    var x = 0;
+    for (i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      if (ch === ' ') { x += SPACE; continue; }
+      var rows = LETTERS[ch];
+      if (!rows) { x += GW + LGAP; continue; }
+      for (var r = 0; r < rows.length; r++) {
+        for (var c = 0; c < rows[r].length; c++) {
+          if (rows[r].charAt(c) !== '1') continue;
+          var rect = document.createElementNS(svgNS, 'rect');
+          rect.setAttribute('x', x + c * PITCH);
+          rect.setAttribute('y', r * PITCH);
+          rect.setAttribute('width', CELL);
+          rect.setAttribute('height', CELL);
+          rect.setAttribute('rx', '1');
+          rect.setAttribute('fill', START_FILL);
+          rect.style.animationDelay = (i * 55 + (6 - r) * 20 + c * 8) + 'ms';
+          svg.appendChild(rect);
+          // 斜 30° 扫描：法向量 (sin30°, cos30°)，把像素投到法向量上排序
+          var proj = 0.5 * (x + c * PITCH + CELL / 2) + 0.8660254 * (r * PITCH + CELL / 2);
+          bannerPixels.push({ el: rect, proj: proj, color: START_FILL });
+        }
+      }
+      x += GW + LGAP;
+    }
+    for (var pi = 0; pi < bannerPixels.length; pi++) {
+      if (pi === 0 || bannerPixels[pi].proj < bannerProj.min) bannerProj.min = bannerPixels[pi].proj;
+      if (pi === 0 || bannerPixels[pi].proj > bannerProj.max) bannerProj.max = bannerPixels[pi].proj;
+    }
+
+    // 扫描光束（斜 30° 的柔光带，随颜色切换一起扫过）
+    var defs = document.createElementNS(svgNS, 'defs');
+    var grad = document.createElementNS(svgNS, 'linearGradient');
+    grad.setAttribute('id', 'bdBeamGrad');
+    grad.setAttribute('x1', '0');
+    grad.setAttribute('y1', '-16');
+    grad.setAttribute('x2', '0');
+    grad.setAttribute('y2', '16');
+    grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+    var offs = ['0', '0.5', '1'];
+    var ops = ['0', '0.6', '0'];
+    for (var si = 0; si < 3; si++) {
+      var st = document.createElementNS(svgNS, 'stop');
+      st.setAttribute('offset', offs[si]);
+      st.setAttribute('stop-color', BD_THEMES[themeIdx].brand);
+      st.setAttribute('stop-opacity', ops[si]);
+      grad.appendChild(st);
+      bannerBeamStops.push(st);
+    }
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    bannerBeam = document.createElementNS(svgNS, 'g');
+    bannerBeam.setAttribute('aria-hidden', 'true');
+    var beamLine = document.createElementNS(svgNS, 'line');
+    beamLine.setAttribute('x1', '-560');
+    beamLine.setAttribute('y1', '0');
+    beamLine.setAttribute('x2', '560');
+    beamLine.setAttribute('y2', '0');
+    beamLine.setAttribute('stroke', 'url(#bdBeamGrad)');
+    beamLine.setAttribute('stroke-width', '34');
+    bannerBeam.appendChild(beamLine);
+    bannerBeam.style.opacity = '0';
+    svg.appendChild(bannerBeam);
+
+    bannerEl.appendChild(svg);
+  }
+
+  /* ---------- 主题色循环扫描 ---------- */
+  function positionBeam(T) {
+    if (!bannerBeam) return;
+    bannerBeam.setAttribute('transform', 'translate(' + (0.5 * T).toFixed(1) + ' ' + (0.8660254 * T).toFixed(1) + ') rotate(-30)');
+  }
+
+  function startScan() {
+    if (!bannerPixels.length || reduced) return;
+    var from = BD_THEMES[themeIdx];
+    themeIdx = (themeIdx + 1) % BD_THEMES.length;
+    var to = BD_THEMES[themeIdx];
+    applyThemeVars(to);
+    for (var si = 0; si < bannerBeamStops.length; si++) bannerBeamStops[si].setAttribute('stop-color', to.brand);
+
+    var T0 = bannerProj.max + 70;
+    var T1 = bannerProj.min - 70;
+    var t0 = window.performance.now();
+    if (scanRaf) window.cancelAnimationFrame(scanRaf);
+    scanNow = to.accent;
+    if (bannerBeam) bannerBeam.style.opacity = '1';
+
+    function step(now) {
+      var k = (now - t0) / SCAN_DUR;
+      if (k > 1) k = 1;
+      var T = T0 + (T1 - T0) * k;
+      for (var i = 0; i < bannerPixels.length; i++) {
+        var px = bannerPixels[i];
+        var want = px.proj >= T ? to.accent : from.accent;
+        if (px.color !== want) {
+          px.color = want;
+          px.el.setAttribute('fill', want);
+        }
+      }
+      positionBeam(T);
+      if (k < 1) {
+        scanRaf = window.requestAnimationFrame(step);
+      } else {
+        scanRaf = 0;
+        scanNow = 0;
+        if (bannerBeam) bannerBeam.style.opacity = '0';
+      }
+    }
+    scanRaf = window.requestAnimationFrame(step);
+  }
+
+  function stopThemeCycle() {
+    if (themeTimer) { window.clearTimeout(themeTimer); themeTimer = 0; }
+    if (scanRaf) { window.cancelAnimationFrame(scanRaf); scanRaf = 0; }
+    if (bannerBeam) bannerBeam.style.opacity = '0';
+  }
+
+  function startThemeCycle() {
+    stopThemeCycle();
+    if (reduced || !bannerPixels.length) return;
+    themeTimer = window.setTimeout(function next() {
+      startScan();
+      themeTimer = window.setTimeout(next, SCAN_DUR + 2300);
+    }, 1600);
+  }
+
+  /* 复古像素蛋糕：深色描边 + PICO-8 风格配色（巧克力蛋糕 / 粉色糖霜 / 奶油蜡烛） */
+  var CAKE = [
+    '........a........',
+    '.......aaa.......',
+    '.......obo.......',
+    '.......obo.......',
+    '..occccccccccco..',
+    '..odddddddddddo..',
+    '..odfddfddfddfo..',
+    '..odddddddddddo..',
+    '..ossssssssssso..',
+    '.oeeeeeeeeeeeeeo.',
+    '.oqqqqqqqqqqqqqo.'
+  ];
+  var CAKE_COLOR = {
+    a: '#FFEC27',   // 烛火 · 亮黄
+    b: '#FFF1E8',   // 蜡烛 · 米白
+    c: '#FF77A8',   // 糖霜 · 粉
+    d: '#AB5236',   // 巧克力蛋糕体
+    f: '#FF004D',   // 红彩针
+    o: '#1D2B53',   // 深蓝描边
+    s: '#7A4430',   // 蛋糕体底部阴影
+    e: '#C2C3C7',   // 盘子 · 浅灰
+    q: '#5F574F'    // 盘子底部阴影 · 深灰
+  };
+
+  function buildCake() {
+    if (!cakeEl || cakeEl.firstChild) return;
+    var svgNS = 'http://www.w3.org/2000/svg';
+    var CELL = 10, GAP = 1, PITCH = CELL + GAP;
+    var cols = CAKE[0].length, rows = CAKE.length;
+    var svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + (cols * PITCH - GAP) + ' ' + (rows * PITCH - GAP));
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        var k = CAKE[r].charAt(c);
+        if (!CAKE_COLOR[k]) continue;
+        var rect = document.createElementNS(svgNS, 'rect');
+        rect.setAttribute('x', c * PITCH);
+        rect.setAttribute('y', r * PITCH);
+        rect.setAttribute('width', CELL);
+        rect.setAttribute('height', CELL);
+        rect.setAttribute('rx', '1');
+        rect.setAttribute('fill', CAKE_COLOR[k]);
+        if (k === 'a') rect.setAttribute('class', 'bd-flame');
+        svg.appendChild(rect);
+      }
+    }
+    cakeEl.appendChild(svg);
+  }
+
+  /* 标题（「我XX岁啦」）逐字打出来，并且是像素字：
+     先用 16px 宋体画到小 canvas，二值化，再用 pixelated 整数倍放大 */
+  var typeTimer = 0;
+  var PIX_FONT = 'bold 16px "SimSun","宋体","Songti SC","STSong",serif';
+
+  function drawPixelTitle(text) {
+    if (!typedEl || !typedEl.getContext) return;
+    var cv = typedEl;
+    var g = cv.getContext('2d');
+    g.font = PIX_FONT;
+    var w = Math.max(10, Math.ceil(g.measureText(text).width) + 4);
+    var h = 22;
+    cv.width = w;
+    cv.height = h;
+    g = cv.getContext('2d');
+    g.clearRect(0, 0, w, h);
+    if (!text) {
+      cv.style.width = '10px';
+      cv.style.height = '10px';
+      return;
+    }
+    g.font = PIX_FONT;
+    g.textBaseline = 'middle';
+    g.fillStyle = '#000';
+    g.fillText(text, 2, h / 2);
+    var img = g.getImageData(0, 0, w, h);
+    var d = img.data;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 110) {
+        d[i] = 15; d[i + 1] = 46; d[i + 2] = 38; d[i + 3] = 255;
+      } else {
+        d[i + 3] = 0;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    var maxW = Math.min(window.innerWidth * 0.84, 640);
+    var sc = Math.max(2, Math.min(5, Math.floor(maxW / w)));
+    cv.style.width = (w * sc) + 'px';
+    cv.style.height = (h * sc) + 'px';
+    if (todayTitleEl) todayTitleEl.style.setProperty('--pix-h', (h * sc) + 'px');
+  }
+
+  function startTyping() {
+    if (!typedEl) return;
+    if (typeTimer) { window.clearInterval(typeTimer); typeTimer = 0; }
+    if (reduced) { drawPixelTitle(TYPE_TEXT); return; }
+    drawPixelTitle('');
+    var idx = 0;
+    typeTimer = window.setInterval(function () {
+      idx++;
+      drawPixelTitle(TYPE_TEXT.slice(0, idx));
+      if (idx >= TYPE_TEXT.length) {
+        window.clearInterval(typeTimer);
+        typeTimer = 0;
+      }
+    }, 120);
+  }
+  function stopTyping() {
+    if (typeTimer) { window.clearInterval(typeTimer); typeTimer = 0; }
+  }
+
+  /* 像素彩纸屑 */
+  var confettiRaf = 0;
+  var confettiParts = [];
+  var confettiCtx = confettiCv && confettiCv.getContext ? confettiCv.getContext('2d') : null;
+  var confettiDpr = Math.min(2, window.devicePixelRatio || 1);
+  var CONF_COLORS = ['#5FD6A6', '#FF5C6C', '#FFC24D', '#FF8FB1', '#6FB6F2', '#2E8B6B'];
+
+  function confettiSize() {
+    if (!confettiCv || !confettiCtx) return;
+    confettiCv.width = Math.floor(window.innerWidth * confettiDpr);
+    confettiCv.height = Math.floor(window.innerHeight * confettiDpr);
+    confettiCtx.setTransform(confettiDpr, 0, 0, confettiDpr, 0, 0);
+  }
+  function seedConfetti() {
+    var n = window.innerWidth < 640 ? 40 : 72;
+    confettiParts = [];
+    for (var i = 0; i < n; i++) {
+      confettiParts.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        vy: 0.7 + Math.random() * 1.3,
+        sway: 0.6 + Math.random() * 1.0,
+        phase: Math.random() * Math.PI * 2,
+        size: 4 + Math.floor(Math.random() * 4),
+        rot: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.07,
+        flip: Math.random() * Math.PI * 2,
+        flipSpd: 0.06 + Math.random() * 0.09,
+        color: CONF_COLORS[Math.floor(Math.random() * CONF_COLORS.length)]
+      });
+    }
+  }
+  function confettiTick() {
+    if (!confettiCtx || !isToday) return;
+    var w = window.innerWidth, h = window.innerHeight;
+    confettiCtx.clearRect(0, 0, w, h);
+    for (var i = 0; i < confettiParts.length; i++) {
+      var p = confettiParts[i];
+      p.y += p.vy;
+      p.phase += 0.02;
+      var px = p.x + Math.sin(p.phase) * 12 * p.sway;
+      if (p.y > h + 8) { p.y = -8; p.x = Math.random() * w; }
+      confettiCtx.globalAlpha = 0.78 + 0.22 * Math.sin(p.phase * 1.7);
+      confettiCtx.fillStyle = p.color;
+      p.rot += p.spin;
+      p.flip += p.flipSpd;
+      var flip = Math.cos(p.flip);          // -1..1，模拟左右翻转
+      if (Math.abs(flip) < 0.16) flip = flip < 0 ? -0.16 : 0.16;
+      confettiCtx.save();
+      confettiCtx.translate(px + p.size / 2, p.y + p.size / 2);
+      confettiCtx.rotate(p.rot);
+      confettiCtx.scale(flip, 1);
+      confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+      confettiCtx.restore();
+    }
+    confettiCtx.globalAlpha = 1;
+    confettiRaf = window.requestAnimationFrame(confettiTick);
+  }
+  function startConfetti() {
+    if (!confettiCtx || reduced) return;
+    confettiSize();
+    window.addEventListener('resize', confettiSize);
+    seedConfetti();
+    if (!confettiRaf) confettiRaf = window.requestAnimationFrame(confettiTick);
+  }
+  function stopConfetti() {
+    if (confettiRaf) { window.cancelAnimationFrame(confettiRaf); confettiRaf = 0; }
+    if (confettiCtx && confettiCv) confettiCtx.clearRect(0, 0, confettiCv.width, confettiCv.height);
+  }
+
+  /* 像素点阵偶尔“坏”一两格（同 404 彩蛋） */
+  var flickTimer = 0;
+  function startFlicker() {
+    if (reduced || !bannerPixels.length) return;
+    stopFlicker();
+    flickTimer = window.setInterval(function () {
+      var n = 1 + Math.floor(Math.random() * 2);
+      for (var k = 0; k < n; k++) {
+        (function (px) {
+          px.el.setAttribute('fill', mixWithWhite(px.color, 0.72));
+          window.setTimeout(function () { px.el.setAttribute('fill', px.color); }, 100 + Math.random() * 120);
+        })(bannerPixels[Math.floor(Math.random() * bannerPixels.length)]);
+      }
+    }, 1500);
+  }
+  function stopFlicker() {
+    if (flickTimer) { window.clearInterval(flickTimer); flickTimer = 0; }
+  }
+
+  /* ---------- 背景：镜头下的我 · 照片循环 ---------- */
+  var photosEl = document.getElementById('bdTodayPhotos');
+  var photoTimer = 0;
+  var photoList = [];
+  var photoIdx = 0;
+  var photoLayers = [];
+  var PHOTO_INTERVAL = 5200;
+
+  function getPhotoList() {
+    var out = [];
+    if (window.WORLD_GLASS_PHOTOS && window.WORLD_GLASS_PHOTOS.length) {
+      out = window.WORLD_GLASS_PHOTOS.slice();
+    } else {
+      var imgs = document.querySelectorAll('#lifeBubbles img');
+      for (var i = 0; i < imgs.length; i++) {
+        var src = imgs[i].getAttribute('src');
+        if (src) out.push(src);
+      }
+    }
+    return out;
+  }
+
+  function ensurePhotoLayers() {
+    if (!photosEl || photoLayers.length) return photoLayers.length > 0;
+    if (!photoList.length) photoList = getPhotoList();
+    if (!photoList.length) return false;
+    for (var k = 0; k < 2; k++) {
+      var im = document.createElement('img');
+      im.alt = '';
+      im.decoding = 'async';
+      im.setAttribute('aria-hidden', 'true');
+      im.className = 'bd-today-photo';
+      photosEl.appendChild(im);
+      photoLayers.push(im);
+    }
+    photoIdx = Math.floor(Math.random() * photoList.length);
+    photoLayers[0].src = photoList[photoIdx];
+    photoLayers[0].classList.add('is-on');
+    return true;
+  }
+
+  function nextPhoto() {
+    if (photoLayers.length < 2) return;
+    var cur = photoLayers[0].classList.contains('is-on') ? 0 : 1;
+    var nxt = 1 - cur;
+    var incoming = photoLayers[nxt];
+    var outgoing = photoLayers[cur];
+    photoIdx = (photoIdx + 1) % photoList.length;
+    var url = photoList[photoIdx];
+    var pre = new Image();
+    pre.onload = function () {
+      incoming.src = url;
+      incoming.classList.add('is-on');
+      outgoing.classList.remove('is-on');
+    };
+    pre.onerror = function () {
+      incoming.src = url;
+      incoming.classList.add('is-on');
+      outgoing.classList.remove('is-on');
+    };
+    pre.src = url;
+    window.setTimeout(function () {
+      if (!incoming.classList.contains('is-on')) {
+        incoming.src = url;
+        incoming.classList.add('is-on');
+        outgoing.classList.remove('is-on');
+      }
+    }, 2600);
+  }
+
+  function startPhotos() {
+    if (!photosEl) return;
+    // 生日门脚本在正文之前执行，照片列表和 #lifeBubbles 这时还没解析 → 等 DOM 就绪
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () {
+        if (isToday) startPhotos();
+      });
+      return;
+    }
+    if (!ensurePhotoLayers()) return;
+    if (photoTimer) window.clearInterval(photoTimer);
+    if (!reduced) photoTimer = window.setInterval(nextPhoto, PHOTO_INTERVAL);
+  }
+  function stopPhotos() {
+    if (photoTimer) { window.clearInterval(photoTimer); photoTimer = 0; }
+  }
+
+  function setToday(on) {
+    if (on === isToday) return;
+    isToday = on;
+    gate.classList.toggle('is-today', on);
+    gate.setAttribute('aria-labelledby', on ? 'bdTodayTitle' : 'bdTitle');
+    if (on) {
+      buildBanner();
+      buildCake();
+      startTyping();
+      startConfetti();
+      startFlicker();
+      startPhotos();
+      startThemeCycle();
+    } else {
+      stopTyping();
+      stopConfetti();
+      stopFlicker();
+      stopPhotos();
+      stopThemeCycle();
+    }
+  }
+
+  /* ---------- 长按蛋糕：像素文字 + 庆祝 emoji ---------- */
+  var emojiLayer = document.getElementById('bdEmojiLayer');
+  var thanksEl = document.getElementById('bdThanks');
+  var thanksCv = document.getElementById('bdThanksCanvas');
+  var EMOJIS = ['🎉', '🎊', '🥳', '🎂', '🎈', '✨', '🎁', '🍰'];
+  var pressTimer = 0;
+  var emojiTimer = 0;
+  var emojiStopTimer = 0;
+
+  function buildThanksText() {
+    if (!thanksCv || thanksCv.__built) return;
+    var text = '谢谢你的到来';
+    var FS = 16;
+    var font = 'bold ' + FS + 'px "SimSun","宋体","Songti SC","STSong",serif';
+    var probe = document.createElement('canvas').getContext('2d');
+    probe.font = font;
+    var w = Math.ceil(probe.measureText(text).width) + 4;
+    var h = FS + 6;
+    thanksCv.width = w;
+    thanksCv.height = h;
+    var g = thanksCv.getContext('2d');
+    g.clearRect(0, 0, w, h);
+    g.font = font;
+    g.textBaseline = 'middle';
+    g.fillStyle = '#000';
+    g.fillText(text, 2, h / 2);
+    // 二值化：把抗锯齿的灰边压成纯色像素
+    var img = g.getImageData(0, 0, w, h);
+    var d = img.data;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 110) {
+        d[i] = 15; d[i + 1] = 46; d[i + 2] = 38; d[i + 3] = 255;
+      } else {
+        d[i + 3] = 0;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    thanksCv.__w = w;
+    thanksCv.__h = h;
+    sizeThanksText();
+    thanksCv.__built = true;
+  }
+
+  function sizeThanksText() {
+    if (!thanksCv || !thanksCv.__w) return;
+    var scale = Math.max(2, Math.min(4, Math.floor((Math.min(window.innerWidth * 0.86, 620)) / thanksCv.__w)));
+    thanksCv.style.width = (thanksCv.__w * scale) + 'px';
+    thanksCv.style.height = (thanksCv.__h * scale) + 'px';
+  }
+
+  function showThanks() {
+    if (!thanksEl) return;
+    buildThanksText();
+    thanksEl.classList.remove('is-on');
+    void thanksEl.offsetWidth;
+    thanksEl.classList.add('is-on');
+  }
+
+  function spawnEmoji() {
+    if (!emojiLayer) return;
+    var el = document.createElement('span');
+    el.className = 'bd-emoji';
+    el.textContent = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+    el.style.left = (4 + Math.random() * 84) + '%';
+    el.style.top = (16 + Math.random() * 64) + '%';
+    el.style.fontSize = (24 + Math.random() * 30).toFixed(0) + 'px';
+    el.style.setProperty('--dx', (Math.random() * 40 - 20).toFixed(0) + 'px');
+    el.style.setProperty('--dy', (-40 - Math.random() * 70).toFixed(0) + 'px');
+    el.addEventListener('animationend', function (ev) {
+      if (ev.animationName === 'bd-emoji-pop') {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }
+    });
+    emojiLayer.appendChild(el);
+  }
+
+  function startEmojiBurst() {
+    if (emojiTimer) { window.clearInterval(emojiTimer); emojiTimer = 0; }
+    if (emojiStopTimer) { window.clearTimeout(emojiStopTimer); emojiStopTimer = 0; }
+    if (emojiLayer) emojiLayer.innerHTML = '';
+    var started = Date.now();
+    spawnEmoji();
+    emojiTimer = window.setInterval(function () {
+      if (Date.now() - started >= 4400) {   // 每片 emoji 存活 0.6s，最后一片刚好在 5s 内结束
+        window.clearInterval(emojiTimer);
+        emojiTimer = 0;
+        return;
+      }
+      spawnEmoji();
+    }, 90);
+  }
+
+  function celebrate() {
+    if (!isToday) return;
+    showThanks();
+    startEmojiBurst();
+  }
+
+  function cancelPress() {
+    if (pressTimer) { window.clearTimeout(pressTimer); pressTimer = 0; }
+  }
+
+  if (cakeEl) {
+    cakeEl.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button > 0) return;
+      cancelPress();
+      pressTimer = window.setTimeout(function () {
+        pressTimer = 0;
+        celebrate();
+      }, 600);
+    });
+    cakeEl.addEventListener('pointerup', cancelPress);
+    cakeEl.addEventListener('pointercancel', cancelPress);
+    cakeEl.addEventListener('pointerleave', cancelPress);
+    cakeEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    cakeEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        e.stopPropagation();     // 别让全局 Enter/Space 把开场页收掉
+        celebrate();
+      }
+    });
+  }
+  window.addEventListener('resize', sizeThanksText);
+
+  function stopTodayEffects() {
+    stopTyping();
+    stopConfetti();
+    stopFlicker();
+    stopPhotos();
+    stopThemeCycle();
+    cancelPress();
+    if (emojiTimer) { window.clearInterval(emojiTimer); emojiTimer = 0; }
+  }
+
   function paint() {
     var now = Date.now();
     var c = cycleAt(now);
 
     // 不在「生日前 20 天 ~ 生日当天」这段窗口里：不显示，直接进正文
-    if (!c || now < c.start) {
+    if (!FORCE_TODAY && (!c || now < c.start)) {
       hideGate();
       return;
     }
+    if (!c) c = { at: 0, iso: '2026-12-17', age: 18, start: 0, end: 0 };
     current = c;
 
-    var left = Math.max(0, Math.ceil((c.at - now) / DAY));
+    var left = FORCE_TODAY ? 0 : Math.max(0, Math.ceil((c.at - now) / DAY));
     setNumber(left);
     ageEl.textContent = c.age;
 
     if (left === 0) {
+      setThanksTitle(c.age);
+      setToday(true);
       titleEl.innerHTML = '今天是我 ' + c.age + ' 岁生日';
       kickerEl.textContent = 'HAPPY BIRTHDAY · 生日快乐';
     } else {
+      setToday(false);
       titleEl.innerHTML = '距离我的 <span id="bdAge">' + c.age + '</span> 岁生日还有';
       kickerEl.textContent = 'HAPPY BIRTHDAY · 生日倒计时';
     }
@@ -300,7 +994,7 @@
   // 首帧：窗口外直接撤掉幕布（脚本在正文之前执行，不会闪）
   var initNow = Date.now();
   var initCycle = cycleAt(initNow);
-  if (!initCycle || initNow < initCycle.start) {
+  if (!FORCE_TODAY && (!initCycle || initNow < initCycle.start)) {
     hideGate();
     gate.parentNode.removeChild(gate);
     return;
@@ -414,7 +1108,7 @@
     if (ctx && cv) ctx.clearRect(0, 0, cv.width, cv.height);
   }
 
-  startFireworks();
+  if (!isToday) startFireworks();
 
   /* ---------- 进入正文：下滑 / 上滑 / 按键 / 点按钮 ---------- */
   var closing = false;
@@ -423,6 +1117,7 @@
     closing = true;
     gate.classList.add('is-leaving');
     stopFireworks();
+    stopTodayEffects();
     // 幕布上滑期间继续锁定，避免剩下的滚动手势把正文带跑
     window.setTimeout(function () {
       gate.hidden = true;
@@ -455,6 +1150,7 @@
 
   var enterBtn = document.getElementById('bdEnter');
   if (enterBtn) enterBtn.addEventListener('click', close);
+  if (todayBtn) todayBtn.addEventListener('click', close);
 })();
 </script>
 

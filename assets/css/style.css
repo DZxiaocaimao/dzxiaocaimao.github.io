@@ -6665,3 +6665,292 @@ html.has-refract body.glass .life-more-btn {
     inset 0 -14px 24px -22px rgb(var(--brand-rgb) / .35),
     0 26px 50px -30px rgba(8, 45, 30, .5);
 }
+
+
+/* =========================================================
+   🎂 生日当天：像素风特别界面（和 404 彩蛋/信号丢失同一套视觉）
+   倒计时到 0 天时 .birthday-gate 加上 .is-today，上面的倒计时整体隐藏
+   ========================================================= */
+.bd-today { display: none; }
+
+.birthday-gate.is-today {
+  background:
+    radial-gradient(900px 520px at 50% -12%, rgba(76, 158, 235, .14), transparent 62%),
+    radial-gradient(760px 420px at 84% 108%, rgba(46, 139, 107, .12), transparent 62%),
+    #ffffff;
+  color: #0F2E26;
+}
+.birthday-gate.is-today::before { display: none; }
+.birthday-gate.is-today .bd-sun,
+.birthday-gate.is-today .bd-stars,
+.birthday-gate.is-today .bd-fireworks,
+.birthday-gate.is-today .bd-scroll,
+.birthday-gate.is-today .bd-inner { display: none; }
+.birthday-gate.is-today .bd-today { display: grid; }
+
+.bd-today {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  place-items: center;
+  overflow: hidden;
+  padding: 26px 18px;
+}
+
+/* 星空点阵（与 404 彩蛋同一套参数） */
+.bd-today::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(rgba(60, 130, 110, .22) 1px, transparent 1px),
+    radial-gradient(rgba(60, 130, 110, .10) 1px, transparent 1px);
+  background-size: 140px 140px, 80px 80px;
+  background-position: 0 0, 40px 56px;
+  opacity: .7;
+  z-index: 1;
+}
+/* 背景照片：镜头下的我，慢慢循环。透明度压得很低，上面再盖一层暗色渐变 */
+.bd-today-photos {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bd-today-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 1.6s ease, transform 8s linear;
+  will-change: opacity, transform;
+}
+.bd-today-photo.is-on {
+  opacity: .46;
+  transform: scale(1.14);
+}
+/* 中间（文字区）白得更浓，四周照片稍微透一点 */
+.bd-today-photos::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(980px 620px at 50% 44%, rgba(255, 255, 255, .44), rgba(255, 255, 255, .64) 82%),
+    linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .3) 42%, rgba(255, 255, 255, .64));
+}
+
+.bd-today-confetti {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.bd-today-inner {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: min(1120px, 100%);
+}
+
+/* HAPPY BIRTHDAY 像素字（SVG 点阵） */
+.bd-today-banner {
+  width: min(94vw, 1080px);
+  line-height: 0;
+  margin: 0 0 30px;
+}
+.bd-today-banner svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 16px rgba(46, 139, 107, .22));
+}
+.bd-today-banner rect {
+  opacity: 0;
+  animation: bd-px-in .3s steps(3, end) forwards;
+}
+@keyframes bd-px-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.bd-today-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: "SimSun", "宋体", "Songti SC", "STSong", serif;
+  font-size: clamp(2.4rem, 7.4vw, 5rem);
+  font-weight: 700;
+  line-height: 1.18;
+  color: #0F2E26;
+  min-height: 1.18em;
+}
+.bd-today-pix {
+  display: block;
+  flex: 0 0 auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: drop-shadow(0 2px 0 rgba(46, 139, 107, .14));
+}
+.bd-today-caret {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: calc(var(--pix-h, 1em) * 0.34);
+  height: calc(var(--pix-h, 1em) * 0.82);
+  background: var(--bd-accent, #2E8B6B);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--bd-accent, #2E8B6B) 45%, transparent);
+  animation: bd-caret 1s steps(1) infinite;
+}
+@keyframes bd-caret {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.bd-cake {
+  width: clamp(104px, 20vw, 150px);
+  margin: 26px 0 4px;
+  filter: drop-shadow(0 10px 20px rgba(20, 60, 45, .18));
+  animation: bd-cake-float 4.2s ease-in-out infinite;
+}
+.bd-cake svg { display: block; width: 100%; height: auto; }
+.bd-cake .bd-flame { animation: bd-flame .9s steps(2, end) infinite; }
+@keyframes bd-flame {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}
+@keyframes bd-cake-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.bd-today-enter {
+  margin-top: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 24px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  letter-spacing: .06em;
+  color: var(--bd-accent-ink, #04120C);
+  background: var(--bd-accent-soft, #7FF3C0);
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 0 var(--bd-accent, #1D5B45);
+  transition: transform .12s steps(2), box-shadow .12s steps(2), background .25s;
+}
+.bd-today-enter:hover { background: color-mix(in srgb, var(--bd-accent-soft, #A7FFD8) 70%, var(--bd-accent, #7FF3C0)); }
+.bd-today-enter:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 0 var(--bd-accent, #1D5B45);
+}
+.bd-today-enter:focus-visible { outline: 2px solid #7FF3C0; outline-offset: 4px; }
+.bd-today-enter i { font-style: normal; animation: bd-bob 1.6s ease-in-out infinite; }
+
+@media (max-width: 640px) {
+  .bd-today { padding: 22px 14px; }
+  .bd-today-banner { margin-bottom: 22px; }
+  .bd-today-enter { font-size: 13px; padding: 12px 20px; }
+}
+@media (max-height: 680px) {
+  .bd-today-banner { width: min(78vw, 580px); margin-bottom: 14px; }
+  .bd-cake { width: clamp(78px, 14vw, 106px); margin-top: 14px; }
+  .bd-today-enter { margin-top: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bd-today-photo { transition: none; transform: none; }
+  .bd-today-banner rect,
+  .bd-today-caret,
+  .bd-cake,
+  .bd-cake .bd-flame,
+  .bd-today-enter i { animation: none; }
+  .bd-today-banner rect { opacity: 1; }
+}
+
+/* ---------- 长按蛋糕：像素文字 + 庆祝 emoji ---------- */
+.bd-cake {
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.bd-cake:focus-visible { outline: 2px solid #2E8B6B; outline-offset: 6px; border-radius: 4px; }
+
+.bd-emoji-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+.bd-emoji {
+  position: absolute;
+  display: block;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform, opacity;
+  animation:
+    bd-emoji-pop .6s both,
+    bd-emoji-rise .6s ease-out both;
+}
+/* 放大 0.3s（0 → 50%），缩小 0.3s（50% → 100%） */
+@keyframes bd-emoji-pop {
+  0% { transform: scale(0); opacity: 0; animation-timing-function: cubic-bezier(.2, .85, .3, 1.1); }
+  50% { transform: scale(1); opacity: 1; animation-timing-function: cubic-bezier(.4, 0, .7, 1); }
+  100% { transform: scale(0); opacity: 0; }
+}
+@keyframes bd-emoji-rise {
+  0% { translate: 0 0; }
+  100% { translate: var(--dx, 0px) var(--dy, -60px); }
+}
+
+.bd-thanks {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(16px, 5vh, 52px);
+  transform: translateX(-50%);
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .28s steps(5), visibility .28s;
+  text-align: center;
+}
+.bd-thanks.is-on {
+  opacity: 1;
+  visibility: visible;
+}
+.bd-thanks canvas {
+  display: block;
+  margin: 0 auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: drop-shadow(0 2px 0 rgba(46, 139, 107, .18));
+  animation: bd-thanks-pop .45s steps(4) both;
+}
+@keyframes bd-thanks-pop {
+  0% { transform: scale(.86); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+@media (max-height: 680px) {
+  .bd-thanks { bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bd-emoji { animation-duration: .6s, .6s; }
+  .bd-thanks canvas { animation: none; }
+}
