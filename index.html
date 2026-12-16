@@ -36,7 +36,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261281a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261282a">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -299,6 +299,7 @@
   /* ---------- 生日当天：像素风特别界面 ---------- */
   var todayEl = document.getElementById('bdToday');
   var typedEl = document.getElementById('bdTodayPix');
+  var todayInner = document.querySelector('.bd-today-inner');
   var bannerEl = document.getElementById('bdTodayBanner');
   var cakeEl = document.getElementById('bdCake');
   var confettiCv = document.getElementById('bdConfetti');
@@ -607,6 +608,7 @@
     g.putImageData(img, 0, 0);
     var maxW = Math.min(window.innerWidth * 0.84, 640);
     var sc = Math.max(2, Math.min(5, Math.floor(maxW / w)));
+    if (window.innerHeight < 520) sc = Math.min(sc, 3);   // 横屏手机这种很矮的屏，标题别太大
     cv.style.width = (w * sc) + 'px';
     cv.style.height = (h * sc) + 'px';
     if (todayTitleEl) todayTitleEl.style.setProperty('--pix-h', (h * sc) + 'px');
@@ -826,6 +828,7 @@
       stopFlicker();
       stopPhotos();
       stopThemeCycle();
+      if (todayInner) todayInner.style.transform = '';
     }
   }
 
@@ -879,6 +882,35 @@
     thanksCv.style.height = (thanksCv.__h * scale) + 'px';
   }
 
+  /* 屏幕不够高时，把中间内容整体往上挪一点，避免和底部两行像素字叠在一起 */
+  var thanksFixRaf = 0;
+  function fixThanksOverlap() {
+    thanksFixRaf = 0;
+    if (!thanksEl || !todayInner) return;
+    todayInner.style.transform = '';
+    thanksEl.style.transform = '';
+    if (!thanksEl.classList.contains('is-on')) return;
+    var ir = todayInner.getBoundingClientRect();
+    var tr = thanksEl.getBoundingClientRect();
+    var overlap = ir.bottom + 14 - tr.top;
+    if (overlap <= 0) return;
+    // 先把中间内容往上挪，最多挪到离顶部 6px
+    var shift = Math.min(overlap, Math.max(0, ir.top - 6));
+    if (shift > 0) todayInner.style.transform = 'translateY(' + (-Math.ceil(shift)) + 'px)';
+    var remain = overlap - shift;
+    // 还放不下（特别矮的横屏），就把两行像素字按比例缩小
+    if (remain > 0) {
+      var th = tr.height || 1;
+      var sc = Math.max(0.42, (th - remain) / th);
+      thanksEl.style.transformOrigin = '50% 100%';
+      thanksEl.style.transform = 'translateX(-50%) scale(' + sc.toFixed(3) + ')';
+    }
+  }
+  function scheduleThanksFix() {
+    if (thanksFixRaf) return;
+    thanksFixRaf = window.requestAnimationFrame(fixThanksOverlap);
+  }
+
   function showThanks() {
     if (!thanksEl) return;
     buildThanksText();
@@ -886,6 +918,7 @@
     void thanksEl.offsetWidth;
     thanksEl.classList.add('is-on');
     showFound();
+    scheduleThanksFix();
   }
 
   /* 「你是第XX个发现这个小惊喜的人」——像素小字 + 全局计数器（同点赞用的 abacus 服务） */
@@ -928,6 +961,7 @@
     var sc = Math.max(1, Math.min(3, Math.floor(maxW / w)));
     foundCv.style.width = (w * sc) + 'px';
     foundCv.style.height = (FOUND_H * sc) + 'px';
+    scheduleThanksFix();
   }
 
   function ensureFoundRank(cb) {
@@ -1046,7 +1080,7 @@
       }
     });
   }
-  window.addEventListener('resize', sizeThanksText);
+  window.addEventListener('resize', function () { sizeThanksText(); scheduleThanksFix(); });
 
   function stopTodayEffects() {
     stopTyping();

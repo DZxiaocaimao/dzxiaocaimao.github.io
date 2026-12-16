@@ -6757,6 +6757,7 @@ html.has-refract body.glass .life-more-btn {
 .bd-today-inner {
   position: relative;
   z-index: 3;
+  transition: transform .3s var(--ease);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -6870,6 +6871,13 @@ html.has-refract body.glass .life-more-btn {
   .bd-today-banner { width: min(78vw, 580px); margin-bottom: 14px; }
   .bd-cake { width: clamp(78px, 14vw, 106px); margin-top: 14px; }
   .bd-today-enter { margin-top: 20px; }
+}
+/* 更矮的横屏（手机横过来）：再收紧一档，给底部像素字留空间 */
+@media (max-height: 520px) {
+  .bd-today { padding: 10px 14px; }
+  .bd-today-banner { width: min(70vw, 560px); margin-bottom: 10px; }
+  .bd-cake { width: clamp(56px, 12vw, 84px); margin: 10px 0 2px; }
+  .bd-today-enter { margin-top: 14px; padding: 10px 18px; font-size: 12.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bd-today-photo { transition: none; transform: none; }
