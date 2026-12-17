@@ -19,6 +19,7 @@
   var header = document.getElementById('siteHeader');
   var toTopEl = document.getElementById('toTop');
   var ticking = false;
+  var headerScrolled = false;   // 回差：下滑 > 20px 才切到磨砂态，回到 < 8px 才收回，避免在阈值附近来回闪
 
   function onScroll() {
     var doc = document.documentElement;
@@ -26,7 +27,12 @@
     var ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
 
     if (progressBar) progressBar.style.width = (ratio * 100).toFixed(2) + '%';
-    if (header) header.classList.toggle('is-scrolled', window.scrollY > 12);
+    if (header) {
+      var y = window.scrollY;
+      if (!headerScrolled && y > 20) headerScrolled = true;
+      else if (headerScrolled && y < 8) headerScrolled = false;
+      header.classList.toggle('is-scrolled', headerScrolled);
+    }
     if (toTopEl) toTopEl.classList.toggle('show', window.scrollY > 700);
 
     ticking = false;
