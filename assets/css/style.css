@@ -679,37 +679,6 @@ body { counter-reset: sec; }
   50% { transform: translateY(-9px); }
 }
 
-/* 关键词跑马灯 */
-.marquee {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: rgba(255, 255, 255, .6);
-  overflow: hidden;
-  padding: 15px 0;
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-.marquee-track {
-  display: flex;
-  align-items: center;
-  gap: 26px;
-  width: max-content;
-  animation: scroll-x 34s linear infinite;
-}
-.marquee-track span {
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  letter-spacing: .22em;
-  text-transform: uppercase;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.marquee-track span:nth-child(even) { color: var(--brand); opacity: .6; }
-@keyframes scroll-x {
-  to { transform: translateX(-50%); }
-}
-.marquee:hover .marquee-track { animation-play-state: paused; }
-
 /* ---------- ABOUT ---------- */
 .about-grid {
   display: grid;
@@ -2374,7 +2343,6 @@ body.dialog-open { overflow: hidden; }
 
   /* 位移/循环动画关掉，但保留淡入淡出与短过渡，别让整站毫无反馈 */
   .hero h1 .ch,
-  .marquee-track,
   .float-tag,
   .bd-dot,
   .bd-stars span,
@@ -2542,8 +2510,7 @@ body.glass::before {
 }
 
 body.glass .hero,
-body.glass .section-tint,
-body.glass .marquee {
+body.glass .section-tint {
   background: transparent;
   border-color: rgba(255, 255, 255, .35);
 }
