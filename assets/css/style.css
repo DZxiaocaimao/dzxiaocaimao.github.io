@@ -6777,7 +6777,7 @@ html.has-refract body.glass .life-more-btn {
 .bd-today-banner {
   width: min(94vw, 1080px);
   line-height: 0;
-  margin: 0 0 30px;
+  margin: 0 0 34px;
 }
 .bd-today-banner svg {
   display: block;
@@ -6828,25 +6828,8 @@ html.has-refract body.glass .life-more-btn {
   50%, 100% { opacity: 0; }
 }
 
-.bd-cake {
-  width: clamp(104px, 20vw, 150px);
-  margin: 26px 0 4px;
-  filter: drop-shadow(0 10px 20px rgba(20, 60, 45, .18));
-  animation: bd-cake-float 4.2s ease-in-out infinite;
-}
-.bd-cake svg { display: block; width: 100%; height: auto; }
-.bd-cake .bd-flame { animation: bd-flame .9s steps(2, end) infinite; }
-@keyframes bd-flame {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .35; }
-}
-@keyframes bd-cake-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
-}
-
 .bd-today-enter {
-  margin-top: 32px;
+  margin-top: 46px;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -6872,39 +6855,40 @@ html.has-refract body.glass .life-more-btn {
 
 @media (max-width: 640px) {
   .bd-today { padding: 22px 14px; }
-  .bd-today-banner { margin-bottom: 22px; }
-  .bd-today-enter { font-size: 13px; padding: 12px 20px; }
+  .bd-today-banner { margin-bottom: 24px; }
+  .bd-today-enter { margin-top: 34px; font-size: 13px; padding: 12px 20px; }
 }
 @media (max-height: 680px) {
-  .bd-today-banner { width: min(78vw, 580px); margin-bottom: 14px; }
-  .bd-cake { width: clamp(78px, 14vw, 106px); margin-top: 14px; }
-  .bd-today-enter { margin-top: 20px; }
+  .bd-today-banner { width: min(78vw, 580px); margin-bottom: 16px; }
+  .bd-today-enter { margin-top: 24px; }
 }
 /* 更矮的横屏（手机横过来）：再收紧一档，给底部像素字留空间 */
 @media (max-height: 520px) {
   .bd-today { padding: 10px 14px; }
   .bd-today-banner { width: min(70vw, 560px); margin-bottom: 10px; }
-  .bd-cake { width: clamp(56px, 12vw, 84px); margin: 10px 0 2px; }
   .bd-today-enter { margin-top: 14px; padding: 10px 18px; font-size: 12.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bd-today-photo { transition: none; transform: none; }
   .bd-today-banner rect,
   .bd-today-caret,
-  .bd-cake,
-  .bd-cake .bd-flame,
   .bd-today-enter i { animation: none; }
   .bd-today-banner rect { opacity: 1; }
 }
 
 /* ---------- 长按蛋糕：像素文字 + 庆祝 emoji ---------- */
-.bd-cake {
+/* 标题同时是「惊喜」触发点：单击 / 长按 / 键盘 Enter */
+.bd-today-title {
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
-.bd-cake:focus-visible { outline: 2px solid #2E8B6B; outline-offset: 6px; border-radius: 4px; }
+.bd-today-title:focus-visible {
+  outline: 2px solid var(--bd-accent, #2E8B6B);
+  outline-offset: 8px;
+  border-radius: 8px;
+}
 
 .bd-emoji-layer {
   position: absolute;

@@ -36,7 +36,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261285a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261286a">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -116,8 +116,7 @@
     <canvas class="bd-today-confetti" id="bdConfetti" aria-hidden="true"></canvas>
     <div class="bd-today-inner">
       <div class="bd-today-banner" id="bdTodayBanner" role="img" aria-label="HAPPY BIRTHDAY"></div>
-      <h2 class="bd-today-title" id="bdTodayTitle" aria-label="我18岁啦"><canvas id="bdTodayPix" class="bd-today-pix" aria-hidden="true"></canvas><span class="bd-today-caret" aria-hidden="true"></span></h2>
-      <div class="bd-cake" id="bdCake" role="button" tabindex="0" aria-label="像素生日蛋糕，长按有惊喜"></div>
+      <h2 class="bd-today-title" id="bdTodayTitle" role="button" tabindex="0" aria-label="我18岁啦" title="点一下或长按有惊喜"><canvas id="bdTodayPix" class="bd-today-pix" aria-hidden="true"></canvas><span class="bd-today-caret" aria-hidden="true"></span></h2>
       <button class="bd-today-enter" id="bdTodayEnter" type="button">
         <span>向下滑动，进入主页</span>
         <i aria-hidden="true">↓</i>
@@ -301,7 +300,6 @@
   var typedEl = document.getElementById('bdTodayPix');
   var todayInner = document.querySelector('.bd-today-inner');
   var bannerEl = document.getElementById('bdTodayBanner');
-  var cakeEl = document.getElementById('bdCake');
   var confettiCv = document.getElementById('bdConfetti');
   var todayBtn = document.getElementById('bdTodayEnter');
   var isToday = false;
@@ -314,7 +312,7 @@
     var t = '我' + age + '岁啦';
     if (t === TYPE_TEXT) return;
     TYPE_TEXT = t;
-    if (todayTitleEl) todayTitleEl.setAttribute('aria-label', t);
+    if (todayTitleEl) todayTitleEl.setAttribute('aria-label', t + '，点击或长按有惊喜');
     if (isToday) startTyping();
   }
 
@@ -516,59 +514,6 @@
       startScan();
       themeTimer = window.setTimeout(next, SCAN_DUR + 2300);
     }, 1600);
-  }
-
-  /* 复古像素蛋糕：深色描边 + PICO-8 风格配色（巧克力蛋糕 / 粉色糖霜 / 奶油蜡烛） */
-  var CAKE = [
-    '........a........',
-    '.......aaa.......',
-    '.......obo.......',
-    '.......obo.......',
-    '..occccccccccco..',
-    '..odddddddddddo..',
-    '..odfddfddfddfo..',
-    '..odddddddddddo..',
-    '..ossssssssssso..',
-    '.oeeeeeeeeeeeeeo.',
-    '.oqqqqqqqqqqqqqo.'
-  ];
-  var CAKE_COLOR = {
-    a: '#FFEC27',   // 烛火 · 亮黄
-    b: '#FFF1E8',   // 蜡烛 · 米白
-    c: '#FF77A8',   // 糖霜 · 粉
-    d: '#AB5236',   // 巧克力蛋糕体
-    f: '#FF004D',   // 红彩针
-    o: '#1D2B53',   // 深蓝描边
-    s: '#7A4430',   // 蛋糕体底部阴影
-    e: '#C2C3C7',   // 盘子 · 浅灰
-    q: '#5F574F'    // 盘子底部阴影 · 深灰
-  };
-
-  function buildCake() {
-    if (!cakeEl || cakeEl.firstChild) return;
-    var svgNS = 'http://www.w3.org/2000/svg';
-    var CELL = 10, GAP = 1, PITCH = CELL + GAP;
-    var cols = CAKE[0].length, rows = CAKE.length;
-    var svg = document.createElementNS(svgNS, 'svg');
-    svg.setAttribute('viewBox', '0 0 ' + (cols * PITCH - GAP) + ' ' + (rows * PITCH - GAP));
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('focusable', 'false');
-    for (var r = 0; r < rows; r++) {
-      for (var c = 0; c < cols; c++) {
-        var k = CAKE[r].charAt(c);
-        if (!CAKE_COLOR[k]) continue;
-        var rect = document.createElementNS(svgNS, 'rect');
-        rect.setAttribute('x', c * PITCH);
-        rect.setAttribute('y', r * PITCH);
-        rect.setAttribute('width', CELL);
-        rect.setAttribute('height', CELL);
-        rect.setAttribute('rx', '1');
-        rect.setAttribute('fill', CAKE_COLOR[k]);
-        if (k === 'a') rect.setAttribute('class', 'bd-flame');
-        svg.appendChild(rect);
-      }
-    }
-    cakeEl.appendChild(svg);
   }
 
   /* 标题（「我XX岁啦」）逐字打出来，并且是像素字：
@@ -816,7 +761,6 @@
     gate.setAttribute('aria-labelledby', on ? 'bdTodayTitle' : 'bdTitle');
     if (on) {
       buildBanner();
-      buildCake();
       startTyping();
       startConfetti();
       startFlicker();
@@ -832,7 +776,7 @@
     }
   }
 
-  /* ---------- 长按蛋糕：像素文字 + 庆祝 emoji ---------- */
+  /* ---------- 标题：点击 / 长按 → 像素文字 + 庆祝 emoji ---------- */
   var emojiLayer = document.getElementById('bdEmojiLayer');
   var thanksEl = document.getElementById('bdThanks');
   var thanksCv = document.getElementById('bdThanksCanvas');
@@ -1051,28 +995,28 @@
     if (pressTimer) { window.clearTimeout(pressTimer); pressTimer = 0; }
   }
 
-  var suppressCakeClick = false;
-  if (cakeEl) {
-    cakeEl.addEventListener('pointerdown', function (e) {
+  var suppressTitleClick = false;
+  if (todayTitleEl) {
+    todayTitleEl.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button > 0) return;
-      suppressCakeClick = false;
+      suppressTitleClick = false;
       cancelPress();
       pressTimer = window.setTimeout(function () {
         pressTimer = 0;
-        suppressCakeClick = true;
+        suppressTitleClick = true;
         celebrate();
       }, 600);
     });
-    cakeEl.addEventListener('pointerup', cancelPress);
-    cakeEl.addEventListener('pointercancel', cancelPress);
-    cakeEl.addEventListener('pointerleave', cancelPress);
-    cakeEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    cakeEl.addEventListener('click', function () {
-      if (suppressCakeClick) { suppressCakeClick = false; return; }
+    todayTitleEl.addEventListener('pointerup', cancelPress);
+    todayTitleEl.addEventListener('pointercancel', cancelPress);
+    todayTitleEl.addEventListener('pointerleave', cancelPress);
+    todayTitleEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    todayTitleEl.addEventListener('click', function () {
+      if (suppressTitleClick) { suppressTitleClick = false; return; }
       if (!isToday) return;
       showThanks();
     });
-    cakeEl.addEventListener('keydown', function (e) {
+    todayTitleEl.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
         e.preventDefault();
         e.stopPropagation();     // 别让全局 Enter/Space 把开场页收掉
