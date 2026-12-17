@@ -247,43 +247,146 @@
     });
   }
 
-  /* ---------- 标签说明弹窗 ---------- */
+  /* ---------- 标签说明弹窗（从被点的小标签位置放大出来，关闭时缩回原处） ---------- */
   var dialog = document.getElementById('tagDialog');
   var dlgContent = document.getElementById('dlgContent');
+  var dlgCard = dialog ? dialog.querySelector('.dialog-card') : null;
+  var dlgBackdrop = dialog ? dialog.querySelector('.dialog-backdrop') : null;
   var lastTagTrigger = null;
   var dialogTimer = null;
+  var DIALOG_DUR = 300;
+  var DIALOG_EASE_OUT = 'cubic-bezier(.16, .84, .28, 1)';   // 打开：先快后慢（0.3s）
+  var DIALOG_EASE_IN = 'cubic-bezier(.5, 0, .75, .2)';      // 关闭：先慢后快（0.3s）
+
+  function resetDialogStyles() {
+    if (!dlgCard) return;
+    dlgCard.style.transition = '';
+    dlgCard.style.transform = '';
+    dlgCard.style.transformOrigin = '';
+    dlgCard.style.opacity = '';
+    dlgCard.style.willChange = '';
+    if (dlgBackdrop) {
+      dlgBackdrop.style.transition = '';
+      dlgBackdrop.style.opacity = '';
+    }
+  }
+
+  /* 算出让弹窗"从触发按钮那儿长出来"的初始变换（与求学卡片、生活照的 FLIP 同一套算法） */
+  function tagFlipFrom(triggerRect, cardRect) {
+    var scale = Math.max(0.05, Math.min(1, triggerRect.width / Math.max(1, cardRect.width)));
+    var dx = (triggerRect.left + triggerRect.width / 2) - (cardRect.left + cardRect.width / 2);
+    var dy = (triggerRect.top + triggerRect.height / 2) - (cardRect.top + cardRect.height / 2);
+    return {
+      transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + scale.toFixed(3) + ')',
+      scale: scale
+    };
+  }
 
   function openTagDialog(id, trigger) {
     if (!dialog || !dlgContent) return;
     var tpl = document.getElementById('tag-' + id);
     if (!tpl) return;
 
+    window.clearTimeout(dialogTimer);
     dlgContent.innerHTML = '';
     dlgContent.appendChild(tpl.content.cloneNode(true));
     var title = dlgContent.querySelector('h3');
     if (title) title.id = 'dlgTitle';
 
     lastTagTrigger = trigger || null;
-    window.clearTimeout(dialogTimer);
+    resetDialogStyles();
     dialog.hidden = false;
     document.body.classList.add('dialog-open');
-    requestAnimationFrame(function () {
+
+    var triggerRect = trigger ? trigger.getBoundingClientRect() : null;
+
+    if (!reduceMotion && triggerRect && dlgCard && triggerRect.width > 0) {
+      // 终态先以「无过渡」挂上，量出卡片最终位置和大小
       dialog.classList.add('is-open');
-    });
+      dlgCard.style.transition = 'none';
+      dlgCard.style.transform = 'none';
+      dlgCard.style.opacity = '1';
+      if (dlgBackdrop) { dlgBackdrop.style.transition = 'none'; dlgBackdrop.style.opacity = '0'; }
+      var cardRect = dlgCard.getBoundingClientRect();
+      var f = tagFlipFrom(triggerRect, cardRect);
+
+      // 瞬移到按钮的位置和大小
+      dlgCard.style.transformOrigin = 'center center';
+      dlgCard.style.willChange = 'transform';
+      dlgCard.style.transform = f.transform;
+      dlgCard.style.opacity = '0';
+      void dlgCard.offsetWidth;      // 强制回流，让起始态生效
+
+      // 下一帧开始过渡：0.3s 先快后慢
+      requestAnimationFrame(function () {
+        dlgCard.style.transition =
+          'transform ' + DIALOG_DUR + 'ms ' + DIALOG_EASE_OUT + ', opacity ' + DIALOG_DUR + 'ms ease';
+        dlgCard.style.transform = 'none';
+        dlgCard.style.opacity = '1';
+        if (dlgBackdrop) {
+          dlgBackdrop.style.transition = 'opacity ' + DIALOG_DUR + 'ms ease';
+          dlgBackdrop.style.opacity = '1';
+        }
+        window.setTimeout(function () { dlgCard.style.willChange = ''; }, DIALOG_DUR + 60);
+      });
+    } else {
+      requestAnimationFrame(function () { dialog.classList.add('is-open'); });
+    }
+
     var closeBtn = dialog.querySelector('.dialog-close');
     if (closeBtn) closeBtn.focus();
   }
 
   function closeTagDialog() {
     if (!dialog || dialog.hidden) return;
+    window.clearTimeout(dialogTimer);
+
+    var trigger = lastTagTrigger;
+    var triggerRect = trigger ? trigger.getBoundingClientRect() : null;
+
+    if (reduceMotion || !dlgCard || !triggerRect || triggerRect.width === 0) {
+      dialog.classList.remove('is-open');
+      document.body.classList.remove('dialog-open');
+      dialogTimer = window.setTimeout(function () {
+        dialog.hidden = true;
+        if (dlgContent) dlgContent.innerHTML = '';
+        resetDialogStyles();
+      }, 260);
+      if (trigger) trigger.focus();
+      lastTagTrigger = null;
+      return;
+    }
+
+    // 反向：从弹窗当前位置缩回按钮此刻的位置（按钮还在绕着头像转，所以关闭时重新量）
+    var cardRect = dlgCard.getBoundingClientRect();
+    var f = tagFlipFrom(triggerRect, cardRect);
+
     dialog.classList.remove('is-open');
     document.body.classList.remove('dialog-open');
-    window.clearTimeout(dialogTimer);
+
+    dlgCard.style.transition = 'none';
+    dlgCard.style.transform = 'none';
+    dlgCard.style.opacity = '1';
+    void dlgCard.offsetWidth;
+
+    dlgCard.style.transformOrigin = 'center center';
+    dlgCard.style.willChange = 'transform';
+    dlgCard.style.transition =
+      'transform ' + DIALOG_DUR + 'ms ' + DIALOG_EASE_IN + ', opacity ' + DIALOG_DUR + 'ms ease';
+    dlgCard.style.transform = f.transform;
+    dlgCard.style.opacity = '0';
+    if (dlgBackdrop) {
+      dlgBackdrop.style.transition = 'opacity ' + DIALOG_DUR + 'ms ease';
+      dlgBackdrop.style.opacity = '0';
+    }
+
     dialogTimer = window.setTimeout(function () {
       dialog.hidden = true;
       if (dlgContent) dlgContent.innerHTML = '';
-    }, 260);
-    if (lastTagTrigger) lastTagTrigger.focus();
+      resetDialogStyles();
+    }, DIALOG_DUR + 20);
+
+    if (trigger) trigger.focus();
     lastTagTrigger = null;
   }
 
