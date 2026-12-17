@@ -36,7 +36,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261284a">
+<link rel="stylesheet" href="assets/css/style.css?v=20261285a">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -2394,7 +2394,7 @@
     <span class="world-mat-dot" aria-hidden="true"></span>
     <span class="world-mat-text">材质 · 真实地球</span>
   </button>
-  <button type="button" class="world-gesture-btn" id="worldGestureBtn" aria-pressed="false" aria-label="开启手势控制">
+  <button type="button" class="world-gesture-btn" id="worldGestureBtn" aria-pressed="false" aria-label="开启手势与头部控制（点头放大 / 摇头返回）">
     <span class="world-gesture-dot" aria-hidden="true"></span>
     <span class="world-gesture-text">手势 关</span>
   </button>
@@ -2406,6 +2406,19 @@
       <canvas class="gesture-canvas" id="gestureCanvas" aria-hidden="true"></canvas>
     </div>
     <span class="gesture-label" id="gestureLabel">正在启动…</span>
+  </div>
+
+  <!-- 玻璃地球照片：点击放大（从原位置放大到中间，关闭时缩回原处）；点头放大、摇头返回 -->
+  <div class="world-photo" id="worldPhoto" hidden>
+    <div class="world-photo-backdrop" id="worldPhotoBackdrop"></div>
+    <figure class="world-photo-stage" id="worldPhotoStage" role="dialog" aria-modal="true" aria-label="照片大图">
+      <button type="button" class="world-photo-close" id="worldPhotoClose" aria-label="关闭">✕</button>
+      <img class="world-photo-img" id="worldPhotoImg" alt="" draggable="false">
+      <figcaption class="world-photo-cap">
+        <span id="worldPhotoIdx"></span>
+        <span class="world-photo-hint">点击空白 / 摇头 返回</span>
+      </figcaption>
+    </figure>
   </div>
 </div>
 
@@ -2459,7 +2472,7 @@
     'assets/img/photos/thumbs/life-sea-play.jpg',
   ];
 </script>
-<script src="assets/js/main.js?v=20261271a"></script>
+<script src="assets/js/main.js?v=20261272c"></script>
 <script src="assets/js/glass-refract.js?v=20261261a" defer></script>
 
 

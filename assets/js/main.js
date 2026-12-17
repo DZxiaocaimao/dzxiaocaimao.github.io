@@ -2437,9 +2437,15 @@
     // 手势正在操作时，暂时停掉自动自转，避免和手势打架
     var gestureHoldUntil = 0;
 
-    // 手势给的俯仰角速度（rad/s）
-    var gestureTiltSpeed = 0;
+    // 手势产生的目标速度：TTL 内没有新的手势指令就归零，再由指数平滑逐渐刹停
+    var gestureTiltTarget = 0;    // 俯仰角速度目标（rad/s）
     var gestureTiltUntil = 0;
+    var gestureSpinTarget = 0;    // 左右角速度目标（rad/s）
+    var gestureSpinUntil = 0;
+    var gestureZoomRate = 0;      // 缩放的对数速率（每秒）
+    var gestureZoomUntil = 0;
+    var tiltVel = 0;              // 平滑后的实际角速度
+    var spinVel = 0;
 
     /* ---------- 材质：浮点 / 玻璃 / 地球仪 / 线框 ---------- */
     var MATERIALS = ['dots', 'glass', 'earth', 'wire'];
@@ -2454,6 +2460,10 @@
     var glassPhotos = [];
     var glassPhotosLoading = false;
     var glassPhotosLoaded = false;
+    var glassHits = [];          // 当前帧玻璃球上照片的屏幕位置，点击命中用
+    var photoOpen = false;
+    var photoOpenFrom = '';
+    var photoCloseTimer = 0;
 
     function ensureGlassPhotos() {
       if (glassPhotosLoading || glassPhotosLoaded) return;
@@ -2671,6 +2681,7 @@
     }
 
     function drawGlassPhotos(w, h, R) {
+      glassHits = [];
       var total = glassPhotos.length;
       if (!total) return;
 
@@ -2711,13 +2722,174 @@
         var alpha = (0.34 + depth * 0.66) * it.edge;
         var draw = (GLASS_CARD_S + GLASS_CARD_P * 2) * (size / GLASS_CARD_S);
 
+        var rot = (it.i % 5 - 2) * 0.05;
+        glassHits.push({ i: it.i, x: pr2.x, y: pr2.y, half: size * 0.54, rot: rot, z: pr2.z });
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.translate(pr2.x, pr2.y);
-        ctx.rotate((it.i % 5 - 2) * 0.05);
+        ctx.rotate(rot);
         ctx.drawImage(sprite, -draw / 2, -draw / 2, draw, draw);
         ctx.restore();
       }
+    }
+
+    /* ---------- 玻璃照片：点击放大（从哪来，回哪去） ---------- */
+    var photoModal = document.getElementById('worldPhoto');
+    var photoStage = document.getElementById('worldPhotoStage');
+    var photoImg = document.getElementById('worldPhotoImg');
+    var photoBackdrop = document.getElementById('worldPhotoBackdrop');
+    var photoIdxEl = document.getElementById('worldPhotoIdx');
+    var photoCloseBtn = document.getElementById('worldPhotoClose');
+    var PHOTO_DUR = 300;
+    var PHOTO_EASE_OUT = 'cubic-bezier(.16, .84, .28, 1)';
+    var PHOTO_EASE_IN = 'cubic-bezier(.5, 0, .75, .2)';
+
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+    function hitPhotoAt(x, y) {
+      if (material !== 'glass') return null;
+      for (var k = glassHits.length - 1; k >= 0; k--) {
+        var h = glassHits[k];
+        var dx = x - h.x, dy = y - h.y;
+        var cs = Math.cos(-h.rot), sn = Math.sin(-h.rot);
+        var rx = dx * cs - dy * sn;
+        var ry = dx * sn + dy * cs;
+        if (Math.abs(rx) <= h.half && Math.abs(ry) <= h.half) return h;
+      }
+      return null;
+    }
+
+    function openPhoto(hit) {
+      if (!hit || photoOpen || !photoModal || !photoStage) return;
+      var img = glassPhotos[hit.i];
+      if (!img) return;
+      var src = img.currentSrc || img.src || '';
+      if (!src) return;
+      var fullSrc = src.replace('/thumbs/', '/');
+      photoImg.onerror = function () { photoImg.onerror = null; photoImg.src = src; };
+      photoImg.src = fullSrc;
+      photoImg.alt = '';
+      if (photoIdxEl) photoIdxEl.textContent = pad2(hit.i + 1) + ' / ' + pad2(glassPhotos.length);
+
+      var size = Math.max(160, Math.min(window.innerWidth * 0.86, window.innerHeight * 0.74, 620));
+      var left = (window.innerWidth - size) / 2;
+      var top = (window.innerHeight - size) / 2;
+      photoStage.style.width = size + 'px';
+      photoStage.style.height = size + 'px';
+      photoStage.style.left = left + 'px';
+      photoStage.style.top = top + 'px';
+
+      var dx = hit.x - (left + size / 2);
+      var dy = hit.y - (top + size / 2);
+      var scale = Math.max(0.07, (hit.half * 2) / size);
+      photoOpenFrom = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + scale.toFixed(3) + ') rotate(' + hit.rot.toFixed(3) + 'rad)';
+
+      photoOpen = true;
+      photoModal.hidden = false;
+      if (photoCloseTimer) { window.clearTimeout(photoCloseTimer); photoCloseTimer = 0; }
+
+      if (reduce) {
+        photoStage.style.transition = 'none';
+        photoStage.style.transform = 'none';
+        photoStage.style.opacity = '1';
+        if (photoBackdrop) { photoBackdrop.style.transition = 'none'; photoBackdrop.style.opacity = '1'; }
+        return;
+      }
+
+      photoStage.style.transition = 'none';
+      photoStage.style.transform = photoOpenFrom;
+      photoStage.style.opacity = '0';
+      if (photoBackdrop) { photoBackdrop.style.transition = 'none'; photoBackdrop.style.opacity = '0'; }
+      void photoStage.offsetWidth;
+
+      window.requestAnimationFrame(function () {
+        photoStage.style.transition =
+          'transform ' + PHOTO_DUR + 'ms ' + PHOTO_EASE_OUT + ', opacity ' + PHOTO_DUR + 'ms ease';
+        photoStage.style.transform = 'none';
+        photoStage.style.opacity = '1';
+        if (photoBackdrop) {
+          photoBackdrop.style.transition = 'opacity ' + PHOTO_DUR + 'ms ease';
+          photoBackdrop.style.opacity = '1';
+        }
+      });
+    }
+
+    function resetPhotoStyles() {
+      if (!photoStage) return;
+      photoStage.style.transition = '';
+      photoStage.style.transform = '';
+      photoStage.style.opacity = '';
+      photoStage.style.width = '';
+      photoStage.style.height = '';
+      photoStage.style.left = '';
+      photoStage.style.top = '';
+      if (photoBackdrop) { photoBackdrop.style.transition = ''; photoBackdrop.style.opacity = ''; }
+    }
+
+    function closePhoto(immediate) {
+      if (!photoOpen || !photoModal) return;
+      photoOpen = false;
+      if (photoCloseTimer) { window.clearTimeout(photoCloseTimer); photoCloseTimer = 0; }
+
+      function finish() {
+        photoModal.hidden = true;
+        resetPhotoStyles();
+        photoOpenFrom = '';
+      }
+
+      if (immediate || reduce || !photoOpenFrom) { finish(); return; }
+
+      var done = false;
+      function onEnd(ev) {
+        if (ev && ev.target !== photoStage) return;
+        if (done) return;
+        done = true;
+        photoStage.removeEventListener('transitionend', onEnd);
+        finish();
+      }
+      photoStage.style.transition =
+        'transform ' + PHOTO_DUR + 'ms ' + PHOTO_EASE_IN + ', opacity ' + PHOTO_DUR + 'ms ease';
+      photoStage.style.transform = photoOpenFrom;
+      photoStage.style.opacity = '0';
+      if (photoBackdrop) {
+        photoBackdrop.style.transition = 'opacity ' + PHOTO_DUR + 'ms ease';
+        photoBackdrop.style.opacity = '0';
+      }
+      photoStage.addEventListener('transitionend', onEnd);
+      photoCloseTimer = window.setTimeout(function () {
+        photoStage.removeEventListener('transitionend', onEnd);
+        finish();
+      }, PHOTO_DUR + 90);
+    }
+
+    /* 弹窗里的交互不要冒泡到 world 遮罩（否则会被当成点击空白关掉整个 world） */
+    if (photoModal) {
+      photoModal.addEventListener('click', function (e) { e.stopPropagation(); });
+      photoModal.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+      photoModal.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+      photoModal.addEventListener('touchmove', function (e) { e.stopPropagation(); }, { passive: true });
+      photoModal.addEventListener('touchend', function (e) { e.stopPropagation(); }, { passive: true });
+      photoModal.addEventListener('wheel', function (e) { e.stopPropagation(); }, { passive: true });
+      if (photoBackdrop) {
+        photoBackdrop.addEventListener('click', function (e) { e.stopPropagation(); closePhoto(); });
+      }
+      if (photoStage) {
+        photoStage.addEventListener('click', function (e) { e.stopPropagation(); closePhoto(); });
+      }
+      if (photoCloseBtn) {
+        photoCloseBtn.addEventListener('click', function (e) { e.stopPropagation(); closePhoto(); });
+      }
+    }
+
+    function openFrontPhoto() {
+      if (!open || photoOpen || material !== 'glass' || !glassHits.length) return false;
+      var best = null;
+      for (var i = 0; i < glassHits.length; i++) {
+        if (!best || glassHits[i].z < best.z) best = glassHits[i];
+      }
+      if (!best) return false;
+      openPhoto(best);
+      return true;
     }
 
     function drawGlass(w, h, R) {
@@ -3244,9 +3416,10 @@
       lastFrameAt = nowFrame;
 
       ctx.clearRect(0, 0, w, h);
+      if (material !== 'glass') glassHits.length = 0;
       drawStars(w, h);
 
-      zoom += (zoomTarget - zoom) * 0.14;
+      zoom += (zoomTarget - zoom) * (1 - Math.exp(-dt * 8.6));   // 与帧率无关的平滑缩放
       // 手机上球体放大一点，别太小
       var R = Math.min(w, h) * (w < 640 ? 0.38 : 0.31) * zoom;
 
@@ -3261,16 +3434,40 @@
       else if (material === 'wire') drawWire(w, h, R);
       else drawDots(w, h, R);
 
-      /* 手势给的俯仰角速度：每帧积分，动作才是连续的而不是一格一格跳 */
-      if (gestureTiltSpeed !== 0) {
-        rotX = Math.max(-1.3, Math.min(1.3, rotX + gestureTiltSpeed * dt));
-        if (Date.now() > gestureTiltUntil) {
-          gestureTiltSpeed *= 0.86;
-          if (Math.abs(gestureTiltSpeed) < 0.004) gestureTiltSpeed = 0;
+      /* ---- 手势速度：目标在 TTL 内有效，过期归零；实际速度用指数平滑追赶（先加速后滑停） ---- */
+      var nowMs = Date.now();
+      if (photoOpen) {
+        gestureTiltTarget = 0;
+        gestureSpinTarget = 0;
+        gestureZoomRate = 0;
+      }
+      if (nowMs > gestureTiltUntil) gestureTiltTarget = 0;
+      if (nowMs > gestureSpinUntil) gestureSpinTarget = 0;
+      if (nowMs > gestureZoomUntil) gestureZoomRate = 0;
+
+      var ease = 1 - Math.exp(-dt * 10);            // 约 100ms 追上目标的 63%
+      tiltVel += (gestureTiltTarget - tiltVel) * ease;
+      spinVel += (gestureSpinTarget - spinVel) * ease;
+      if (Math.abs(tiltVel) < 0.002) tiltVel = 0;
+      if (Math.abs(spinVel) < 0.002) spinVel = 0;
+
+      if (!photoOpen) {
+        if (tiltVel !== 0) {
+          rotX = Math.max(-1.3, Math.min(1.3, rotX + tiltVel * dt));
+          gestureHoldUntil = Math.max(gestureHoldUntil, nowMs + 260);
+        }
+        if (spinVel !== 0) {
+          rotY += spinVel * dt;
+          gestureHoldUntil = Math.max(gestureHoldUntil, nowMs + 260);
+        }
+        if (gestureZoomRate !== 0) {
+          zoomTarget = Math.min(2.6, Math.max(0.55, zoomTarget * Math.exp(gestureZoomRate * dt)));
+          gestureHoldUntil = Math.max(gestureHoldUntil, nowMs + 260);
         }
       }
 
-      if (!reduce && !dragging && Date.now() > gestureHoldUntil) rotY += 0.0042;
+      // 自动自转也按时间积分（60fps 下约 0.0042/帧，即 0.25 rad/s）
+      if (!reduce && !dragging && !photoOpen && nowMs > gestureHoldUntil) rotY += 0.25 * dt;
       raf = window.requestAnimationFrame(frame);
     }
 
@@ -3301,6 +3498,8 @@
       setMaterial(material);
       zoom = 1;
       zoomTarget = 1;
+      gestureTiltTarget = 0; gestureSpinTarget = 0; gestureZoomRate = 0;
+      tiltVel = 0; spinVel = 0;
       resize();
       buildStars();
       ensureGlassPhotos();
@@ -3317,25 +3516,46 @@
     window.__worldGesture = {
       isOpen: function () { return open; },
       zoom: function (factor) {
-        if (!open) return;
+        if (!open || photoOpen) return;
         zoomTarget = Math.min(2.6, Math.max(0.55, zoomTarget * factor));
+        gestureHoldUntil = Date.now() + 600;
+      },
+      /* 缩放速度：每秒的对数速率（±0.5 以内），渲染循环按 dt 平滑应用 */
+      zoomSpeed: function (v) {
+        if (!open) return;
+        gestureZoomRate = Math.max(-0.5, Math.min(0.5, +v || 0));
+        gestureZoomUntil = Date.now() + 240;
+        if (gestureZoomRate) gestureHoldUntil = Date.now() + 600;
       },
       spin: function (delta) {
-        if (!open) return;
+        if (!open || photoOpen) return;
         rotY += delta;
-        gestureHoldUntil = Date.now() + 700;
+        gestureHoldUntil = Date.now() + 600;
+      },
+      /* 左右转动角速度（rad/s），由渲染循环平滑积分 */
+      spinSpeed: function (v) {
+        if (!open) return;
+        gestureSpinTarget = Math.max(-4, Math.min(4, +v || 0));
+        gestureSpinUntil = Date.now() + 260;
+        if (gestureSpinTarget) gestureHoldUntil = Date.now() + 600;
       },
       /* 上下滚动：给一个角速度，由渲染循环平滑积分 */
       tilt: function (delta) {
-        if (!open) return;
+        if (!open || photoOpen) return;
         rotX = Math.max(-1.3, Math.min(1.3, rotX + delta));
-        gestureHoldUntil = Date.now() + 700;
+        gestureHoldUntil = Date.now() + 600;
       },
       tiltSpeed: function (v) {
         if (!open) return;
-        gestureTiltSpeed = Math.max(-3.2, Math.min(3.2, v || 0));
-        gestureTiltUntil = Date.now() + 220;
-        if (gestureTiltSpeed) gestureHoldUntil = Date.now() + 700;
+        gestureTiltTarget = Math.max(-2.5, Math.min(2.5, +v || 0));
+        gestureTiltUntil = Date.now() + 260;
+        if (gestureTiltTarget) gestureHoldUntil = Date.now() + 600;
+      },
+      /* 手离开画面 / 换手势时立即收手：目标归零，实际速度平滑刹停 */
+      stopMotion: function () {
+        gestureTiltTarget = 0;
+        gestureSpinTarget = 0;
+        gestureZoomRate = 0;
       },
       setMaterial: function (name) {
         if (!open || !name) return;
@@ -3348,17 +3568,32 @@
         setMaterial(MATERIALS[(i + 1) % MATERIALS.length]);
       },
       currentMaterial: function () { return material; },
+      /* 玻璃照片：点开面前的图 / 关闭 / 返回上一步（摇头用） */
+      photoIsOpen: function () { return photoOpen; },
+      openFrontPhoto: openFrontPhoto,
+      closePhoto: function () { if (!photoOpen) return false; closePhoto(); return true; },
+      back: function () {
+        if (!open) return false;
+        if (photoOpen) { closePhoto(); return true; }
+        closeWorld();
+        return true;
+      },
+      photoRects: function () {
+        return glassHits.map(function (h) { return { i: h.i, x: h.x, y: h.y, half: h.half, rot: h.rot, z: h.z }; });
+      },
       /* 调试 / 测试用：读一下当前状态 */
       state: function () {
         return {
           zoom: zoomTarget, rotY: rotY, rotX: rotX, material: material,
-          tiltSpeed: gestureTiltSpeed, frameCount: frameCount
+          tiltSpeed: gestureTiltTarget, spinSpeed: gestureSpinTarget, zoomRate: gestureZoomRate,
+          tiltVel: tiltVel, spinVel: spinVel, frameCount: frameCount
         };
       }
     };
 
     function closeWorld() {
       if (!open) return;
+      if (photoOpen) closePhoto(true);
       open = false;
       overlay.classList.remove('is-on');
       document.documentElement.classList.remove('world-open');
@@ -3371,10 +3606,19 @@
 
     var suppressClickUntil = 0;
 
-    overlay.addEventListener('click', function () {
+    overlay.addEventListener('click', function (e) {
       if (Date.now() - openedAt < 320) return;
       if (Date.now() < suppressClickUntil) return;
+      if (photoOpen) return;
+      var hit = hitPhotoAt(e.clientX, e.clientY);
+      if (hit) { openPhoto(hit); return; }          // 点在照片上：放大它
       closeWorld();
+    });
+
+    /* 鼠标悬停在照片上变成手型，提示可点 */
+    overlay.addEventListener('mousemove', function (e) {
+      if (!open || photoOpen || dragging) return;
+      overlay.style.cursor = (material === 'glass' && hitPhotoAt(e.clientX, e.clientY)) ? 'pointer' : '';
     });
 
     /* 灯带开关 */
@@ -3526,11 +3770,14 @@
     }
 
     window.addEventListener('keydown', function (e) {
-      if (open && (e.key === 'Escape' || e.key === 'Esc')) closeWorld();
+      if (!open || !(e.key === 'Escape' || e.key === 'Esc')) return;
+      if (photoOpen) { closePhoto(); return; }
+      closeWorld();
     });
 
     window.addEventListener('resize', function () {
       if (open) {
+        if (photoOpen) closePhoto(true);
         resize();
         buildStars();
       }
@@ -3599,6 +3846,7 @@
 
   var CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   var MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+  var FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
 
   /* ---- 像素风环形进度（充电动画感） ---- */
   var loader = document.getElementById('glLoading');
@@ -3666,6 +3914,11 @@
   var circleCooldown = 0;
   var pointDir = '';
   var pointStable = 0;
+  var pointSince = 0;
+  var poseName = '';
+  var poseCount = 0;
+  var poseSince = 0;
+  var twoPrevAt = 0;
   var hadHands = false;
   var detectMs = 0;
   var lastDrawAt = 0;
@@ -3688,7 +3941,9 @@
   }
 
   var LABELS = {
-    none: '把手放进画面',
+    none: '把手放进画面 · 也可点头 / 摇头',
+    nod: '点头 · 放大面前的图片',
+    shake: '摇头 · 返回上一步',
     open: '手掌张开 · 放大',
     fist: '握拳 · 缩小',
     'point-left': '指向左 · 向左转',
@@ -3726,6 +3981,109 @@
     if (t) t.textContent = on ? '手势 开' : '手势 关';
     camBox.hidden = false;
     camBox.classList.toggle('is-on', on);
+  }
+
+  /* ---------- 头部动作识别（点头 / 摇头） ---------- */
+  var faceLandmarker = null;
+  var lastFaceAt = 0;
+  var headState = { hasFace: false, lastSeen: 0, yaw: 0, pitch: 0 };
+
+  /* 纯逻辑的头部位移检测器：输入归一化的 yaw / pitch，返回 'nod' / 'shake' 或 null。
+     抽出来是为了能用合成数据自测（见 __gestureDebug.headFeed）。 */
+  function makeHeadDetector(onEvent) {
+    var yBase = 0, pBase = 0, ySm = 0, pSm = 0, has = false, last = 0;
+    var nodState = 0, nodAt = 0;
+    var shakeSide = 0, shakeAt = 0;
+    var coolUntil = 0;
+    var NOD_DOWN = 0.12, NOD_UP = 0.05, YAW_SIDE = 0.14;
+    var HOLD = 1200, COOL = 1400;
+    return {
+      reset: function () { has = false; nodState = 0; shakeSide = 0; },
+      feed: function (yaw, pitch, now) {
+        if (typeof yaw !== 'number' || typeof pitch !== 'number' || !isFinite(yaw) || !isFinite(pitch)) return null;
+        now = now || performance.now();
+        if (!has) { has = true; ySm = yBase = yaw; pSm = pBase = pitch; last = now; return null; }
+        ySm += (yaw - ySm) * 0.45;
+        pSm += (pitch - pSm) * 0.45;
+        yBase += (ySm - yBase) * 0.022;
+        pBase += (pSm - pBase) * 0.022;
+        if (now - last > 900) { nodState = 0; shakeSide = 0; }
+        last = now;
+        if (now < coolUntil) return null;
+        var dy = ySm - yBase;
+        var dp = pSm - pBase;
+        var evt = null;
+        // 点头：pitch 先明显偏出去，再回去
+        if (nodState === 0) {
+          if (Math.abs(dp) > NOD_DOWN) { nodState = 1; nodAt = now; }
+        } else if (now - nodAt <= HOLD) {
+          if (Math.abs(dp) < NOD_UP) { evt = 'nod'; coolUntil = now + COOL; nodState = 0; }
+        } else { nodState = 0; }
+        // 摇头：yaw 先偏向一边，再摆到另一边
+        if (!evt) {
+          if (shakeSide === 0) {
+            if (dy > YAW_SIDE) { shakeSide = 1; shakeAt = now; }
+            else if (dy < -YAW_SIDE) { shakeSide = -1; shakeAt = now; }
+          } else if (now - shakeAt <= HOLD) {
+            if ((shakeSide > 0 && dy < -YAW_SIDE) || (shakeSide < 0 && dy > YAW_SIDE)) {
+              evt = 'shake'; coolUntil = now + COOL; shakeSide = 0;
+            }
+          } else { shakeSide = 0; }
+        }
+        if (evt && onEvent) onEvent(evt);
+        return evt;
+      }
+    };
+  }
+
+  var headDetector = makeHeadDetector(function (evt) {
+    var api = window.__worldGesture;
+    if (!api || !api.isOpen || !api.isOpen()) return;
+    if (evt === 'nod') {
+      if (api.openFrontPhoto) api.openFrontPhoto();
+      gestureFlash('nod');
+    } else if (evt === 'shake') {
+      if (api.back) api.back();
+      gestureFlash('shake');
+    }
+  });
+
+  /* BlazeFace 6 个关键点：[右眼, 左眼, 鼻尖, 嘴中心, 右耳, 左耳]
+     用归一化比例算头部的偏转，与脸的大小 / 距离无关 */
+  function faceRatios(kp) {
+    if (!kp || kp.length < 4) return null;
+    var aspect = FEED_W / FEED_H;
+    var re = kp[0], le = kp[1], nose = kp[2], mouth = kp[3];
+    var eyeDx = (le.x - re.x) * aspect, eyeDy = le.y - re.y;
+    var eyeDist = Math.sqrt(eyeDx * eyeDx + eyeDy * eyeDy);
+    var eyeMidX = (re.x + le.x) / 2;
+    var eyeMidY = (re.y + le.y) / 2;
+    var mouthDy = mouth.y - eyeMidY;
+    if (eyeDist < 0.05 || Math.abs(mouthDy) < 0.03) return null;
+    return {
+      yaw: ((nose.x - eyeMidX) * aspect) / (eyeDist * 2),   // 左右转头
+      pitch: (nose.y - eyeMidY) / mouthDy,                  // 上下点头
+      size: eyeDist * 2
+    };
+  }
+
+  function processFace(res, now) {
+    var det = res && res.detections && res.detections[0];
+    var kp = det && det.keypoints;
+    if (!kp) {
+      if (headState.hasFace && now - headState.lastSeen > 600) {
+        headState.hasFace = false;
+        headDetector.reset();
+      }
+      return;
+    }
+    var r = faceRatios(kp);
+    if (!r) return;
+    headState.hasFace = true;
+    headState.lastSeen = now;
+    headState.yaw = r.yaw;
+    headState.pitch = r.pitch;
+    headDetector.feed(r.yaw, r.pitch, now);
   }
 
   /* ---------- 关键点几何 ---------- */
@@ -3885,53 +4243,70 @@
     var isPoint = name === 'point-up' || name === 'point-down' ||
                   name === 'point-left' || name === 'point-right';
 
-    /* 方向稳定性：画圈时手指方向一直在转，这里就攒不够帧数，不会误触发 */
+    /* 方向稳定性：时间 + 帧数双条件；画圈时方向一直转，攒不够时间也不会误触发 */
     if (isPoint) {
       if (name === pointDir) pointStable += 1;
-      else { pointDir = name; pointStable = 1; }
+      else { pointDir = name; pointStable = 1; pointSince = now; }
     } else {
       pointDir = '';
       pointStable = 0;
+      pointSince = 0;
+    }
+
+    /* 张手 / 握拳也要稳定：连续 2 帧或 ≥ 90ms 才切换，避免左右手抖动导致缩放方向乱跳 */
+    var poseStable = false;
+    if (name === 'open' || name === 'fist') {
+      if (poseName === name) poseCount += 1;
+      else { poseName = name; poseCount = 1; poseSince = now; }
+      poseStable = poseCount >= 2 || (now - poseSince) >= 90;
     }
 
     if (isPoint) trackCircle(lm[8], now);
     else circlePts.length = 0;
 
     if (Date.now() > flashUntil) setLabel(name);
-
     var busyFlash = Date.now() < flashUntil;
 
-    /* 指向类：稳定 3 帧后才动 */
+    /* 指向类：稳定（≥ 2 帧 且 ≥ 100ms）后才动 */
     if (isPoint) {
-      if (busyFlash || pointStable < 3) {
+      var pointReady = pointStable >= 2 && (now - pointSince) >= 100;
+      if (busyFlash || !pointReady) {
         api.tiltSpeed(0);
+        api.spinSpeed(0);
+        api.zoomSpeed(0);
         lastActAt = 0;
         return;
       }
 
       if (name === 'point-up') {
         api.tiltSpeed(-0.75);       // 向上指 → 地球向上滚
+        api.spinSpeed(0);
+        api.zoomSpeed(0);
       } else if (name === 'point-down') {
         api.tiltSpeed(0.75);        // 向下指 → 地球向下滚
+        api.spinSpeed(0);
+        api.zoomSpeed(0);
       } else {
         api.tiltSpeed(0);
-        var nowMs = Date.now();
-        var k = lastActAt ? Math.min(3, Math.max(0.5, (nowMs - lastActAt) / 45)) : 1;
-        lastActAt = nowMs;
-        api.spin((name === 'point-left' ? -0.018 : 0.018) * k);
+        api.spinSpeed(name === 'point-left' ? -0.75 : 0.75);
+        api.zoomSpeed(0);
       }
       return;
     }
 
     /* 不是指向类：停掉滚动 */
     api.tiltSpeed(0);
+    api.spinSpeed(0);
     lastActAt = 0;
     pointDir = '';
     pointStable = 0;
+    pointSince = 0;
 
-    if (busyFlash) return;
-    if (name === 'open') api.zoom(1.012);
-    else if (name === 'fist') api.zoom(0.988);
+    if (busyFlash) { api.zoomSpeed(0); return; }
+    if (name === 'open' && poseStable) api.zoomSpeed(0.13);        // 张开 · 放大
+    else if (name === 'fist' && poseStable) api.zoomSpeed(-0.13);  // 握拳 · 缩小
+    else if (name !== 'open' && name !== 'fist') api.zoomSpeed(0);
+    // open/fist 但还没稳定：不刷新，等上一帧的速度 TTL 自然过期
   }
 
   function handleTwo(a, b) {
@@ -3941,17 +4316,29 @@
     circlePts.length = 0;
     pointDir = '';
     pointStable = 0;
-    if (window.__worldGesture) window.__worldGesture.tiltSpeed(0);
+    pointSince = 0;
+    if (window.__worldGesture) {
+      window.__worldGesture.tiltSpeed(0);
+      window.__worldGesture.zoomSpeed(0);
+    }
 
     // 两只手腕连线的角度变化 → 转动地球（预览是镜像的，所以取反）
     var ang = Math.atan2(b[0].y - a[0].y, b[0].x - a[0].x);
+    var nowMs = Date.now();
     if (twoAnglePrev !== null) {
       var d = ang - twoAnglePrev;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
-      if (Math.abs(d) < 0.7) api.spin(-d * 1.7);
+      var dtSec = twoPrevAt ? Math.max(0.03, (nowMs - twoPrevAt) / 1000) : 0.1;
+      if (Math.abs(d) < 0.7) {
+        // 把「每帧转了多少角」换算成角速度，交给渲染循环平滑积分
+        api.spinSpeed(-d / dtSec * 1.7);
+      } else {
+        api.spinSpeed(0);
+      }
     }
     twoAnglePrev = ang;
+    twoPrevAt = nowMs;
 
     if (Date.now() > flashUntil) setLabel('twohand');
   }
@@ -3976,17 +4363,25 @@
     lastVideoTime = video.currentTime;
 
     var detectStart = performance.now();
-    var result;
+    var result = null;
+    var source = video;
+    if (video.videoWidth) {
+      var fc = ensureFeed();
+      feedCtx.drawImage(video, 0, 0, FEED_W, FEED_H);
+      source = fc;
+    }
     try {
-      var source = video;
-      if (video.videoWidth) {
-        var fc = ensureFeed();
-        feedCtx.drawImage(video, 0, 0, FEED_W, FEED_H);
-        source = fc;
-      }
       result = landmarker.detectForVideo(source, now);
     } catch (e) {
       return;
+    }
+    // 头部（脸）识别：和手部互不依赖，手不在画面里也能点头 / 摇头
+    if (faceLandmarker && now - lastFaceAt >= 90) {
+      lastFaceAt = now;
+      try {
+        var faceRes = faceLandmarker.detectForVideo(source, now);
+        processFace(faceRes, now);
+      } catch (e2) {}
     }
     detectMs = detectMs ? detectMs * 0.75 + (performance.now() - detectStart) * 0.25 : (performance.now() - detectStart);
 
@@ -4004,7 +4399,11 @@
       // 只在「刚才还有手」时清零一次，别每帧都把惯性抹掉
       if (hadHands) {
         hadHands = false;
-        if (window.__worldGesture) window.__worldGesture.tiltSpeed(0);
+        if (window.__worldGesture) {
+          window.__worldGesture.tiltSpeed(0);
+          window.__worldGesture.spinSpeed(0);
+          window.__worldGesture.zoomSpeed(0);
+        }
       }
       if (Date.now() > flashUntil) setLabel('none');
       return;
@@ -4040,7 +4439,13 @@
     circlePts.length = 0;
     pointDir = '';
     pointStable = 0;
-    if (window.__worldGesture) window.__worldGesture.tiltSpeed(0);
+    if (window.__worldGesture) {
+      window.__worldGesture.tiltSpeed(0);
+      window.__worldGesture.spinSpeed(0);
+      window.__worldGesture.zoomSpeed(0);
+    }
+    headDetector.reset();
+    headState.hasFace = false;
     setPressed(false);
     camBox.classList.remove('is-on');
     window.setTimeout(function () { if (!active) camBox.hidden = true; }, 320);
@@ -4057,8 +4462,17 @@
     ]);
   }
 
-  async function fetchModel() {
-    var res = await fetch(MODEL, { mode: 'cors' });
+  /* 先用 GPU 跑，初始化超时 / 失败就退回 CPU（有些机器 / 浏览器没有可用的 GPU 推理） */
+  async function createWithFallback(tag, make) {
+    try {
+      return await withTimeout(make('GPU'), 20000, tag);
+    } catch (e) {
+      return await withTimeout(make('CPU'), 30000, tag + '-cpu');
+    }
+  }
+
+  async function fetchModel(url, name) {
+    var res = await fetch(url, { mode: 'cors' });
     if (!res.ok) throw new Error('model http ' + res.status);
 
     var total = +(res.headers.get('content-length') || 0);
@@ -4080,7 +4494,7 @@
         var pct = Math.floor(received / total * 100);
         if (pct !== lastPct && pct % 2 === 0) {
           lastPct = pct;
-          label.textContent = '正在加载手势模型 ' + pct + '%';
+          label.textContent = (name || '正在加载模型') + ' ' + pct + '%';
           setProgress(pct);
         }
       }
@@ -4127,17 +4541,38 @@
     try {
       var vision = await withTimeout(import(CDN + '/vision_bundle.mjs'), 25000, 'import');
       var fileset = await withTimeout(vision.FilesetResolver.forVisionTasks(CDN + '/wasm'), 25000, 'wasm');
-      var modelBuffer = await withTimeout(fetchModel(), 120000, 'download');
+      var modelBuffer = await withTimeout(fetchModel(MODEL, '正在加载手势模型'), 120000, 'download');
       label.textContent = '正在启动识别引擎…';
 
-      landmarker = await withTimeout(vision.HandLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetBuffer: modelBuffer, delegate: 'GPU' },
-        runningMode: 'VIDEO',
-        numHands: 2,
-        minHandDetectionConfidence: 0.55,
-        minHandPresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5
-      }), 30000, 'model');
+      landmarker = await createWithFallback('model', function (delegate) {
+        return vision.HandLandmarker.createFromOptions(fileset, {
+          baseOptions: { modelAssetBuffer: modelBuffer, delegate: delegate },
+          runningMode: 'VIDEO',
+          numHands: 2,
+          minHandDetectionConfidence: 0.55,
+          minHandPresenceConfidence: 0.5,
+          minTrackingConfidence: 0.5
+        });
+      });
+
+      // 头部识别模型（点头 / 摇头）：失败也不影响手部手势
+      if (!faceLandmarker) {
+        try {
+          label.textContent = '正在加载头部模型 0%';
+          setProgress(0);
+          var faceBuffer = await withTimeout(fetchModel(FACE_MODEL, '正在加载头部模型'), 120000, 'face-download');
+          label.textContent = '正在启动识别引擎…';
+          faceLandmarker = await createWithFallback('face-model', function (delegate) {
+            return vision.FaceDetector.createFromOptions(fileset, {
+              baseOptions: { modelAssetBuffer: faceBuffer, delegate: delegate },
+              runningMode: 'VIDEO',
+              minDetectionConfidence: 0.5
+            });
+          });
+        } catch (e) {
+          faceLandmarker = null;
+        }
+      }
     } catch (e) {
       busy = false;
       hideLoader();
@@ -4153,6 +4588,7 @@
       wctx.fillStyle = '#000';
       wctx.fillRect(0, 0, FEED_W, FEED_H);
       landmarker.detectForVideo(warm, performance.now());
+      if (faceLandmarker) faceLandmarker.detectForVideo(warm, performance.now());
     } catch (e) {}
 
     busy = false;
@@ -4176,7 +4612,18 @@
   window.__gestureDebug = {
     classify: classify, angleAt: angleAt, dist: dist, draw: drawHands, canvas: canvas,
     track: trackCircle, two: handleTwo, single: handleSingle,
-    stats: function () { return { detectMs: Math.round(detectMs), active: active }; }
+    makeHeadDetector: makeHeadDetector,
+    faceRatios: faceRatios,
+    headState: headState,
+    /* 用合成数据喂头部检测器，会走真实的「点头→放大 / 摇头→返回」逻辑 */
+    headFeed: function (yaw, pitch, now) { return headDetector.feed(yaw, pitch, now); },
+    stats: function () {
+      return {
+        detectMs: Math.round(detectMs), active: active,
+        faceReady: !!faceLandmarker, hasFace: headState.hasFace,
+        yaw: headState.yaw, pitch: headState.pitch
+      };
+    }
   };
 
   /* world 打开时：如果之前已经授权过摄像头，就直接开始；

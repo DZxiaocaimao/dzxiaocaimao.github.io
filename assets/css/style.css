@@ -6976,3 +6976,89 @@ html.has-refract body.glass .life-more-btn {
   .bd-emoji { animation-duration: .6s, .6s; }
   .bd-thanks canvas { animation: none; }
 }
+
+
+/* ---------- 玻璃地球：照片点击放大（从原位放大到中间，关闭缩回原处） ---------- */
+.world-photo {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+.world-photo[hidden] { display: none; }
+
+.world-photo-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(3, 8, 18, .74);
+  pointer-events: auto;
+  cursor: zoom-out;
+}
+
+.world-photo-stage {
+  position: absolute;
+  margin: 0;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  pointer-events: auto;
+  cursor: zoom-out;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, .55),
+    0 40px 90px -34px rgba(0, 4, 12, .92);
+}
+
+.world-photo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.world-photo-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .45);
+  border-radius: 50%;
+  background: rgba(10, 18, 28, .45);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: background .2s, transform .2s var(--ease);
+}
+.world-photo-close:hover { background: rgba(10, 18, 28, .72); }
+.world-photo-close:active { transform: scale(.92); }
+
+.world-photo-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 30px 18px 12px;
+  background: linear-gradient(180deg, transparent, rgba(3, 10, 20, .62));
+  color: rgba(255, 255, 255, .92);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: .12em;
+  pointer-events: none;
+}
+.world-photo-hint { opacity: .7; }
