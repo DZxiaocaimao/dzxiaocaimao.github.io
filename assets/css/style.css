@@ -1169,6 +1169,14 @@ body { counter-reset: sec; }
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 22px;
 }
+/* 两列时如果卡片是奇数张（比如现在 3 张），最后一张居中显示，不留在左下角 */
+@media (min-width: 781px) {
+  .project-grid > .project-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc(50% - 11px);
+  }
+}
 .project-card {
   display: flex;
   flex-direction: column;
