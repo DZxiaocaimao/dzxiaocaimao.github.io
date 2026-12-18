@@ -683,7 +683,6 @@ body { counter-reset: sec; }
   border-radius: var(--radius);
   background: linear-gradient(135deg, rgba(231, 246, 236, .9), rgba(255, 255, 255, .9));
   border: 1px solid var(--line);
-  border-left: 3px solid var(--brand);
   position: relative;
   overflow: hidden;
 }
@@ -846,14 +845,6 @@ body { counter-reset: sec; }
   box-shadow: var(--shadow-sm);
   overflow: hidden;
   transition: transform .4s var(--ease), box-shadow .4s var(--ease), border-color .3s;
-}
-.edu-path li::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--brand), rgb(var(--lime-rgb)), var(--lime));
-  opacity: .5;
 }
 .edu-path li:hover {
   transform: translateY(-4px);
@@ -3886,7 +3877,6 @@ body.glass .gb-item {
 .gb-twikoo .tk-comment {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--brand);
   border-radius: 14px;
   padding: 16px 18px;
   margin-bottom: 12px;
