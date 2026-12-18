@@ -14,8 +14,7 @@
   var yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
-  /* ---------- 顶部进度条 + 导航状态 ---------- */
-  var progressBar = document.getElementById('progressBar');
+  /* ---------- 导航状态（顶栏磨砂 / 高光） ---------- */
   var header = document.getElementById('siteHeader');
   var toTopEl = document.getElementById('toTop');
   var ticking = false;
@@ -24,11 +23,6 @@
   var HEADER_FROST_RANGE = 150; // 0 → 150px：磨砂程度完全跟着滚动位置走
 
   function onScroll() {
-    var doc = document.documentElement;
-    var max = doc.scrollHeight - window.innerHeight;
-    var ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-
-    if (progressBar) progressBar.style.width = (ratio * 100).toFixed(2) + '%';
     if (header) {
       var y = window.scrollY;
       /* 磨砂进度 = 滚动位置：0px 全透 → 150px 完整磨砂；smoothstep 让起步/收尾更柔。
