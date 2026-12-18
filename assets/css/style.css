@@ -115,30 +115,23 @@ button { font: inherit; }
   left: 0;
   right: 0;
   z-index: 80;
-  --hd-p: 0;                 /* 磨砂进度 0→1：由 JS 按滚动位置实时写入（0px 全透 → 150px 完整磨砂），不跟时间走 */
-  transition: background .35s var(--ease), border-color .35s;
+  transition: background .35s var(--ease), box-shadow .35s var(--ease), border-color .35s;
   border-bottom: 1px solid transparent;
 }
-
-/* 磨砂底单独做一层：透明度完全等于滚动进度 --hd-p，滑到哪就是哪，没有时间过渡 */
-.header-frost {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: var(--hd-p, 0);
-  will-change: opacity;
+.site-header.is-scrolled {
   background: rgba(247, 249, 245, .82);
   -webkit-backdrop-filter: saturate(180%) blur(14px);
   backdrop-filter: saturate(180%) blur(14px);
-  /* 不要硬边线：底部渐隐，让磨砂感自然淡出 */
+  /* 不要硬边线：底部 18px 渐隐，让磨砂感自然淡出 */
+  border-bottom-color: transparent;
+  box-shadow: none;
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 26px), transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 26px), transparent 100%);
 }
 
 /* 顶栏下沿的过渡带：模糊继续往外延伸一点，再慢慢化掉，
-   这样顶栏和页面之间没有硬边界；也完全跟着滚动进度 --hd-p 走 */
-.site-header::after {
+   这样顶栏和页面之间没有硬边界 */
+.site-header.is-scrolled::after {
   content: "";
   position: absolute;
   left: 0;
@@ -147,24 +140,21 @@ button { font: inherit; }
   height: 40px;
   pointer-events: none;
   z-index: -1;
-  opacity: var(--hd-p, 0);
-  will-change: opacity;
   background: linear-gradient(to bottom, rgba(255, 255, 255, .30), rgba(255, 255, 255, 0));
   -webkit-backdrop-filter: blur(10px) saturate(150%);
   backdrop-filter: blur(10px) saturate(150%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
 }
-/* 手机端菜单展开时菜单会挂在顶栏下面，这条过渡带就先别出来，磨砂底也不再渐隐 */
-.site-header.nav-open::after { opacity: 0; }
-.site-header.nav-open .header-frost {
+
+/* 手机端菜单展开时菜单会挂在顶栏下面，这时不能渐隐，否则菜单底部会被切掉 */
+.site-header.is-scrolled.nav-open {
   -webkit-mask-image: none;
   mask-image: none;
 }
+.site-header.nav-open::after { display: none; }
 
 .header-inner {
-  position: relative;
-  z-index: 1;
   height: 78px;
   display: flex;
   align-items: center;
@@ -2508,16 +2498,14 @@ body.glass .section-tint {
   border-color: rgba(255, 255, 255, .35);
 }
 
-body.glass .header-frost {
+body.glass .site-header.is-scrolled {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .58), rgba(255, 255, 255, .26) 70%, rgba(255, 255, 255, .12)),
     rgba(255, 255, 255, .18);
   -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
   backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
-}
-body.glass .site-header {
-  /* 顶部那条 1px 高光也跟着磨砂进度淡入 */
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(var(--hd-p, 0) * .9));
+  border-bottom-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
 }
 
 body.glass .portrait-card,
@@ -2663,7 +2651,7 @@ body.glass.glass-lite .dialog-card {
   box-shadow: 0 10px 22px -18px rgba(8, 45, 30, .45), inset 0 1px 0 #fff;
 }
 
-body.glass.glass-lite .header-frost {
+body.glass.glass-lite .site-header.is-scrolled {
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   background: rgba(247, 249, 245, .9);
@@ -2702,7 +2690,7 @@ body.glass.glass-lite .glass-switch-btn::after { display: none; }
   body.glass .shot,
   body.glass .slide,
   body.glass .float-tag,
-  body.glass .header-frost {
+  body.glass .site-header.is-scrolled {
     background: rgba(255, 255, 255, .82);
   }
 }
@@ -3607,7 +3595,6 @@ body.romance { background: #7A0A24; }
   padding: 19px 22px 17px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--brand);
   border-radius: 14px;
   box-shadow: var(--shadow-sm);
   animation: gb-item-in .5s var(--ease) both;
@@ -5953,7 +5940,7 @@ html.theme-fade *::after {
   body.glass .nav a.nav-cta,
   body.glass .carousel-dots button,
   body.glass .dialog-card,
-  body.glass .header-frost,
+  body.glass .site-header.is-scrolled,
   body.glass .glass-switch-btn {
     -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(1.06);
     backdrop-filter: blur(16px) saturate(190%) brightness(1.06);
@@ -6604,16 +6591,12 @@ body.glass.glass-lite .life-more-btn {
    ========================================================= */
 
 /* 折射层已经在做“厚边”了，所以底色可以更透一点，让画面透出来 */
-/* 真实折射生效时（glass-refract 给顶栏加了 inline backdrop-filter，并挂上 .rg-on）：
-   折射滤镜由顶栏本身承担，磨砂层只负责淡入底色，避免父子两层 backdrop-filter 叠在一起。
-   用 .rg-on 而不是 html.has-refract 来判断：?refract=0 或低配降级时折射不会启用，这时仍要保留磨砂模糊 */
-body.glass .site-header.rg-on .header-frost {
+html.has-refract body.glass .site-header.is-scrolled {
   /* 折射靠边缘，底色还是要够白，不然深色内容滚到下面会看不清导航 */
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .70), rgba(255, 255, 255, .48) 70%, rgba(255, 255, 255, .30)),
     rgba(255, 255, 255, .26);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  border-bottom-color: transparent;
 }
 
 /* 上了折射的元素：把原来的内阴影收一点，避免和折射的亮边打架 */
