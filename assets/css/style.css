@@ -132,19 +132,19 @@ button { font: inherit; }
   left: 0;
   right: 0;
   z-index: 80;
-  transition: background .35s var(--ease), box-shadow .35s var(--ease), border-color .35s;
+  --hd-p: 0;                 /* 磨砂进度 0→1：由 JS 按滚动位置实时写入（0px 全透 → 150px 完整磨砂），不跟时间走 */
+  transition: background .35s var(--ease), border-color .35s;
   border-bottom: 1px solid transparent;
 }
 
-/* 磨砂底单独做一层：滚动时只让它淡入淡出（opacity 过渡），
-   不再把 backdrop-filter / mask 直接挂在顶栏上「啪」地一下切换 */
+/* 磨砂底单独做一层：透明度完全等于滚动进度 --hd-p，滑到哪就是哪，没有时间过渡 */
 .header-frost {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity .5s var(--ease);
+  opacity: var(--hd-p, 0);
+  will-change: opacity;
   background: rgba(247, 249, 245, .82);
   -webkit-backdrop-filter: saturate(180%) blur(14px);
   backdrop-filter: saturate(180%) blur(14px);
@@ -152,14 +152,9 @@ button { font: inherit; }
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 26px), transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 26px), transparent 100%);
 }
-.site-header.is-scrolled .header-frost { opacity: 1; }
-.site-header.is-scrolled {
-  border-bottom-color: transparent;
-  box-shadow: none;
-}
 
 /* 顶栏下沿的过渡带：模糊继续往外延伸一点，再慢慢化掉，
-   这样顶栏和页面之间没有硬边界；跟着滚动一起淡入淡出 */
+   这样顶栏和页面之间没有硬边界；也完全跟着滚动进度 --hd-p 走 */
 .site-header::after {
   content: "";
   position: absolute;
@@ -169,18 +164,17 @@ button { font: inherit; }
   height: 40px;
   pointer-events: none;
   z-index: -1;
-  opacity: 0;
-  transition: opacity .5s var(--ease);
+  opacity: var(--hd-p, 0);
+  will-change: opacity;
   background: linear-gradient(to bottom, rgba(255, 255, 255, .30), rgba(255, 255, 255, 0));
   -webkit-backdrop-filter: blur(10px) saturate(150%);
   backdrop-filter: blur(10px) saturate(150%);
   -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
 }
-.site-header.is-scrolled::after { opacity: 1; }
 /* 手机端菜单展开时菜单会挂在顶栏下面，这条过渡带就先别出来，磨砂底也不再渐隐 */
 .site-header.nav-open::after { opacity: 0; }
-.site-header.is-scrolled.nav-open .header-frost {
+.site-header.nav-open .header-frost {
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -2538,9 +2532,9 @@ body.glass .header-frost {
   -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
   backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
 }
-body.glass .site-header.is-scrolled {
-  border-bottom-color: transparent;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
+body.glass .site-header {
+  /* 顶部那条 1px 高光也跟着磨砂进度淡入 */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, calc(var(--hd-p, 0) * .9));
 }
 
 body.glass .portrait-card,

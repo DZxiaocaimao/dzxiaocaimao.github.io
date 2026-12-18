@@ -19,7 +19,9 @@
   var header = document.getElementById('siteHeader');
   var toTopEl = document.getElementById('toTop');
   var ticking = false;
-  var headerScrolled = false;   // 回差：下滑 > 20px 才切到磨砂态，回到 < 8px 才收回，避免在阈值附近来回闪
+  var headerScrolled = false;   // 只给高光等附加效果用：下滑 > 20px 打开、回到 < 8px 收回（回差，防抖）
+  var lastHeaderP = -1;
+  var HEADER_FROST_RANGE = 150; // 0 → 150px：磨砂程度完全跟着滚动位置走
 
   function onScroll() {
     var doc = document.documentElement;
@@ -29,6 +31,14 @@
     if (progressBar) progressBar.style.width = (ratio * 100).toFixed(2) + '%';
     if (header) {
       var y = window.scrollY;
+      /* 磨砂进度 = 滚动位置：0px 全透 → 150px 完整磨砂；smoothstep 让起步/收尾更柔。
+         这里只写 CSS 变量，没有时间过渡 —— 下滑到哪，透明度就是多少；滚回去也同样倒着退回去。 */
+      var t = Math.min(1, Math.max(0, y / HEADER_FROST_RANGE));
+      var p = t * t * (3 - 2 * t);
+      if (p !== lastHeaderP) {
+        lastHeaderP = p;
+        header.style.setProperty('--hd-p', p.toFixed(4));
+      }
       if (!headerScrolled && y > 20) headerScrolled = true;
       else if (headerScrolled && y < 8) headerScrolled = false;
       header.classList.toggle('is-scrolled', headerScrolled);
