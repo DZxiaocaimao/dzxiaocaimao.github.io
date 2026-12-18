@@ -36,7 +36,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261288h">
+<link rel="stylesheet" href="assets/css/style.css?v=20261288i">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -2184,18 +2184,20 @@
   </div>
 </div>
 
-<div class="egg" id="egg" hidden>
-  <canvas class="egg-confetti" id="eggConfetti" aria-hidden="true"></canvas>
-  <div class="egg-card" role="dialog" aria-modal="true" aria-labelledby="eggTitle" aria-describedby="eggDesc">
-    <button type="button" class="egg-close" id="eggClose" aria-label="关闭">✕</button>
-    <p class="egg-kicker">EASTER EGG · 10 / 10</p>
-    <h2 class="egg-title" id="eggTitle">你找到了一个彩蛋</h2>
-    <p class="egg-desc" id="eggDesc">输入我大一的宿舍门牌号即可查看</p>
-    <form class="egg-form" id="eggForm" autocomplete="off">
-      <input class="egg-input" id="eggInput" type="text" inputmode="numeric" maxlength="3" placeholder="···" aria-label="宿舍门牌号">
-      <button class="egg-submit" type="submit">查看</button>
+<!-- 点赞彩蛋：界面复用「悄悄话」的样式（同时带 egg-* 与 whisper-* 类，id / 行为仍是 egg 的） -->
+<div class="egg whisper" id="egg" hidden>
+  <canvas class="egg-confetti whisper-confetti" id="eggConfetti" aria-hidden="true"></canvas>
+  <div class="egg-card whisper-card" role="dialog" aria-modal="true" aria-labelledby="eggTitle" aria-describedby="eggDesc">
+    <button type="button" class="egg-close whisper-close" id="eggClose" aria-label="关闭">✕</button>
+    <p class="egg-kicker whisper-kicker">EASTER EGG · 10 / 10</p>
+    <h2 class="egg-title whisper-title" id="eggTitle">你找到了一个彩蛋</h2>
+    <p class="egg-desc whisper-question" id="eggDesc">输入我大一的宿舍门牌号即可查看</p>
+    <p class="egg-hint whisper-hint">也许答案就在我大一住过的宿舍门牌号里</p>
+    <form class="egg-form whisper-form" id="eggForm" autocomplete="off">
+      <input class="egg-input whisper-input" id="eggInput" type="text" inputmode="numeric" maxlength="3" placeholder="写在这里…" aria-label="宿舍门牌号">
+      <button class="egg-submit whisper-submit" type="submit">说给我听</button>
     </form>
-    <p class="egg-error" id="eggError" role="status" hidden>这个彩蛋不是给你准备的哦</p>
+    <p class="egg-error whisper-error" id="eggError" role="status" hidden>这个彩蛋不是给你准备的哦</p>
   </div>
 </div>
 
