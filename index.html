@@ -36,7 +36,7 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="assets/img/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=20261288n">
+<link rel="stylesheet" href="assets/css/style.css?v=20261288o">
 <noscript>
   <style>.reveal{opacity:1!important;transform:none!important} .nav-toggle{display:none!important}</style>
 </noscript>
@@ -2303,6 +2303,8 @@
   <canvas class="world-gl" id="worldGl" aria-hidden="true"></canvas>
   <div class="world-bloom" aria-hidden="true"></div>
   <div class="world-ring" aria-hidden="true"></div>
+  <!-- 灯带：苹果式边缘光（WebGL 片元着色器，见 main.js 里的 EDGE_FS；隐藏到 WebGL 就绪后启用） -->
+  <canvas class="world-edge" id="worldEdge" aria-hidden="true" hidden></canvas>
 
   <!-- 手势模型加载：像素风环形进度，像充电动画一样在地球中心 -->
   <div class="gl-loading" id="glLoading" hidden aria-hidden="true">
@@ -2401,7 +2403,7 @@
     'assets/img/photos/thumbs/life-sea-play.jpg',
   ];
 </script>
-<script src="assets/js/main.js?v=20261272l"></script>
+<script src="assets/js/main.js?v=20261272m"></script>
 <script src="assets/js/glass-refract.js?v=20261261a" defer></script>
 
 

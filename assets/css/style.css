@@ -5122,6 +5122,20 @@ html.world-open { overflow: hidden; }
 .world.is-glow .world-ring { opacity: .5; visibility: visible; }
 .world.is-glow .world-bloom { opacity: .82; visibility: visible; }
 
+/* 灯带（新）：WebGL 画布画出的苹果式「边缘光」，铺满整屏、在地球之上、按钮之下 */
+.world-edge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.world-edge[hidden] { display: none; }
+/* WebGL 可用时隐藏旧的 CSS 灯带（conic-gradient 两层），没有 WebGL 时仍用旧版兜底 */
+.world.has-edge .world-ring,
+.world.has-edge .world-bloom { display: none; }
+
 .world-glow-btn {
   position: absolute;
   left: clamp(14px, 3vw, 26px);

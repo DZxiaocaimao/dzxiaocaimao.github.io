@@ -2885,6 +2885,7 @@
       canvas.width = Math.floor(window.innerWidth * dpr);
       canvas.height = Math.floor(window.innerHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (edgeReady) sizeEdgeCanvas();
     }
 
     /* ---------- 画星星 ---------- */
@@ -3785,6 +3786,10 @@
 
       // 自动自转也按时间积分（60fps 下约 0.0042/帧，即 0.25 rad/s）
       if (!reduce && !dragging && !photoOpen && nowMs > gestureHoldUntil) rotY += 0.25 * dt;
+
+      // 灯带（边缘光）跟着世界主循环一起画：只在亮着 / 淡出中才绘制
+      if (edgeActive) drawEdgeGlow(nowFrame);
+
       raf = window.requestAnimationFrame(frame);
     }
 
@@ -3912,6 +3917,14 @@
       if (!open) return;
       if (photoOpen) closePhoto(true);
       open = false;
+      // 灯带：世界关掉时停止绘制、隐藏画布（下次进来由 setGlow(false) 重置）
+      if (edgeActive || edgeFadeStart || edgeAlpha) {
+        edgeActive = false;
+        edgeFadeStart = 0;
+        edgeAlpha = 0;
+        if (edgeCanvas) edgeCanvas.hidden = true;
+        if (edgeGL) { try { edgeGL.clear(edgeGL.COLOR_BUFFER_BIT); } catch (e) {} }
+      }
       overlay.classList.remove('is-on');
       document.documentElement.classList.remove('world-open');
       window.setTimeout(function () { overlay.hidden = true; }, 760);
@@ -3938,6 +3951,245 @@
       overlay.style.cursor = (material === 'glass' && hitPhotoAt(e.clientX, e.clientY)) ? 'pointer' : '';
     });
 
+    /* =========================================================
+       灯带：苹果智能跑马灯式「边缘光」（WebGL 片元着色器）
+       ---------------------------------------------------------
+       参考并改编自 ya-chang/interface-specimens · packs/p25
+       「苹果跑马灯_边缘光实验台」（原作者：画心人 simot0etf）
+       做法：圆角矩形 SDF 量出离边距离 e，用周长坐标 s 沿边铺 6 色
+       pal(s/L - t·speed) 让颜色流动；细线 + 三层高斯光晕；点亮时
+       波前从灯带按钮处沿边扩散（水波纹 + 前端白光），熄灭时 0.45s 淡出。
+       ========================================================= */
+    var edgeCanvas = document.getElementById('worldEdge');
+    var edgeGL = null;
+    var edgeProg = null;
+    var edgeLoc = {};
+    var edgeBuf = null;
+    var edgeReady = false;
+    var edgeDPR = 1;
+    var edgeActive = false;
+    var edgeOnAt = 0;
+    var edgeFadeStart = 0;
+    var edgeAlpha = 0;
+    var EDGE_WAVE_SPEED = 1900;   // 波前每秒沿边走的 CSS px（参考项目默认 1900）
+    var EDGE_FADE_MS = 450;       // 熄灭淡出时长（参考项目 0.45s）
+    var EDGE_PALETTE = ['#FF6B8B', '#FFB36B', '#FFE08A', '#7FD6FF', '#8C8CFF', '#D27BFF'];   // 苹果彩虹
+    var EDGE_NL = String.fromCharCode(10);
+
+    var EDGE_VS = [
+      'attribute vec2 a; varying vec2 vUv;',
+      'void main(){ vUv = vec2(a.x * .5 + .5, .5 - a.y * .5); gl_Position = vec4(a, 0., 1.); }'
+    ].join(EDGE_NL);
+
+    var EDGE_FS = [
+      '#ifdef GL_FRAGMENT_PRECISION_HIGH',
+      'precision highp float;',
+      '#else',
+      'precision mediump float;',
+      '#endif',
+      '#define PI 3.14159265',
+      'uniform vec2 uRes; uniform vec4 uRect; uniform float uRad; uniform vec3 uPal[6];',
+      'uniform vec4 uA; /* t, speed, rev, s0 */',
+      'uniform vec4 uB; /* flash, lvl, sat, noise */',
+      'uniform vec4 uC; /* unused, unused, ring, alpha */',
+      'uniform vec4 uW; /* core, halo1, halo2, halo3 weights */',
+      'uniform vec4 uSig; /* core, halo1, halo2, halo3 sigma (canvas px) */',
+      'uniform vec2 uO; /* ripple origin (canvas px, relative to centre) */',
+      'varying vec2 vUv;',
+      'float sdRB(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return min(max(q.x, q.y), 0.) + length(max(q, 0.)) - r; }',
+      '/* arc-length coordinate of the nearest boundary point, clockwise from top centre */',
+      'float perim(vec2 q, vec2 b, float r, out float L){',
+      '  vec2 c = b - r; float qa = PI * .5 * r; L = 4. * c.x + 4. * c.y + 4. * qa;',
+      '  vec2 k = clamp(q, -c, c); vec2 d = q - k;',
+      '  if(length(d) < 1e-3){ vec2 m = c - abs(q); if(m.x < m.y) d = vec2(sign(q.x), 0.); else d = vec2(0., sign(q.y)); k = q; if(m.x < m.y) k.x = sign(q.x) * c.x; else k.y = sign(q.y) * c.y; }',
+      '  float a = atan(d.y, d.x);',
+      '  bool L_ = k.x <= -c.x + .01, R_ = k.x >= c.x - .01, T_ = k.y <= -c.y + .01, B_ = k.y >= c.y - .01;',
+      '  if(T_ && R_ && d.x > 0. && d.y < 0.) return c.x + r * (a + PI * .5);',
+      '  if(B_ && R_ && d.x > 0. && d.y > 0.) return c.x + qa + 2. * c.y + r * a;',
+      '  if(B_ && L_ && d.x < 0. && d.y > 0.) return 3. * c.x + 2. * qa + 2. * c.y + r * (a - PI * .5);',
+      '  if(T_ && L_ && d.x < 0. && d.y < 0.) return 3. * c.x + 3. * qa + 4. * c.y + r * (a + PI);',
+      '  if(abs(d.y) >= abs(d.x)){ if(d.y < 0.) return k.x < 0. ? L + k.x : k.x; return c.x + 2. * qa + 2. * c.y + (c.x - k.x); }',
+      '  if(d.x > 0.) return c.x + qa + (k.y + c.y);',
+      '  return 3. * c.x + 3. * qa + 2. * c.y + (c.y - k.y);',
+      '}',
+      'vec3 pal(float u){ u = fract(u) * 6.; vec3 c = uPal[0];',
+      '  for(int i = 0; i < 6; i++){ float fi = float(i); if(u >= fi && u < fi + 1.){ int j = i + 1; vec3 a = uPal[i]; vec3 b = uPal[0];',
+      '    for(int k = 0; k < 6; k++){ if(k == j) b = uPal[k]; } float t = smoothstep(0., 1., u - fi); c = mix(a, b, t); } }',
+      '  return c; }',
+      'void main(){',
+      '  vec2 p = vUv * uRes; vec2 q = p - uRect.xy; vec2 b = uRect.zw;',
+      '  float d = sdRB(q, b, uRad); float e = -d;',
+      '  float L; float s = perim(q, b, uRad, L);',
+      '  /* colour + widest halo use a softer (bigger-radius) copy of the path: no diagonal seams in the interior */',
+      '  float r2 = max(uRad, min(b.x, b.y) * .85);',
+      '  float L2; float u = perim(q, b, r2, L2) / L2; float e2 = -sdRB(q, b, r2);',
+      '  float t = uA.x;',
+      '  float n = .5 * sin(2. * PI * (3. * u) + 1.7 * t) + .35 * sin(2. * PI * (5. * u) - 1.1 * t + 1.3) + .25 * sin(2. * PI * (8. * u) + 2.3 * t + 4.);',
+      '  float lv = uB.y; float nz = 1. + uB.w * .45 * n;',
+      '  float grow = (1. + .9 * lv) * (1. + uB.w * .25 * n);',
+      '  float core = exp(-pow(max(e, 0.) / (uSig.x * grow), 2.)) * step(-1.5, e);',
+      '  float h1 = exp(-pow(max(e, 0.) / (uSig.y * grow), 2.));',
+      '  float h2 = exp(-pow(max(mix(e, e2, .6), 0.) / (uSig.z * grow), 2.));',
+      '  float h3 = exp(-pow(max(e2, 0.) / (uSig.w * grow), 1.4));',
+      '  float I = (uW.x * core + uW.y * h1 + uW.z * h2 + uW.w * h3) * nz * (1. + .6 * lv);',
+      '  /* wavefront from s0: light only where the distance along the edge is within the wave radius R */',
+      '  float ds = abs(s - uA.w); ds = min(ds, L - ds);',
+      '  float R = uA.z; float mask = 1. - smoothstep(R - 90., R, ds);',
+      '  float front = exp(-pow((R - ds) / 70., 2.)) * step(ds, R + 30.) * step(R, L * .5 + 140.);',
+      '  vec3 col = mix(vec3(1.), pal(u - t * uA.y), uB.z);',
+      '  vec3 C = col * I * mask + vec3(1., .98, .95) * uB.x * front * (core * 1.4 + h1 * .9 + h2 * .35);',
+      '  float A = clamp(I * mask + uB.x * front * (core + h1 * .6), 0., 1.);',
+      '  /* ripple ring expanding from the start point */',
+      '  if(uC.z > .001){ float rr = length(q - uO); float ringR = R * 1.1; float rg = exp(-pow((rr - ringR) / 26., 2.)) * uC.z * (1. - smoothstep(0., 1.4 * max(b.x, b.y), ringR)); C += vec3(1., .96, .92) * rg * .55; A = clamp(A + rg * .45, 0., 1.); }',
+      '  float inside = 1. - smoothstep(-1., 1., d);',
+      '  A *= inside * uC.w; C *= inside * uC.w;',
+      '  gl_FragColor = vec4(min(C, vec3(A)), A);',
+      '}'
+    ].join(EDGE_NL);
+
+    function edgeHexRGB(h) {
+      return [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+    }
+    var edgePaletteFlat = new Float32Array(EDGE_PALETTE.reduce(function (arr, hx) { return arr.concat(edgeHexRGB(hx)); }, []));
+
+    function initEdgeGL() {
+      if (!edgeCanvas || !edgeCanvas.getContext) return false;
+      var gl = null;
+      try {
+        var opts = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false };
+        gl = edgeCanvas.getContext('webgl', opts) || edgeCanvas.getContext('experimental-webgl', opts);
+      } catch (e) { gl = null; }
+      if (!gl) return false;
+      function mkShader(type, src) {
+        var sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          if (window.console) console.warn('world edge glow shader:', gl.getShaderInfoLog(sh));
+          return null;
+        }
+        return sh;
+      }
+      var vs = mkShader(gl.VERTEX_SHADER, EDGE_VS);
+      var fs = mkShader(gl.FRAGMENT_SHADER, EDGE_FS);
+      if (!vs || !fs) return false;
+      var prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+      gl.useProgram(prog);
+      var buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      var al = gl.getAttribLocation(prog, 'a');
+      gl.enableVertexAttribArray(al);
+      gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0);
+      function loc(n) { return gl.getUniformLocation(prog, n); }
+      edgeLoc = {
+        uRes: loc('uRes'), uRect: loc('uRect'), uRad: loc('uRad'),
+        uPal: loc('uPal[0]') || loc('uPal'),
+        uA: loc('uA'), uB: loc('uB'), uC: loc('uC'), uW: loc('uW'), uSig: loc('uSig'), uO: loc('uO')
+      };
+      edgeGL = gl;
+      edgeProg = prog;
+      edgeBuf = buf;
+      gl.disable(gl.DEPTH_TEST);
+      gl.disable(gl.CULL_FACE);
+      gl.disable(gl.BLEND);
+      gl.clearColor(0, 0, 0, 0);
+      return true;
+    }
+
+    /* 灯是柔光：按像素预算降采样绘制再拉伸铺满，满屏片元着色器也不掉帧 */
+    function sizeEdgeCanvas() {
+      if (!edgeCanvas || !edgeReady) return;
+      var w = window.innerWidth, h = window.innerHeight;
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      var budget = w < 720 ? 650000 : 1300000;
+      var scale = Math.max(0.4, Math.min(dpr, Math.sqrt(budget / Math.max(1, w * h))));
+      edgeDPR = scale;
+      var cw = Math.max(2, Math.round(w * scale)), ch = Math.max(2, Math.round(h * scale));
+      if (edgeCanvas.width !== cw) edgeCanvas.width = cw;
+      if (edgeCanvas.height !== ch) edgeCanvas.height = ch;
+      if (edgeGL) edgeGL.viewport(0, 0, cw, ch);
+    }
+
+    /* 周长坐标（和着色器里的 perim() 同一套算法，JS 版用来算灯带按钮在周长上的位置） */
+    function edgePerimJS(qx, qy, bx, by, r) {
+      var cX = bx - r, cY = by - r;
+      var qa = Math.PI * 0.5 * r;
+      var L = 4 * cX + 4 * cY + 4 * qa;
+      var kx = Math.max(-cX, Math.min(cX, qx));
+      var ky = Math.max(-cY, Math.min(cY, qy));
+      var dx = qx - kx, dy = qy - ky;
+      if (Math.sqrt(dx * dx + dy * dy) < 1e-3) {
+        var mx = cX - Math.abs(qx), my = cY - Math.abs(qy);
+        if (mx < my) { dx = qx >= 0 ? 1 : -1; dy = 0; kx = qx >= 0 ? cX : -cX; ky = qy; }
+        else { dx = 0; dy = qy >= 0 ? 1 : -1; ky = qy >= 0 ? cY : -cY; kx = qx; }
+      }
+      var a = Math.atan2(dy, dx);
+      var atL = kx <= -cX + .01, atR = kx >= cX - .01, atT = ky <= -cY + .01, atB = ky >= cY - .01;
+      if (atT && atR && dx > 0 && dy < 0) return cX + r * (a + Math.PI * .5);
+      if (atB && atR && dx > 0 && dy > 0) return cX + qa + 2 * cY + r * a;
+      if (atB && atL && dx < 0 && dy > 0) return 3 * cX + 2 * qa + 2 * cY + r * (a - Math.PI * .5);
+      if (atT && atL && dx < 0 && dy < 0) return 3 * cX + 3 * qa + 4 * cY + r * (a + Math.PI);
+      if (Math.abs(dy) >= Math.abs(dx)) { if (dy < 0) return kx < 0 ? L + kx : kx; return cX + 2 * qa + 2 * cY + (cX - kx); }
+      if (dx > 0) return cX + qa + (ky + cY);
+      return 3 * cX + 3 * qa + 2 * cY + (cY - ky);
+    }
+
+    function drawEdgeGlow(nowFrame) {
+      if (!edgeReady || !edgeActive || !edgeGL) return;
+      var gl = edgeGL;
+      if (edgeFadeStart) {
+        edgeAlpha = Math.max(0, 1 - (nowFrame - edgeFadeStart) / EDGE_FADE_MS);
+        if (edgeAlpha <= 0) {
+          edgeActive = false;
+          edgeFadeStart = 0;
+          edgeAlpha = 0;
+          edgeCanvas.hidden = true;
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          return;
+        }
+      }
+      var w = window.innerWidth, h = window.innerHeight;
+      var hw = w / 2, hh = h / 2;
+      var rad = Math.min(46, Math.max(16, Math.min(w, h) * 0.034));       // 圆角（CSS px），和屏幕同圆角
+      var k = edgeDPR;
+      var cw = edgeCanvas.width, ch = edgeCanvas.height;
+      var elapsed = Math.max(0, (nowFrame - edgeOnAt) / 1000);
+      var revCss = reduce ? 1e7 : elapsed * EDGE_WAVE_SPEED;            // 波前已经走的距离
+      var Lcss = 2 * w + 2 * h - 8 * rad + 2 * Math.PI * rad;             // 圆角矩形周长
+      var flash = reduce ? 0 : Math.max(0, 1 - Math.max(0, revCss - Lcss * 0.5) / 500);
+
+      /* 起点 = 灯带按钮中心；波前与水波纹都从这里出发 */
+      var startX = w * 0.07, startY = h - 44;
+      if (glowBtn) {
+        var br = glowBtn.getBoundingClientRect();
+        if (br.width > 0) { startX = br.left + br.width / 2; startY = br.top + br.height / 2; }
+      }
+      var s0 = edgePerimJS(startX - hw, startY - hh, hw, hh, rad);
+
+      // 大屏上把光晕适当放大一点（参考项目是手机屏，光晕 9/26/70）
+      var hs = Math.max(1, Math.min(1.6, Math.min(w, h) / 700));
+
+      gl.viewport(0, 0, cw, ch);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(edgeProg);
+      gl.uniform2f(edgeLoc.uRes, cw, ch);
+      gl.uniform4f(edgeLoc.uRect, cw / 2, ch / 2, cw / 2, ch / 2);
+      gl.uniform1f(edgeLoc.uRad, rad * k);
+      gl.uniform3fv(edgeLoc.uPal, edgePaletteFlat);
+      gl.uniform4f(edgeLoc.uA, reduce ? 0 : elapsed, reduce ? 0 : 0.08, revCss * k, s0 * k);
+      gl.uniform4f(edgeLoc.uB, flash, 0, 1, reduce ? 0 : 1);
+      gl.uniform4f(edgeLoc.uC, 0, 0, reduce ? 0 : 0.6, edgeAlpha);
+      gl.uniform4f(edgeLoc.uW, 1, 0.75, 0.5, 0.32);
+      gl.uniform4f(edgeLoc.uSig, 2.2 * hs * k, 9 * hs * k, 26 * hs * k, 70 * hs * k);
+      gl.uniform2f(edgeLoc.uO, (startX - hw) * k, (startY - hh) * k);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
     /* 灯带开关 */
     var glowBtn = document.getElementById('worldGlowBtn');
     var glowText = glowBtn ? glowBtn.querySelector('.world-glow-text') : null;
@@ -3947,6 +4199,26 @@
       overlay.classList.toggle('is-glow', on);
       if (glowBtn) glowBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
       if (glowText) glowText.textContent = on ? '灯带 开' : '灯带 关';
+
+      if (!edgeReady) edgeReady = initEdgeGL();
+      if (!edgeReady) return;          // 没有 WebGL：保留原来的 CSS 灯带兜底
+
+      if (!overlay.classList.contains('has-edge')) {
+        overlay.classList.add('has-edge');   // 隐藏旧的 conic-gradient 两层灯带
+        edgeCanvas.hidden = true;
+      }
+      if (on) {
+        // 呼出：波前从灯带按钮处出发，绕屏幕边缘扩散一圈，随后常亮流动
+        edgeOnAt = performance.now();
+        edgeFadeStart = 0;
+        edgeAlpha = 1;
+        edgeActive = true;
+        edgeCanvas.hidden = false;
+        sizeEdgeCanvas();
+      } else if (edgeActive && !edgeFadeStart) {
+        // 熄灭：波前继续走，整条光 0.45s 淡出（参考项目同款节奏）
+        edgeFadeStart = performance.now();
+      }
     }
 
     if (glowBtn) {
@@ -3955,6 +4227,18 @@
         setGlow(!glowOn);
       });
     }
+
+    window.__worldGlow = {
+      on: function () { return glowOn; },
+      state: function () {
+        return {
+          ready: edgeReady, active: edgeActive, alpha: edgeAlpha, dpr: edgeDPR,
+          canvasW: edgeCanvas ? edgeCanvas.width : 0, canvasH: edgeCanvas ? edgeCanvas.height : 0,
+          onAt: edgeOnAt, fadeStart: edgeFadeStart
+        };
+      },
+      toggle: function (v) { setGlow(v === undefined ? !glowOn : !!v); }
+    };
 
     /* 滚轮缩放地球 */
     overlay.addEventListener('wheel', function (e) {
