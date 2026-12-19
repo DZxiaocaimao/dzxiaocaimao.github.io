@@ -1689,8 +1689,10 @@ body.glass.glass-lite .app-download {
 }
 
 /* ---------- 点赞按钮 ---------- */
+/* margin-top 从 20px 加到 56px：桌面端四个标签绕头像转（半径 245px），轨道最低点会扫过点赞区，
+   往下挪开留出安全间距；<=1024px 时标签是静态一行、不绕转，仍用 20px */
 .like-box {
-  margin-top: 20px;
+  margin-top: 56px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2085,6 +2087,7 @@ body.dialog-open { overflow: hidden; }
   .hero-inner { grid-template-columns: 1fr; gap: 52px; }
   .hero-copy { max-width: 720px; }
   .hero-visual { justify-items: center; }
+  .like-box { margin-top: 20px; }
   .portrait-card { width: min(100%, 360px); }
   .tag-a { left: 0; }
   .tag-b { right: 0; }
