@@ -1536,24 +1536,6 @@ body { counter-reset: sec; }
   line-height: 1.65;
   color: var(--muted);
 }
-.app-download-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  margin-top: 10px;
-}
-.app-download-meta li {
-  padding: 4px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-  font-family: var(--font-mono);
-  font-size: 11.3px;
-  line-height: 1.4;
-  letter-spacing: .02em;
-  color: var(--ink-2);
-  white-space: nowrap;
-}
 .app-download-action {
   position: relative;
   z-index: 1;
@@ -1616,10 +1598,6 @@ body.glass .app-download {
   border-color: rgba(255, 255, 255, .86);
   box-shadow: 0 30px 60px -38px rgba(8, 45, 30, .5), inset 0 1px 0 rgba(255, 255, 255, .95);
 }
-body.glass .app-download-meta li {
-  background: rgba(255, 255, 255, .44);
-  border-color: rgba(255, 255, 255, .66);
-}
 body.glass.glass-lite .app-download {
   background: rgba(255, 255, 255, .74);
   -webkit-backdrop-filter: none;
@@ -1662,8 +1640,6 @@ body.glass.glass-lite .app-download {
   .app-download-kicker { font-size: 10.8px; letter-spacing: .08em; }
   .app-download h3 { margin-top: 4px; font-size: 1.253rem; }
   .app-download-desc { font-size: 14px; line-height: 1.6; }
-  .app-download-meta { margin-top: 8px; gap: 5px 6px; }
-  .app-download-meta li { font-size: 10.8px; padding: 3px 8px; }
   .app-download-btn { min-height: 50px; font-size: 15.7px; padding: 13px 20px; }
   .app-download-note { font-size: 11.9px; }
 }
