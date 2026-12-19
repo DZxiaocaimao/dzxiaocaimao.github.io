@@ -1183,10 +1183,18 @@
     var eggForm = document.getElementById('eggForm');
     var eggInput = document.getElementById('eggInput');
     var eggError = document.getElementById('eggError');
+    var eggTitle = document.getElementById('eggTitle');
+    var eggDesc = document.getElementById('eggDesc');
+    var eggChoose = document.getElementById('eggChoose');
     var videoWrap = document.getElementById('eggVideo');
     var videoEl = document.getElementById('eggVideoEl');
+    var eggVideoSource = document.getElementById('eggVideoSource');
+    var eggVideoTitle = document.getElementById('eggVideoTitle');
     var videoClose = document.getElementById('eggVideoClose');
     var canvas = document.getElementById('eggConfetti');
+    var eggStage = 'code';        // 'code' 输入门牌号 → 'choose' 三个视频三选一
+    var lastPickBtn = null;
+    var lastVideoName = '';
 
     var MAX = 10;
     var CODE = '114';
@@ -1367,6 +1375,19 @@
       videoEl.style.willChange = '';
     }
 
+    /* ---- 输入门牌号 ↔ 三选一：只切换卡片里的内容，卡片本身不动 ---- */
+    function setEggStage(stage) {
+      eggStage = stage === 'choose' ? 'choose' : 'code';
+      var choose = eggStage === 'choose';
+      if (eggChoose) eggChoose.hidden = !choose;
+      if (eggForm) eggForm.hidden = choose;
+      if (eggError) eggError.hidden = true;
+      var hint = egg ? egg.querySelector('.egg-hint') : null;
+      if (hint) hint.hidden = choose;
+      if (eggTitle) eggTitle.textContent = choose ? '想看哪一个？' : '你找到了一个彩蛋';
+      if (eggDesc) eggDesc.textContent = choose ? '三个视频都在这儿，挑一个播放' : '输入我大一的宿舍门牌号即可查看';
+    }
+
     function openEgg() {
       if (!egg) return;
       if (eggFlipTimer) { window.clearTimeout(eggFlipTimer); eggFlipTimer = 0; }
@@ -1375,8 +1396,11 @@
 
       egg.hidden = false;
       document.body.classList.add('egg-open');
-      if (eggError) eggError.hidden = true;
-      if (eggInput) {
+      setEggStage(eggStage);
+      if (eggStage === 'choose') {
+        var firstPick = egg.querySelector('.egg-video-pick');
+        if (firstPick) window.setTimeout(function () { if (!egg.hidden) firstPick.focus(); }, 80);
+      } else if (eggInput) {
         eggInput.value = '';
         window.setTimeout(function () { eggInput.focus(); }, 80);
       }
@@ -1446,14 +1470,35 @@
       return fromRect;
     }
 
-    function openVideo(fromRect) {
+    /* 播放选中的那个视频：fromRect = 被点的视频选项按钮此刻的位置（视频从这里放大出来） */
+    function openVideo(fromRect, src, name) {
       if (!videoWrap) return;
       if (videoFlipTimer) { window.clearTimeout(videoFlipTimer); videoFlipTimer = 0; }
       resetVideoFlip();
+      lastVideoName = name || lastVideoName || '623-001';
+
+      // 换源：默认 623-001；选择页点了哪一个就播哪一个
+      if (src && videoEl) {
+        if (eggVideoSource && eggVideoSource.getAttribute('src') !== src) {
+          eggVideoSource.setAttribute('src', src);
+          videoEl.load();
+        }
+        if (eggVideoTitle) eggVideoTitle.textContent = lastVideoName;
+        var note = document.getElementById('eggVideoNote');
+        if (note) note.hidden = true;
+      }
+
       videoWrap.hidden = false;
       document.body.classList.add('egg-open');
 
-      // 视频从彩蛋卡片的位置放大出来（0.3s 先快后慢）
+      // 遮罩淡入（0.3s）
+      videoWrap.style.transition = 'none';
+      videoWrap.style.opacity = '0';
+      void videoWrap.offsetWidth;
+      videoWrap.style.transition = 'opacity ' + EGG_FLIP_DURATION + 'ms ease';
+      videoWrap.style.opacity = '1';
+
+      // 视频从被点的选项按钮的位置放大出来（0.3s 先快后慢）
       if (!reduceMotion && videoEl && fromRect && fromRect.width > 0) {
         videoEl.style.transition = 'none';
         videoEl.style.transform = 'none';
@@ -1476,7 +1521,8 @@
       if (videoClose) videoClose.focus();
     }
 
-    function finishCloseVideo() {
+    /* keepEgg=true：视频是「三选一」里点开的 → 收回到选择页，而不是回点赞按钮 */
+    function finishCloseVideo(keepEgg) {
       if (videoFlipTimer) { window.clearTimeout(videoFlipTimer); videoFlipTimer = 0; }
       if (!videoWrap) return;
       if (videoEl) {
@@ -1484,20 +1530,39 @@
         videoEl.currentTime = 0;
       }
       videoWrap.hidden = true;
-      document.body.classList.remove('egg-open');
+      videoWrap.style.transition = '';
+      videoWrap.style.opacity = '';
       resetVideoFlip();
+      if (keepEgg) {
+        if (egg) egg.classList.remove('is-returning');
+        startConfetti();
+      } else {
+        document.body.classList.remove('egg-open');
+      }
     }
 
-    /* 关闭视频：缩回点赞按钮此刻的位置（整个彩蛋是从那儿点开的） */
+    /* 关闭视频：选择页点开的 → 反向缩回被点的那个选项按钮、露出选择页；否则缩回点赞按钮 */
     function closeVideo() {
       if (!videoWrap || videoWrap.hidden) return;
       if (videoFlipTimer) { window.clearTimeout(videoFlipTimer); videoFlipTimer = 0; }
 
-      var originRect = btn.getBoundingClientRect();
+      var backToChoose = eggStage === 'choose' && lastPickBtn && lastPickBtn.isConnected && egg;
+      var originRect;
+
+      if (backToChoose) {
+        // 先把选择页显示出来，但暂时压在视频遮罩下面（.is-returning → z-index 405 < 视频的 410）
+        egg.classList.add('is-returning');
+        egg.hidden = false;
+        setEggStage('choose');
+        originRect = lastPickBtn.getBoundingClientRect();
+      } else {
+        originRect = btn.getBoundingClientRect();
+      }
+
       var fromRect = videoEl ? videoEl.getBoundingClientRect() : null;
 
       if (reduceMotion || !videoEl || originRect.width <= 0 || !fromRect || fromRect.width <= 0) {
-        finishCloseVideo();
+        finishCloseVideo(backToChoose);
         return;
       }
 
@@ -1508,8 +1573,28 @@
       videoEl.style.willChange = 'transform';
       videoEl.style.transition = 'transform ' + EGG_FLIP_DURATION + 'ms ' + EGG_EASE_IN;
       videoEl.style.transform = eggFlipTransform(originRect, fromRect);
-      videoFlipTimer = window.setTimeout(finishCloseVideo, EGG_FLIP_DURATION + 20);
+
+      // 遮罩同步淡出，露出底下的选择页（0.3s）
+      videoWrap.style.transition = 'none';
+      videoWrap.style.opacity = '1';
+      void videoWrap.offsetWidth;
+      videoWrap.style.transition = 'opacity ' + EGG_FLIP_DURATION + 'ms ease';
+      videoWrap.style.opacity = '0';
+
+      videoFlipTimer = window.setTimeout(function () { finishCloseVideo(backToChoose); }, EGG_FLIP_DURATION + 20);
     }
+
+    /* 选择页里的三个视频按钮：点到哪个就从哪个的位置放大播放 */
+    Array.prototype.forEach.call(document.querySelectorAll('.egg-video-pick'), function (pickBtn) {
+      pickBtn.addEventListener('click', function () {
+        var rect = pickBtn.getBoundingClientRect();
+        var src = pickBtn.getAttribute('data-src');
+        var name = pickBtn.getAttribute('data-video');
+        lastPickBtn = pickBtn;
+        closeEgg(true);        // 选择页立刻让位（不播缩回动画）
+        openVideo(rect, src, name);
+      });
+    });
 
     if (eggClose) eggClose.addEventListener('click', function () { closeEgg(); });
     if (videoClose) videoClose.addEventListener('click', closeVideo);
@@ -1543,8 +1628,7 @@
         e.preventDefault();
         var value = (eggInput && eggInput.value ? eggInput.value : '').replace(/\s/g, '');
         if (value === CODE) {
-          var cardRect = closeEgg(true);
-          openVideo(cardRect);
+          setEggStage('choose');     // 门牌号对了 → 卡片里换成「三个视频三选一」
           return;
         }
         if (eggError) {

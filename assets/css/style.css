@@ -1824,6 +1824,8 @@ body.glass.glass-lite .app-download {
 .whisper.egg {
   z-index: 430;              /* 比悄悄话弹窗（420）再高一层，互不遮挡 */
 }
+/* 视频关闭要回到「选一个视频」界面时：选择页先临时压在视频遮罩（410）下面，等遮罩淡出再露出来 */
+.whisper.egg.is-returning { z-index: 405; }
 body.egg-open { overflow: hidden; }
 
 /* 三位门牌号：输入框不拉满整行，字号大一点、数字居中 像在按门铃 */
@@ -1837,8 +1839,88 @@ body.egg-open { overflow: hidden; }
 }
 .egg-form .egg-input::placeholder { font-weight: 400; letter-spacing: .14em; }
 .egg-hint { display: block; }
+
+/* ---------- 答对门牌号后：三个视频三选一 ---------- */
+.egg-choose { position: relative; z-index: 1; margin-top: 16px; }
+.egg-choose[hidden] { display: none; }
+.egg-choose-list { display: grid; gap: 10px; }
+.egg-video-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .62);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .25s var(--ease), border-color .25s, background .25s, box-shadow .25s;
+  animation: egg-pick-in .42s var(--ease) backwards;
+}
+.egg-video-pick:nth-child(2) { animation-delay: .06s; }
+.egg-video-pick:nth-child(3) { animation-delay: .12s; }
+.egg-video-pick:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand);
+  background: rgba(255, 255, 255, .88);
+  box-shadow: 0 14px 26px -20px rgba(8, 45, 30, .45);
+}
+.egg-video-pick:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.egg-video-pick-no {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: var(--brand-deep);
+  opacity: .75;
+}
+.egg-video-pick-name {
+  flex: 1 1 auto;
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--brand-ink);
+}
+.egg-video-pick-go {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgb(var(--brand-rgb)), rgb(var(--brand-deep-rgb)));
+  color: #fff;
+  font-size: 10px;
+  box-shadow: 0 8px 16px -10px rgb(var(--brand-deep-rgb) / .9);
+  transition: transform .25s var(--ease);
+}
+.egg-video-pick:hover .egg-video-pick-go { transform: scale(1.08); }
+.egg-choose-hint {
+  margin: 12px 0 0;
+  font-family: "SimSun", "宋体", var(--font-mono);
+  font-size: 12px;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+@keyframes egg-pick-in {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+body.glass .egg-video-pick {
+  background: rgba(255, 255, 255, .58);
+  border-color: rgba(255, 255, 255, .8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+body.glass .egg-video-pick:hover { background: rgba(255, 255, 255, .86); border-color: rgb(var(--brand-rgb) / .55); }
+
 @media (max-width: 780px) {
   .egg-form .egg-input { flex: 1 1 auto; width: 100%; }
+  .egg-video-pick { padding: 11px 13px; }
+  .egg-video-pick-name { font-size: 16px; }
 }
 
 @keyframes egg-shake {
@@ -1878,6 +1960,17 @@ body.egg-open { overflow: hidden; }
   letter-spacing: .06em;
   color: rgba(232, 245, 238, .75);
   white-space: nowrap;
+}
+.egg-video-title {
+  position: fixed;
+  top: 32px;
+  left: 32px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: .14em;
+  color: rgba(232, 245, 238, .82);
+  pointer-events: none;
 }
 .egg-video-close {
   position: fixed;
