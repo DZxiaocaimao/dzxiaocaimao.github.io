@@ -999,27 +999,6 @@ body { counter-reset: sec; }
   transition: background .25s, color .25s, border-color .25s;
 }
 .chips li:hover { background: var(--brand-soft); border-color: var(--line-strong); color: var(--brand-ink); }
-.chips-lg li { font-size: 14.6px; padding: 9px 17px; background: #fff; }
-
-.soft-row {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  flex-wrap: wrap;
-  margin-top: 38px;
-  padding-top: 30px;
-  border-top: 1px dashed var(--line-strong);
-}
-.soft-label {
-  font-family: var(--font-mono);
-  font-size: 11.9px;
-  letter-spacing: .18em;
-  color: var(--muted);
-  text-transform: uppercase;
-  flex: none;
-}
-.soft-row .chips { margin-top: 0; }
-
 /* ---------- PROJECTS ---------- */
 .project {
   background: var(--surface);
