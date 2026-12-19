@@ -780,7 +780,6 @@ body { counter-reset: sec; }
   text-transform: uppercase;
   color: var(--muted);
 }
-.roles-head p { font-size: 15.7px; color: var(--muted); }
 .roles-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -829,7 +828,6 @@ body { counter-reset: sec; }
   text-transform: uppercase;
   color: var(--muted);
 }
-.edu-head p { font-size: 15.7px; color: var(--muted); }
 
 .edu-path {
   display: grid;
@@ -3527,7 +3525,6 @@ body.romance { background: #7A0A24; }
   text-transform: uppercase;
 }
 .gb-title { font-size: clamp(1.62rem, 3.24vw, 2.16rem); letter-spacing: -.01em; }
-.gb-sub { font-size: 15.7px; color: var(--muted); }
 
 .gb-list { display: grid; gap: 14px; margin-top: 26px; }
 
