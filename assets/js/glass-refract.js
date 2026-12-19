@@ -28,7 +28,6 @@
     { sel: '.site-header',            band: 14, strength: 13, chroma: 0.12, extra: 'blur(7px) saturate(190%) brightness(1.03)' },
     { sel: '.nav a.nav-cta',          band: 8,  strength: 6,  extra: 'blur(10px) saturate(190%) brightness(1.04)' },
     { sel: '.resume-btn',             band: 8,  strength: 6,  extra: 'blur(12px) saturate(180%) brightness(1.04)' },
-    { sel: '.float-tag',              band: 9,  strength: 7,  extra: 'blur(10px) saturate(200%) brightness(1.06)' },
     { sel: '.portrait-card',          band: 16, strength: 12, extra: 'blur(18px) saturate(200%) brightness(1.05)' },
     { sel: '.like-btn',               band: 8,  strength: 6,  extra: 'blur(10px) saturate(200%) brightness(1.06)' },
     { sel: '.btn-ghost',              band: 8,  strength: 6,  extra: 'blur(12px) saturate(190%) brightness(1.04)' },
