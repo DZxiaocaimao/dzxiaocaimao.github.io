@@ -1894,18 +1894,23 @@ body.egg-open { overflow: hidden; }
   border-radius: 50%;
   background: linear-gradient(135deg, rgb(var(--brand-rgb)), rgb(var(--brand-deep-rgb)));
   color: #fff;
-  font-size: 10px;
   box-shadow: 0 8px 16px -10px rgb(var(--brand-deep-rgb) / .9);
   transition: transform .25s var(--ease);
 }
-.egg-video-pick:hover .egg-video-pick-go { transform: scale(1.08); }
-.egg-choose-hint {
-  margin: 12px 0 0;
-  font-family: "SimSun", "宋体", var(--font-mono);
-  font-size: 12px;
-  letter-spacing: .04em;
-  color: var(--muted);
+/* 播放三角形用 CSS 几何图形画，不用字符「▶」（字符自带字宽偏移，会在圆里偏右）：
+   元素盒本身被 place-items:center 精确居中，再往右挪 2px 做视觉光学居中（三角形重心偏左） */
+.egg-video-pick-go::before {
+  content: "";
+  display: block;
+  width: 0;
+  height: 0;
+  margin-left: 2px;
+  border-style: solid;
+  border-width: 5.5px 0 5.5px 9px;
+  border-color: transparent transparent transparent #fff;
 }
+.egg-video-pick:hover .egg-video-pick-go { transform: scale(1.08); }
+.egg-kicker[hidden] { display: none !important; }
 @keyframes egg-pick-in {
   from { opacity: 0; transform: translateY(10px) scale(.97); }
   to { opacity: 1; transform: none; }

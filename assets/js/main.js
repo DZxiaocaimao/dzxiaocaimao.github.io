@@ -1384,8 +1384,14 @@
       if (eggError) eggError.hidden = true;
       var hint = egg ? egg.querySelector('.egg-hint') : null;
       if (hint) hint.hidden = choose;
+      // 选择页只留标题 + 三个视频选项：小标题 / 说明 / 提示都收起来，不再显示文字
+      var kicker = egg ? egg.querySelector('.egg-kicker') : null;
+      if (kicker) kicker.hidden = choose;
       if (eggTitle) eggTitle.textContent = choose ? '想看哪一个？' : '你找到了一个彩蛋';
-      if (eggDesc) eggDesc.textContent = choose ? '三个视频都在这儿，挑一个播放' : '输入我大一的宿舍门牌号即可查看';
+      if (eggDesc) {
+        eggDesc.hidden = choose;
+        eggDesc.textContent = '输入我大一的宿舍门牌号即可查看';
+      }
     }
 
     function openEgg() {
