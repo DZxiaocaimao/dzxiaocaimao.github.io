@@ -1335,9 +1335,44 @@
       if (ctx) ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     }
 
-    /* ---- 弹窗 ---- */
+    /* ---- 弹窗：打开 / 关闭都「从哪来回哪去」（0.3s，与站内照片 / 标签 / 悄悄话弹窗同一套缓动） ---- */
+    var eggCard = egg ? egg.querySelector('.egg-card') : null;
+    var eggFlipTimer = 0;
+    var videoFlipTimer = 0;
+    var EGG_FLIP_DURATION = 300;
+    var EGG_EASE_OUT = 'cubic-bezier(.16, .84, .28, 1)';   // 打开：先快后慢
+    var EGG_EASE_IN = 'cubic-bezier(.5, 0, .75, .2)';      // 收起：先慢后快
+
+    function eggFlipTransform(from, to) {
+      var scale = Math.max(0.05, Math.min(1, from.width / Math.max(1, to.width)));
+      var dx = (from.left + from.width / 2) - (to.left + to.width / 2);
+      var dy = (from.top + from.height / 2) - (to.top + to.height / 2);
+      return 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + scale.toFixed(3) + ')';
+    }
+
+    function resetEggFlip() {
+      if (!eggCard) return;
+      eggCard.style.transition = '';
+      eggCard.style.transform = '';
+      eggCard.style.transformOrigin = '';
+      eggCard.style.opacity = '';
+      eggCard.style.willChange = '';
+    }
+
+    function resetVideoFlip() {
+      if (!videoEl) return;
+      videoEl.style.transition = '';
+      videoEl.style.transform = '';
+      videoEl.style.transformOrigin = '';
+      videoEl.style.willChange = '';
+    }
+
     function openEgg() {
       if (!egg) return;
+      if (eggFlipTimer) { window.clearTimeout(eggFlipTimer); eggFlipTimer = 0; }
+      resetEggFlip();
+      var originRect = btn.getBoundingClientRect();
+
       egg.hidden = false;
       document.body.classList.add('egg-open');
       if (eggError) eggError.hidden = true;
@@ -1346,25 +1381,103 @@
         window.setTimeout(function () { eggInput.focus(); }, 80);
       }
       startConfetti();
+
+      if (reduceMotion || !eggCard || originRect.width <= 0) return;
+
+      // 终态先以「无过渡」挂上，量出卡片最终位置和大小
+      eggCard.style.transition = 'none';
+      eggCard.style.transform = 'none';
+      eggCard.style.opacity = '1';
+      var target = eggCard.getBoundingClientRect();
+      if (!target.width) return;
+
+      // 瞬移到被点的点赞按钮的位置和大小
+      eggCard.style.transformOrigin = 'center center';
+      eggCard.style.willChange = 'transform';
+      eggCard.style.transform = eggFlipTransform(originRect, target);
+      eggCard.style.opacity = '0';
+      void eggCard.offsetWidth;
+
+      // 下一帧开始过渡：0.3s 先快后慢
+      window.requestAnimationFrame(function () {
+        eggCard.style.transition =
+          'transform ' + EGG_FLIP_DURATION + 'ms ' + EGG_EASE_OUT + ', opacity ' + EGG_FLIP_DURATION + 'ms ease';
+        eggCard.style.transform = 'none';
+        eggCard.style.opacity = '1';
+        window.setTimeout(function () { if (!egg.hidden) eggCard.style.willChange = ''; }, EGG_FLIP_DURATION + 60);
+      });
     }
 
-    function closeEgg() {
+    function finishCloseEgg() {
+      if (eggFlipTimer) { window.clearTimeout(eggFlipTimer); eggFlipTimer = 0; }
       if (!egg) return;
       egg.hidden = true;
       document.body.classList.remove('egg-open');
       stopConfetti();
+      resetEggFlip();
     }
 
-    function openVideo() {
+    /* immediate === true：立刻收起（答对门牌号后要马上接视频）；返回卡片收起的起始矩形给视频接力 */
+    function closeEgg(immediate) {
+      if (!egg || egg.hidden) return null;
+      if (eggFlipTimer) { window.clearTimeout(eggFlipTimer); eggFlipTimer = 0; }
+
+      var originRect = btn.getBoundingClientRect();
+      var fromRect = eggCard ? eggCard.getBoundingClientRect() : null;
+
+      if (immediate === true || reduceMotion || !eggCard || originRect.width <= 0 || !fromRect || fromRect.width <= 0) {
+        finishCloseEgg();
+        return fromRect;
+      }
+
+      // 反向：从卡片此刻的位置缩回点赞按钮此刻的位置（0.3s 先慢后快）
+      eggCard.style.transition = 'none';
+      eggCard.style.transform = 'none';
+      eggCard.style.opacity = '1';
+      void eggCard.offsetWidth;
+      eggCard.style.transformOrigin = 'center center';
+      eggCard.style.willChange = 'transform';
+      eggCard.style.transition =
+        'transform ' + EGG_FLIP_DURATION + 'ms ' + EGG_EASE_IN + ', opacity ' + EGG_FLIP_DURATION + 'ms ease';
+      eggCard.style.transform = eggFlipTransform(originRect, fromRect);
+      eggCard.style.opacity = '0';
+
+      eggFlipTimer = window.setTimeout(finishCloseEgg, EGG_FLIP_DURATION + 20);
+      return fromRect;
+    }
+
+    function openVideo(fromRect) {
       if (!videoWrap) return;
+      if (videoFlipTimer) { window.clearTimeout(videoFlipTimer); videoFlipTimer = 0; }
+      resetVideoFlip();
       videoWrap.hidden = false;
       document.body.classList.add('egg-open');
+
+      // 视频从彩蛋卡片的位置放大出来（0.3s 先快后慢）
+      if (!reduceMotion && videoEl && fromRect && fromRect.width > 0) {
+        videoEl.style.transition = 'none';
+        videoEl.style.transform = 'none';
+        var target = videoEl.getBoundingClientRect();
+        if (target.width > 0) {
+          videoEl.style.transformOrigin = 'center center';
+          videoEl.style.willChange = 'transform';
+          videoEl.style.transform = eggFlipTransform(fromRect, target);
+          void videoEl.offsetWidth;
+          window.requestAnimationFrame(function () {
+            videoEl.style.transition = 'transform ' + EGG_FLIP_DURATION + 'ms ' + EGG_EASE_OUT;
+            videoEl.style.transform = 'none';
+            window.setTimeout(function () { if (!videoWrap.hidden) videoEl.style.willChange = ''; }, EGG_FLIP_DURATION + 60);
+          });
+        }
+      }
+
       var p = videoEl && videoEl.play();
       if (p && p.catch) p.catch(function () {});
       if (videoClose) videoClose.focus();
     }
 
-    function closeVideo() {
+    function finishCloseVideo() {
+      if (videoFlipTimer) { window.clearTimeout(videoFlipTimer); videoFlipTimer = 0; }
       if (!videoWrap) return;
       if (videoEl) {
         videoEl.pause();
@@ -1372,9 +1485,33 @@
       }
       videoWrap.hidden = true;
       document.body.classList.remove('egg-open');
+      resetVideoFlip();
     }
 
-    if (eggClose) eggClose.addEventListener('click', closeEgg);
+    /* 关闭视频：缩回点赞按钮此刻的位置（整个彩蛋是从那儿点开的） */
+    function closeVideo() {
+      if (!videoWrap || videoWrap.hidden) return;
+      if (videoFlipTimer) { window.clearTimeout(videoFlipTimer); videoFlipTimer = 0; }
+
+      var originRect = btn.getBoundingClientRect();
+      var fromRect = videoEl ? videoEl.getBoundingClientRect() : null;
+
+      if (reduceMotion || !videoEl || originRect.width <= 0 || !fromRect || fromRect.width <= 0) {
+        finishCloseVideo();
+        return;
+      }
+
+      videoEl.style.transition = 'none';
+      videoEl.style.transform = 'none';
+      void videoEl.offsetWidth;
+      videoEl.style.transformOrigin = 'center center';
+      videoEl.style.willChange = 'transform';
+      videoEl.style.transition = 'transform ' + EGG_FLIP_DURATION + 'ms ' + EGG_EASE_IN;
+      videoEl.style.transform = eggFlipTransform(originRect, fromRect);
+      videoFlipTimer = window.setTimeout(finishCloseVideo, EGG_FLIP_DURATION + 20);
+    }
+
+    if (eggClose) eggClose.addEventListener('click', function () { closeEgg(); });
     if (videoClose) videoClose.addEventListener('click', closeVideo);
     if (videoEl) {
       videoEl.addEventListener('error', function () {
@@ -1406,8 +1543,8 @@
         e.preventDefault();
         var value = (eggInput && eggInput.value ? eggInput.value : '').replace(/\s/g, '');
         if (value === CODE) {
-          closeEgg();
-          openVideo();
+          var cardRect = closeEgg(true);
+          openVideo(cardRect);
           return;
         }
         if (eggError) {
@@ -2318,7 +2455,7 @@
       if (loaded || loading) return;
       loading = true;
       var s = document.createElement('script');
-      s.src = 'assets/js/whisper.js';
+      s.src = 'assets/js/whisper.js?v=20261272i';
       s.async = true;
       s.onload = function () {
         loaded = true;

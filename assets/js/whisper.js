@@ -32,6 +32,14 @@
     var progressEl = document.getElementById('whisperProgress');
     var canvas = document.getElementById('whisperConfetti');
 
+    /* 打开 / 关闭：从悄悄话入口放大出来，关闭时缩回入口（0.3s，和照片、标签弹窗同一套缓动） */
+    var flipCard = modal.querySelector('.whisper-card');
+    var FLIP_DURATION = 300;
+    var FLIP_EASE_OUT = 'cubic-bezier(.16, .84, .28, 1)';
+    var FLIP_EASE_IN = 'cubic-bezier(.5, 0, .75, .2)';
+    var flipOriginEl = null;
+    var closeFlipTimer = 0;
+
     var THRESHOLD = 240;
     var acc = 0;
     var isOpen = false;
@@ -562,8 +570,31 @@
       modal.style.top = vv.offsetTop + 'px';
     }
 
+    function flipTransform(from, to) {
+      /* 悄悄话入口是一条很宽的横条（比卡片还宽），所以取宽、高两个比例里更小的那个当起始缩放，
+         这样卡片是从横条中间“长”出来的，而不是原尺寸平移 */
+      var scale = Math.max(0.05, Math.min(1, from.width / Math.max(1, to.width), from.height / Math.max(1, to.height)));
+      var dx = (from.left + from.width / 2) - (to.left + to.width / 2);
+      var dy = (from.top + from.height / 2) - (to.top + to.height / 2);
+      return 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + scale.toFixed(3) + ')';
+    }
+
+    function resetFlipStyle() {
+      if (!flipCard) return;
+      flipCard.style.transition = '';
+      flipCard.style.transform = '';
+      flipCard.style.transformOrigin = '';
+      flipCard.style.opacity = '';
+      flipCard.style.willChange = '';
+    }
+
     function openWhisper() {
       if (isOpen) return;
+      var origin = openBtn || document.getElementById('whisperEntry');
+      var originRect = origin ? origin.getBoundingClientRect() : null;
+      if (closeFlipTimer) { window.clearTimeout(closeFlipTimer); closeFlipTimer = 0; }
+      resetFlipStyle();
+
       isOpen = true;
       modal.hidden = false;
       document.body.classList.add('is-whisper-open');
@@ -571,6 +602,32 @@
       resetWhisper();
       startConfetti();
       fitViewport();
+
+      flipOriginEl = origin || null;
+      if (reduceMotion || !flipCard || !originRect || originRect.width <= 0) return;
+
+      // 终态先以「无过渡」挂上，量出卡片最终位置和大小
+      flipCard.style.transition = 'none';
+      flipCard.style.transform = 'none';
+      flipCard.style.opacity = '1';
+      var target = flipCard.getBoundingClientRect();
+      if (!target.width) return;
+
+      // 瞬移到入口按钮的位置和大小
+      flipCard.style.transformOrigin = 'center center';
+      flipCard.style.willChange = 'transform';
+      flipCard.style.transform = flipTransform(originRect, target);
+      flipCard.style.opacity = '0';
+      void flipCard.offsetWidth;
+
+      // 下一帧开始过渡：0.3s 先快后慢
+      window.requestAnimationFrame(function () {
+        flipCard.style.transition =
+          'transform ' + FLIP_DURATION + 'ms ' + FLIP_EASE_OUT + ', opacity ' + FLIP_DURATION + 'ms ease';
+        flipCard.style.transform = 'none';
+        flipCard.style.opacity = '1';
+        window.setTimeout(function () { if (isOpen) flipCard.style.willChange = ''; }, FLIP_DURATION + 60);
+      });
     }
 
     function closeWhisper() {
@@ -578,14 +635,44 @@
       isOpen = false;
       cancelFly();
       endRomance();
-      modal.hidden = true;
-      document.body.classList.remove('is-whisper-open');
-      document.documentElement.classList.remove('whisper-lock');
-      modal.style.height = '';
-      modal.style.top = '';
-      stopConfetti();
-      acc = 0;
-      setProgress(0);
+      if (closeFlipTimer) { window.clearTimeout(closeFlipTimer); closeFlipTimer = 0; }
+
+      function finish() {
+        modal.hidden = true;
+        document.body.classList.remove('is-whisper-open');
+        document.documentElement.classList.remove('whisper-lock');
+        modal.style.height = '';
+        modal.style.top = '';
+        stopConfetti();
+        acc = 0;
+        setProgress(0);
+        resetFlipStyle();
+        flipOriginEl = null;
+        closeFlipTimer = 0;
+      }
+
+      var origin = flipOriginEl || openBtn || document.getElementById('whisperEntry');
+      var originRect = origin ? origin.getBoundingClientRect() : null;
+      var cardRect = flipCard ? flipCard.getBoundingClientRect() : null;
+
+      if (reduceMotion || !flipCard || !originRect || !cardRect || originRect.width <= 0 || cardRect.width <= 0) {
+        finish();
+        return;
+      }
+
+      // 反向：从卡片此刻的位置缩回入口按钮此刻的位置（0.3s 先慢后快）
+      flipCard.style.transition = 'none';
+      flipCard.style.transform = 'none';
+      flipCard.style.opacity = '1';
+      void flipCard.offsetWidth;
+      flipCard.style.transformOrigin = 'center center';
+      flipCard.style.willChange = 'transform';
+      flipCard.style.transition =
+        'transform ' + FLIP_DURATION + 'ms ' + FLIP_EASE_IN + ', opacity ' + FLIP_DURATION + 'ms ease';
+      flipCard.style.transform = flipTransform(originRect, cardRect);
+      flipCard.style.opacity = '0';
+
+      closeFlipTimer = window.setTimeout(finish, FLIP_DURATION + 20);
     }
 
     if (vv) {
