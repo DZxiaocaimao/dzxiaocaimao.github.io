@@ -1910,7 +1910,6 @@ body.egg-open { overflow: hidden; }
   border-color: transparent transparent transparent #fff;
 }
 .egg-video-pick:hover .egg-video-pick-go { transform: scale(1.08); }
-.egg-kicker[hidden] { display: none !important; }
 @keyframes egg-pick-in {
   from { opacity: 0; transform: translateY(10px) scale(.97); }
   to { opacity: 1; transform: none; }

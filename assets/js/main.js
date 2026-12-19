@@ -1184,7 +1184,6 @@
     var eggInput = document.getElementById('eggInput');
     var eggError = document.getElementById('eggError');
     var eggTitle = document.getElementById('eggTitle');
-    var eggDesc = document.getElementById('eggDesc');
     var eggChoose = document.getElementById('eggChoose');
     var videoWrap = document.getElementById('eggVideo');
     var videoEl = document.getElementById('eggVideoEl');
@@ -1384,14 +1383,8 @@
       if (eggError) eggError.hidden = true;
       var hint = egg ? egg.querySelector('.egg-hint') : null;
       if (hint) hint.hidden = choose;
-      // 选择页只留标题 + 三个视频选项：小标题 / 说明 / 提示都收起来，不再显示文字
-      var kicker = egg ? egg.querySelector('.egg-kicker') : null;
-      if (kicker) kicker.hidden = choose;
+      // 小标题、说明文字已删掉；选择页只留标题 + 三个视频选项
       if (eggTitle) eggTitle.textContent = choose ? '想看哪一个？' : '你找到了一个彩蛋';
-      if (eggDesc) {
-        eggDesc.hidden = choose;
-        eggDesc.textContent = '输入我大一的宿舍门牌号即可查看';
-      }
     }
 
     function openEgg() {
