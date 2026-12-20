@@ -483,8 +483,7 @@ body { counter-reset: sec; }
   position: relative;
   display: inline-block;
   color: var(--brand-ink);
-  /* 高亮矩形以文字墨迹为中心：72px 时字面约在行盒 12.3%~96.1%，取 10.5%~98%（上下各留约 1.5px） */
-  background: linear-gradient(180deg, transparent 10.5%, rgb(var(--lime-rgb) / .78) 10.5%, rgb(var(--lime-rgb) / .78) 98%, transparent 98%);
+  background: linear-gradient(180deg, transparent 64%, rgb(var(--lime-rgb) / .78) 64%, rgb(var(--lime-rgb) / .78) 92%, transparent 92%);
   padding: 0 .1em;
 }
 .hero-lede {
