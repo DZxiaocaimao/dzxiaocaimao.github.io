@@ -547,6 +547,8 @@ body { counter-reset: sec; }
   height: auto;
   aspect-ratio: 1 / 1;
   object-fit: cover;
+  /* 新证件照为 3:4 竖图：正方形裁切时顶部对齐，保证头发不被裁掉 */
+  object-position: 50% 0%;
   border-radius: 26px;
   position: relative;
   z-index: 1;
