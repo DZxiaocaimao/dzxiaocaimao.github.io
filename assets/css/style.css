@@ -6684,3 +6684,114 @@ html.has-refract body.glass .life-more-btn {
 
 /* 背景音乐音量滑杆：不显示文字，但避免继承浏览器默认的 13.33px */
 #bgmVolume { font-size: 16px; }
+
+/* ============================================================
+   求学轨迹 · 未完待续卡片化（2026-12-21）
+   原来在四张学校卡下面的大横幅，收窄成第 5 张卡，紧挨在学校卡右侧；
+   桌面宽屏时这一行向右伸进页边留白，让第 5 张卡落到右侧空位。
+   ============================================================ */
+.edu-path { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+.edu-path li.edu-next {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 22px 20px 20px;
+  cursor: grab;
+}
+.edu-path li.edu-next:active { cursor: grabbing; }
+
+/* 顶部胶囊：沿用学校卡 .edu-step 的配色，把 TO BE CONTINUED 当成它的标签 */
+.edu-path li.edu-next > .teaser-label {
+  align-self: flex-start;
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1.45;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--brand-ink);
+  background: var(--brand-soft);
+  border-radius: 6px;
+  padding: 3px 8px;
+  margin-bottom: 12px;
+}
+.edu-next .teaser-stage {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: auto;
+  min-height: 114px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: hidden;
+}
+/* 封面（未展开时）：版式照着学校卡来 —— 标题 / 说明 / 底部 CTA */
+.edu-next .teaser-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 0;
+  border-radius: 0;
+  /* 封面直接铺在卡片底色上，整张卡与前面四张学校卡同一种材质，不再套一层白色内框 */
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.edu-next .teaser-cover .teaser-hint {
+  margin-top: 10px;
+  gap: 6px;
+  letter-spacing: .1em;
+  color: var(--brand-deep);
+  opacity: 1;
+}
+/* 封面不再是不透明底：拖动过程中先不显示底层文字，展开后再弹出「未完待续」 */
+.edu-next:not(.is-open) .teaser-reveal { opacity: 0; }
+.edu-next .teaser-reveal {
+  padding: 4px 0 0;
+  gap: 6px;
+}
+/* 卡内展示「未完待续」四个字，用 32px 的档位（48 在这个宽度会溢出） */
+.edu-next .teaser-text { font-size: 32px; letter-spacing: .04em; }
+.edu-next .teaser-text::after { display: none; }
+
+/* 玻璃模式下原来的舞台/封面是磨砂白（为了盖住下层文字），这里不需要盖字，还原成透明，整卡同材质 */
+body.glass .edu-next .teaser-stage,
+body.glass.glass-lite .edu-next .teaser-stage {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: transparent;
+}
+body.glass .edu-next .teaser-cover,
+body.glass.glass-lite .edu-next .teaser-cover {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* 宽屏：把这一行往右伸进留白（右边距 = 50vw − 1160/2 − 28 + 留 24px） */
+@media (min-width: 1201px) {
+  .edu-path { margin-right: calc(-1 * max(0px, 50vw - 576px)); }
+}
+/* 中屏：回到两列，第 5 张卡横跨整行，内容居中 */
+@media (max-width: 1200px) {
+  .edu-path { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .edu-path li.edu-next { grid-column: 1 / -1; align-items: center; text-align: center; }
+  .edu-path li.edu-next > .teaser-label { align-self: center; }
+  .edu-next .teaser-cover { align-items: center; text-align: center; }
+  .edu-next .teaser-reveal { text-align: center; }
+}
+/* 手机：单列 */
+@media (max-width: 780px) {
+  .edu-path { grid-template-columns: 1fr; gap: 12px; }
+  .edu-path li.edu-next { grid-column: auto; }
+}
