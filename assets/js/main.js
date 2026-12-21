@@ -5052,3 +5052,83 @@
   });
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 })();
+
+/* ---------- 求学轨迹 / 校园角色：按住卡片拖动横向滚动（鼠标 / 触控笔；触屏走原生惯性滚动） ---------- */
+(function initCardDragScroll() {
+  var scrollers = document.querySelectorAll('.edu-path, .roles-grid');
+  if (!scrollers.length) return;
+
+  Array.prototype.forEach.call(scrollers, function (box) {
+    var down = false;
+    var pointerId = 0;
+    var startX = 0;
+    var startScroll = 0;
+    var active = false;
+    var suppressClickUntil = 0;
+    var DRAG_THRESHOLD = 5;
+
+    function canScroll() { return box.scrollWidth > box.clientWidth + 2; }
+    function refreshCursor() { box.classList.toggle('is-scrollable', canScroll()); }
+
+    refreshCursor();
+    window.addEventListener('resize', refreshCursor, { passive: true });
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(refreshCursor);
+      ro.observe(box);
+    }
+
+    box.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch') return;      // 触屏：浏览器原生横向滑动
+      if (e.button !== 0) return;
+      if (!canScroll()) return;
+      if (e.target.closest && e.target.closest('.teaser-cover')) return;  // 「未完待续」卡的按滑展开交给它自己的逻辑
+      // 点在横向滚动条上不当作拖动内容
+      if (e.clientY - box.getBoundingClientRect().top > box.clientHeight) return;
+      down = true;
+      pointerId = e.pointerId;
+      startX = e.clientX;
+      startScroll = box.scrollLeft;
+      active = false;
+    });
+
+    window.addEventListener('pointermove', function (e) {
+      if (!down || e.pointerId !== pointerId) return;
+      var dx = e.clientX - startX;
+      if (!active) {
+        if (Math.abs(dx) < DRAG_THRESHOLD) return;
+        active = true;
+        box.classList.add('is-grabbing');
+      }
+      box.scrollLeft = startScroll - dx;
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+
+    function finish(e) {
+      if (!down) return;
+      if (e && e.pointerId !== pointerId) return;
+      down = false;
+      active = false;
+      pointerId = 0;
+      if (box.classList.contains('is-grabbing')) {
+        box.classList.remove('is-grabbing');
+        // 拖动结束后紧跟着的那一次 click 不触发卡片（例如打开学校照片弹窗）
+        suppressClickUntil = performance.now() + 350;
+        window.setTimeout(refreshCursor, 30);
+      }
+    }
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
+    window.addEventListener('blur', function () { finish(null); });
+
+    // 拖过之后的 click 拦下来；没拖动的正常点击照常生效
+    box.addEventListener('click', function (e) {
+      if (performance.now() < suppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    // 防止鼠标拖动时触发浏览器的原生拖拽 / 选中文本
+    box.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  });
+})();

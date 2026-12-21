@@ -6809,3 +6809,27 @@ body.glass.glass-lite .next-card .teaser-cover {
   .edu-path,
   .roles-grid { margin-right: calc(-1 * max(0px, 50vw - 576px)); }
 }
+
+/* ============================================================
+   求学轨迹 / 校园角色 · 两排卡片：去掉卡片下方投影 + 按住卡片拖动横向滚动
+   ============================================================ */
+/* 去掉方块下方的投影（含 hover / 玻璃模式下的外投影）；边框和背景保留 */
+.edu-path > .edu-item,
+.roles-grid > .role { box-shadow: none !important; }
+
+/* 可横向滚动时卡片显示 grab 光标，按住即可拖动；拖动中切换 grabbing 并暂时关闭吸附 */
+.edu-path.is-scrollable > .edu-item,
+.roles-grid.is-scrollable > .role,
+.edu-path.is-scrollable > .edu-item .edu-card { cursor: grab; }
+.edu-path.is-grabbing,
+.roles-grid.is-grabbing {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.edu-path.is-grabbing .edu-card,
+.edu-path.is-grabbing > .edu-item,
+.roles-grid.is-grabbing > .role,
+.edu-path.is-grabbing .teaser-cover,
+.roles-grid.is-grabbing .teaser-cover { cursor: grabbing !important; }
