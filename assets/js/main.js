@@ -1912,7 +1912,6 @@
 
     function showLoading() {
       stopLoading();
-      var seed = Math.random().toString(36).slice(2, 8).toUpperCase();
       listEl.innerHTML =
         '<div class="gb-loading">' +
           '<div class="gb-blocks" id="gbBlocks"></div>' +
@@ -1921,7 +1920,6 @@
             '<span class="gb-load-pct" id="gbPct">0%</span>' +
           '</div>' +
           '<div class="gb-bar"><i id="gbBar"></i></div>' +
-          '<p class="gb-seed">SEED · ' + seed + '</p>' +
         '</div>';
 
       var blocks = document.getElementById('gbBlocks');

@@ -3724,14 +3724,6 @@ body.glass .gb-twikoo .tk-submit { background: rgba(255, 255, 255, .78); }
   box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .14);
   transition: width .16s linear;
 }
-.gb-seed {
-  position: relative;
-  margin: 10px 0 0;
-  font-family: var(--font-mono);
-  font-size: 16px;
-  letter-spacing: .24em;
-  color: var(--muted);
-}
 
 @media (max-width: 780px) {
   .gb-loading { padding: 18px 16px 16px; }
