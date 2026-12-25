@@ -2659,6 +2659,37 @@ body.glass .teaser-cover {
 }
 .bgm-close:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
 
+/* 收起 / 展开按钮：收起后只留播放键 + 小箭头，不再压住内容 */
+.bgm-collapse {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background .2s, color .2s, transform .25s var(--ease);
+}
+.bgm-collapse svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bgm-collapse:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+.bgm-collapse:active { transform: scale(.92); }
+.bgm-player.is-collapsed .bgm-info,
+.bgm-player.is-collapsed .bgm-close { display: none; }
+.bgm-player.is-collapsed { gap: 4px; padding: 8px; }
+.bgm-player.is-collapsed .bgm-collapse { transform: rotate(180deg); }
+.bgm-player.is-collapsed .bgm-collapse:active { transform: rotate(180deg) scale(.92); }
+
 /* 播放器出现时，把回到顶部按钮挪上去 */
 body.has-bgm .to-top { bottom: 100px; }
 
@@ -3618,6 +3649,24 @@ body.glass .gb-twikoo .tk-submit { background: rgba(255, 255, 255, .78); }
   font-size: 16px;
   color: var(--muted);
 }
+.gb-tip .gb-retry {
+  margin-left: 8px;
+  padding: 1px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--brand-deep);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.7;
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+.gb-tip .gb-retry:hover {
+  background: rgb(var(--brand-rgb) / .1);
+  border-color: rgb(var(--brand-rgb) / .45);
+}
+.gb-tip .gb-retry:disabled { opacity: .55; cursor: wait; }
 
 /* ---------- 联系区：邮件按钮与复制兜底 ---------- */
 .mail-hint {
@@ -4667,6 +4716,11 @@ body.glass .bgm-title {
 body.glass .bgm-vol svg { stroke: rgba(14, 59, 36, .55); }
 body.glass .bgm-close { color: rgba(14, 59, 36, .6); }
 body.glass .bgm-close:hover {
+  background: rgba(255, 255, 255, .55);
+  color: var(--brand-ink);
+}
+body.glass .bgm-collapse { color: rgba(14, 59, 36, .6); }
+body.glass .bgm-collapse:hover {
   background: rgba(255, 255, 255, .55);
   color: var(--brand-ink);
 }

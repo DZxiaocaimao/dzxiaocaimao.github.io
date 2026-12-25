@@ -14,6 +14,21 @@
   var yearEl = document.getElementById('year');
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
+  /* ---------- 年级：按入学年月自动更新（9 月为学年交界），避免写死的「大二在读」过期 ---------- */
+  (function () {
+    var el = document.querySelector('[data-grade-enrolled]');
+    if (!el) return;
+    var parts = String(el.getAttribute('data-grade-enrolled') || '2025-09').split('-');
+    var y = parseInt(parts[0], 10);
+    var mo = parseInt(parts[1], 10);
+    if (!y || !mo) return;
+    var now = new Date();
+    var idx = now.getFullYear() - y - (now.getMonth() + 1 < mo ? 1 : 0);
+    if (idx < 0) return;
+    var labels = ['大一', '大二', '大三', '大四'];
+    el.textContent = idx >= labels.length ? '已毕业' : labels[idx] + '在读';
+  })();
+
   /* ---------- 导航状态 ---------- */
   var header = document.getElementById('siteHeader');
   var toTopEl = document.getElementById('toTop');
@@ -1714,7 +1729,10 @@
     var VOL_KEY = 'lpc_bgm_vol';
     var OFF_KEY = 'lpc_bgm_off';
     var TRACK_KEY = 'lpc_bgm_track';
+    var COLLAPSE_KEY = 'lpc_bgm_collapsed';
     var started = false;
+    var collapseBtn = document.getElementById('bgmCollapse');
+    var autoCollapsed = false;
 
     /* 曲目列表：打开网站时随机挑一首 */
     var BGM_TRACKS = [
@@ -1744,6 +1762,10 @@
       if (player.hidden) {
         player.hidden = false;
         document.body.classList.add('has-bgm');
+        if (!autoCollapsed && window.scrollY > 120) {
+          autoCollapsed = true;
+          if (!player.classList.contains('is-collapsed')) setCollapsed(true, false);
+        }
       }
     }
 
@@ -1752,9 +1774,50 @@
       document.body.classList.remove('has-bgm');
     }
 
+    function setCollapsed(collapsed, remember) {
+      player.classList.toggle('is-collapsed', collapsed);
+      if (collapseBtn) {
+        collapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        collapseBtn.setAttribute('aria-label', collapsed ? '展开音乐播放器' : '收起音乐播放器');
+        collapseBtn.title = collapsed ? '展开播放器' : '收起播放器';
+      }
+      if (remember) {
+        try { window.sessionStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0'); } catch (e) {}
+      }
+    }
+
+    // 初始状态：手机默认收起；宽屏在顶部默认展开（被浏览器拦自动播放时仍能看到播放键）
+    var savedCollapsed = null;
+    try { savedCollapsed = window.sessionStorage.getItem(COLLAPSE_KEY); } catch (e) {}
+    var startCollapsed = savedCollapsed === '1' ? true :
+      savedCollapsed === '0' ? false :
+      (window.matchMedia('(max-width: 780px)').matches || window.scrollY > 120);
+    setCollapsed(startCollapsed, false);
+    autoCollapsed = startCollapsed || window.scrollY > 120;
+
+    if (collapseBtn) {
+      collapseBtn.addEventListener('click', function () {
+        var next = !player.classList.contains('is-collapsed');
+        autoCollapsed = true;      // 用户手动选择后，不再被滚动自动收起
+        setCollapsed(next, true);
+      });
+    }
+
+    // 滚过首屏自动收成小条，避免一路挡着卡片和滚动条；手动展开后保持展开
+    window.addEventListener('scroll', function () {
+      if (autoCollapsed || player.hidden) return;
+      if (window.scrollY > 120) {
+        autoCollapsed = true;
+        if (!player.classList.contains('is-collapsed')) setCollapsed(true, false);
+      }
+    }, { passive: true });
+
     function setPlaying(playing) {
       player.classList.toggle('is-playing', playing);
-      if (toggle) toggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      if (toggle) {
+        toggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
+        toggle.setAttribute('aria-label', playing ? '暂停背景音乐' : '播放背景音乐');
+      }
       if (playing) player.classList.remove('needs-tap');
     }
 
@@ -1850,6 +1913,42 @@
     var closeBtns = modal.querySelectorAll('[data-close]');
 
     var KEY = 'lpc_guestbook_v1';
+
+    /* 请求统一加超时：接口挂起时不会让加载动画一直停在半路 */
+    var REQUEST_TIMEOUT = 8000;
+    function fetchWithTimeout(url, options, timeout) {
+      options = options || {};
+      if (typeof AbortController === 'undefined') return fetch(url, options);
+      var ctrl = new AbortController();
+      var timer = window.setTimeout(function () { ctrl.abort(); }, timeout || REQUEST_TIMEOUT);
+      options.signal = ctrl.signal;
+      return fetch(url, options).then(function (res) {
+        window.clearTimeout(timer);
+        return res;
+      }, function (err) {
+        window.clearTimeout(timer);
+        throw err;
+      });
+    }
+
+    // 加载失败：提示 + 「重新加载」按钮
+    function showLoadError() {
+      stopLoading();
+      listEl.innerHTML =
+        '<p class="gb-tip">留言加载失败，稍后刷新试试。' +
+          '<button type="button" class="gb-retry">重新加载</button>' +
+        '</p>';
+      var retryBtn = listEl.querySelector('.gb-retry');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', function () {
+          retryBtn.disabled = true;
+          retryBtn.textContent = '正在重试…';
+          if (WALINE_SERVER) loadWaline();
+          else if (TWIKOO_ENV) loadTwikoo();
+          else render();
+        });
+      }
+    }
 
     /* ===== 留言板后端 =====
        留空：本地模式，留言只保存在访客自己的浏览器里（其他人看不到）
@@ -2155,7 +2254,7 @@
     function loadWaline() {
       var url = walineUrl('/comment?path=' + encodeURIComponent(WALINE_PATH) + '&pageSize=50&sortBy=insertedAt_desc');
       showLoading();
-      return fetch(url, { headers: { Accept: 'application/json' } })
+      return fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, REQUEST_TIMEOUT)
         .then(function (r) { return r.json(); })
         .then(function (res) {
           if (res && res.errno === 0 && res.data) {
@@ -2166,8 +2265,7 @@
           throw new Error((res && res.message) || 'load failed');
         })
         .catch(function () {
-          stopLoading();
-          listEl.innerHTML = '<p class="gb-tip">留言加载失败，稍后刷新试试。</p>';
+          showLoadError();
           return false;
         });
     }
@@ -2175,11 +2273,11 @@
     function postToWaline(nick, comment) {
       if (walineBusy) return;
       walineBusy = true;
-      fetch(walineUrl('/comment'), {
+      fetchWithTimeout(walineUrl('/comment'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nick: nick, comment: comment, url: WALINE_PATH })
-      })
+      }, 12000)
         .then(function (r) { return r.json(); })
         .then(function (res) {
           walineBusy = false;
@@ -2203,12 +2301,12 @@
     var tkToken = '';
     var tkPosting = false;
 
-    function twikooCall(payload) {
-      return fetch(TWIKOO_ENV, {
+    function twikooCall(payload, timeout) {
+      return fetchWithTimeout(TWIKOO_ENV, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
-      }).then(function (r) { return r.json(); });
+      }, timeout || REQUEST_TIMEOUT).then(function (r) { return r.json(); });
     }
 
     function getToken(force) {
@@ -2240,8 +2338,7 @@
           finishLoading(function () { renderItems([SAMPLE].concat(list)); });
         })
         .catch(function () {
-          stopLoading();
-          listEl.innerHTML = '<p class="gb-tip">留言加载失败，稍后刷新试试。</p>';
+          showLoadError();
         });
     }
 
@@ -2258,7 +2355,7 @@
           ua: navigator.userAgent,
           url: '/guestbook',
           comment: comment
-        });
+        }, 12000);
       }).then(function (res) {
         tkPosting = false;
         if (res && res.code === 0) {
