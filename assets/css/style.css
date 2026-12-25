@@ -990,7 +990,16 @@ body { counter-reset: sec; }
   border-left: 1px solid var(--line);
   color: rgb(var(--brand-deep-rgb));
 }
-.blueprint { width: 100%; height: auto; max-width: 320px; opacity: .95; }
+.project-photo {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 32px;   /* 与 .project 外边框的圆角一致 */
+  background: rgba(255, 255, 255, .35);
+}
 
 .project-grid {
   display: grid;
