@@ -2601,6 +2601,7 @@ body.glass .teaser-cover {
   -webkit-backdrop-filter: blur(16px) saturate(180%);
   backdrop-filter: blur(16px) saturate(180%);
   animation: bgm-in .45s var(--ease) both;
+  transition: gap .3s var(--ease), padding .3s var(--ease);
 }
 .bgm-player[hidden] { display: none; }
 @keyframes bgm-in {
@@ -2633,7 +2634,18 @@ body.glass .teaser-cover {
   0%, 100% { box-shadow: 0 8px 18px -10px rgb(var(--brand-deep-rgb) / .9), 0 0 0 0 rgb(var(--brand-rgb) / .45); }
   50% { box-shadow: 0 8px 18px -10px rgb(var(--brand-deep-rgb) / .9), 0 0 0 10px rgb(var(--brand-rgb) / 0); }
 }
-.bgm-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bgm-info-clip {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-columns .3s var(--ease), grid-template-rows .3s var(--ease), opacity .3s var(--ease), visibility 0s;
+}
+.bgm-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 0; overflow: hidden; }
 .bgm-title { font-size: 16px; font-weight: 600; color: var(--ink); white-space: nowrap; letter-spacing: .02em; }
 .bgm-vol { display: flex; align-items: center; gap: 6px; }
 .bgm-vol svg { width: 13px; height: 13px; fill: none; stroke: var(--muted); stroke-width: 1.7; stroke-linejoin: round; }
@@ -2649,13 +2661,18 @@ body.glass .teaser-cover {
   flex: none;
   display: grid;
   place-items: center;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: var(--muted);
   font-size: 16px;
   cursor: pointer;
-  transition: background .2s, color .2s;
+  max-width: 24px;
+  overflow: hidden;
+  opacity: 1;
+  visibility: visible;
+  transition: background .2s, color .2s, max-width .3s var(--ease), opacity .3s var(--ease), visibility 0s;
 }
 .bgm-close:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
 
@@ -2671,7 +2688,8 @@ body.glass .teaser-cover {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  transition: background .2s, color .2s, transform .25s var(--ease);
+  margin-left: 0;
+  transition: background .2s, color .2s, transform .3s var(--ease), margin-left .3s var(--ease);
 }
 .bgm-collapse svg {
   width: 14px;
@@ -2684,10 +2702,22 @@ body.glass .teaser-cover {
 }
 .bgm-collapse:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
 .bgm-collapse:active { transform: scale(.92); }
-.bgm-player.is-collapsed .bgm-info,
-.bgm-player.is-collapsed .bgm-close { display: none; }
-.bgm-player.is-collapsed { gap: 4px; padding: 8px; }
-.bgm-player.is-collapsed .bgm-collapse { transform: rotate(180deg); }
+.bgm-player.is-collapsed { gap: 0; padding: 8px; }
+.bgm-player.is-collapsed .bgm-info-clip {
+  grid-template-columns: 0fr;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-columns .3s var(--ease), grid-template-rows .3s var(--ease), opacity .3s var(--ease), visibility 0s .3s;
+}
+.bgm-player.is-collapsed .bgm-close {
+  max-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: max-width .3s var(--ease), opacity .3s var(--ease), visibility 0s .3s, background .2s, color .2s;
+}
+.bgm-player.is-collapsed .bgm-collapse { transform: rotate(180deg); margin-left: 4px; }
 .bgm-player.is-collapsed .bgm-collapse:active { transform: rotate(180deg) scale(.92); }
 
 /* 播放器出现时，把回到顶部按钮挪上去 */
